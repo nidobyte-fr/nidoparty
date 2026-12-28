@@ -11,7 +11,7 @@ import time
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
 
-from . import pages
+from . import pages, polls
 
 PAUSE = float(os.environ.get("NIDOFETE_MAIL_PAUSE", "4"))  # secondes entre deux mails, pour ne pas passer pour un expéditeur de masse
 RETRIES = (60, 600)
@@ -124,13 +124,16 @@ class Mailer:
             house = store.one("SELECT * FROM households WHERE id=?", row["household_id"])
             event = store.one("SELECT * FROM events WHERE id=?", house["event_id"])
             settings = store.settings()
+            questions = [p["question"] for p in polls.waiting(polls.load(store, event["id"], open_only=True), house["id"])] if row["kind"] == "sondage" else []
         status, message, later = "envoye", "", 0
         try:
             if not house["email"] or not ready(settings) or not settings["public_url"]:
                 raise MailError("Adresse mail ou réglages d'envoi manquants")
             if row["kind"] == "rappel" and house["answer"]:
                 raise MailError("Réponse reçue entre-temps, rappel non envoyé")
-            deliver(settings, build(settings, house["email"], *pages.mail(event, house, row["kind"], link(settings, house))))
+            if row["kind"] == "sondage" and not questions:
+                raise MailError("Vote reçu ou sondage clos entre-temps, mail non envoyé")
+            deliver(settings, build(settings, house["email"], *pages.mail(event, house, row["kind"], link(settings, house), questions)))
         except MailError as err:
             status, message = "erreur", str(err)
             if err.retry and row["tries"] < len(RETRIES):
@@ -141,6 +144,6 @@ class Mailer:
             status, message = "erreur", "Erreur inattendue, voir le journal"
         with store.lock:
             store.update("mails", row["id"], status=status, message=message, next_try=later, tries=row["tries"] + 1, updated=time.time())
-            if status == "envoye":
+            if status == "envoye" and row["kind"] != "sondage":
                 store.update("households", house["id"], **{"reminded" if row["kind"] == "rappel" else "invited": time.time()})
         return True

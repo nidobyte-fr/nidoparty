@@ -119,3 +119,21 @@ def test_essai_et_reglages_manquants(host, add, party, smtp, ready):
 def test_objet_sans_retour_a_la_ligne():
     msg = mailer.build(MAIL, "a@exemple.fr", "Titre\nBcc: x@exemple.fr", "texte")
     assert msg["Subject"] == "Titre Bcc: x@exemple.fr" and msg["Bcc"] is None
+
+
+def test_mail_de_sondage(host, guest, add, party, smtp, ready):
+    house, token = add(email="invite@exemple.fr")
+    assert send(host, party, "sondage", house).status_code == 400  # aucun sondage ouvert
+    poll = host.post(f"/api/events/{party}/polls", json={"question": "Quel lieu ?", "kind": "lieu", "options": [{"label": "Jardin"}, {"label": "Salle"}]}).json()["id"]
+    assert send(host, party, "sondage", house).json()["added"] == 1
+    ctx.mailer.step()
+    text = message_from_bytes(smtp.seen[0], policy=policy.default).get_body(("plain",)).get_content()
+    assert "Quel lieu ?" in text and token in text
+    seen = host.get(f"/api/events/{party}").json()["households"][0]
+    assert seen["invited"] == 0 and seen["asked"] > 0  # l'invitation reste à envoyer
+    assert send(host, party, "sondage", house).json()["added"] == 0  # trop tôt
+    ctx.store.run("UPDATE mails SET updated=0")
+    assert send(host, party, "sondage", house).json()["added"] == 1
+    guest.post(f"/i/{token}/sondage/{poll}", data={"choix": "0"})
+    ctx.mailer.step()
+    assert last(house)["status"] == "erreur" and len(smtp.seen) == 1  # a voté entre-temps

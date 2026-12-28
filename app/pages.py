@@ -49,20 +49,56 @@ def _counter(name, label, value):
     return f'<label for="{name}">{label}<input id="{name}" name="{name}" type="number" inputmode="numeric" min="0" max="50" required value="{value}"></label>'
 
 
-def invitation(event, house, closed=False, saved=False, error="", css="../style.css", values=None):
+def option_label(poll, label):
+    return long_day(label).capitalize() if poll["kind"] == "date" else label
+
+
+def _poll(poll, house, state=""):
+    mine, voted = {o["id"] for o in poll["options"] if house["id"] in o["voters"]}, house["id"] in poll["voted"]
+    kind = "checkbox" if poll["multiple"] else "radio"
+
+    def choice(value, label, checked, count=""):
+        return (f'<label class="choice"><input type="{kind}" name="choix" value="{value}"{" required" if kind == "radio" else ""}{" checked" if checked else ""}>'
+                f'<span>{escape(label)}</span>{count}</label>')
+    rows = "".join(choice(o["id"], option_label(poll, o["label"]), o["id"] in mine,
+                          f'<small>{len(o["voters"])} voix</small>' if poll["show_results"] else "") for o in poll["options"])
+    rows += choice(0, "Aucun ne me convient", voted and not mine)
+    status = {"ok": '<p class="ok" role="status">Merci, votre vote est enregistré. Vous pouvez le modifier ici.</p>' if voted else "",
+              "ko": '<p class="error" role="alert">Vote non enregistré : cochez au moins un choix, ou seulement « Aucun ne me convient ».</p>'}.get(state, "")
+    return f"""<section id="sondage-{poll["id"]}"><h2>{escape(poll["question"])}</h2>{status}
+<form method="post" action="{escape(house["token"])}/sondage/{poll["id"]}"><fieldset><legend>{"Cochez tout ce qui vous convient" if poll["multiple"] else "Un seul choix"}</legend>{rows}</fieldset>
+<button class="button">{"Modifier mon vote" if voted else "Voter"}</button></form></section>"""
+
+
+def euros(cents):
+    whole = f"{cents // 100:,}".replace(",", "\u202f")
+    return whole + (f",{cents % 100:02d}" if cents % 100 else "") + "\u00a0€"
+
+
+def _share(share):
+    moves = "".join(f"<p>Vous devez <strong>{euros(amount)}</strong> à {escape(name)}.</p>" if out else f"<p>{escape(name)} vous doit <strong>{euros(amount)}</strong>.</p>"
+                    for out, name, amount in share["moves"])
+    return f"""<section><h2>Partage des frais</h2>{moves or "<p>Tout est réglé pour vous.</p>"}
+<p class="small">Votre part est de {euros(share["owed"])}, vous avez avancé {euros(share["paid"])}.</p></section>"""
+
+
+def invitation(event, house, closed=False, saved=False, error="", css="../style.css", values=None, polls=(), share=None, poll_ok="", poll_ko=""):
     v = values or {"answer": house["answer"], "adults": house["r_adults"] if house["answer"] in ("oui", "peutetre") else house["adults"],
                    "children": house["r_children"] if house["answer"] in ("oui", "peutetre") else house["children"], "diet": house["diet"],
                    "comment": house["comment"]}
     facts = "".join(f"<div><dt>{label}</dt><dd>{_lines(text)}</dd></div>" for label, text in (
         ("Quand", when(event)[:1].upper() + when(event)[1:]), ("Où", event["place"])) if text)
     calendar = f'<p><a class="button light" href="{escape(house["token"])}/fete.ics">Ajouter à mon agenda</a></p>' if event["day"] and event["start"] else ""
-    head = f"""<header><p>Invitation pour {escape(house["name"])}</p><h1>{escape(event["title"])}</h1></header>
-<section>{f'<p class="message">{_lines(event["message"])}</p>' if event["message"] else ""}
-{f'<p class="host">{escape(event["host"])}</p>' if event["host"] else ""}<dl>{facts}</dl>{calendar}</section>"""
+    message = f'<p class="message">{_lines(event["message"])}</p>' if event["message"] else ""
+    host = f'<p class="host">{escape(event["host"])}</p>' if event["host"] else ""
+    about = message + host + (f"<dl>{facts}</dl>" if facts else "") + calendar
+    head = f"""<header><p>Invitation pour {escape(house["name"])}</p><h1>{escape(event["title"])}</h1></header>{f"<section>{about}</section>" if about else ""}"""
     contact = f'<p class="contact">Une question ? {_lines(event["contact"])}</p>' if event["contact"] else ""
     if closed:
         given = f' Votre réponse : <strong>{ANSWERS[house["answer"]]}</strong>.' if house["answer"] else ""
         form = f'<section><h2>Les réponses sont closes</h2><p>Pour un changement, contactez l\'organisateur.{given}</p>{contact}</section>'
+    elif not event["day"] and not house["answer"] and any(p["kind"] == "date" for p in polls):
+        form = f'<section><h2>Serez-vous là ?</h2><p>La date n\'est pas encore fixée. Donnez votre avis dans le sondage, vous répondrez ensuite.</p>{contact}</section>'
     else:
         radios = "".join(f'<label class="choice"><input type="radio" name="answer" value="{k}" required{" checked" if v["answer"] == k else ""}><span>{t}</span></label>'
                          for k, t in ANSWERS.items())
@@ -76,17 +112,21 @@ def invitation(event, house, closed=False, saved=False, error="", css="../style.
 <label for="comment">Un mot pour l'organisateur <small>facultatif</small><textarea id="comment" name="comment" rows="3" maxlength="1000">{escape(v["comment"])}</textarea></label>
 <button class="button">{"Modifier ma réponse" if house["answer"] else "Envoyer ma réponse"}</button></form>{contact}
 <p class="small">Ce lien est personnel : ne le transférez pas. Vos réponses servent uniquement à organiser cette fête.</p></section>"""
+    asks = "" if closed else "".join(_poll(p, house, "ok" if poll_ok == f"s{p['id']}" else "ko" if poll_ko == f"s{p['id']}" else "") for p in polls)
     og = f'<meta property="og:title" content="{escape(event["title"])}"><meta property="og:description" content="{escape(when(event) or "Invitation")}">'
-    return _document(event["title"], event["theme"], css, head + form, og)
+    return _document(event["title"], event["theme"], css, head + asks + form + (_share(share) if share else ""), og)
 
 
-def mail(event, house, kind, link):
+def mail(event, house, kind, link, questions=()):
     """Renvoie (objet, texte, html)."""
-    remind = kind == "rappel"
-    subject = f"{'Rappel : ' if remind else 'Invitation : '}{event['title']}"
+    remind, poll = kind == "rappel", kind == "sondage"
+    subject = f"{'Rappel : ' if remind else 'Votre avis : ' if poll else 'Invitation : '}{event['title']}"
     until = f" avant le {long_day(event['deadline'])}" if event["deadline"] else ""
     intro = ("Nous n'avons pas encore votre réponse, et elle nous aide à tout préparer." if remind else event["message"]) or "Vous avez une invitation !"
     ask = f"Merci de nous dire{until} si vous serez là :"
+    if poll:
+        intro = "Nous préparons la fête et nous aimerions votre avis :\n" + "\n".join(questions)
+        ask = "Quelques secondes suffisent pour voter :"
     end = f"Une question ? {event['contact']}" if event["contact"] else ""
     facts = [t for t in (when(event)[:1].upper() + when(event)[1:], event["place"]) if t]
     text = "\n\n".join(p for p in (f"Bonjour {house['name']},", intro, event["title"] + "".join("\n" + f for f in facts), f"{ask}\n{link}",
@@ -96,7 +136,7 @@ def mail(event, house, kind, link):
     html = f"""<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"></head><body style="margin:0;padding:24px 12px;background:#f3f3f6;font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#20212b">
 <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden"><div style="background:{color};color:#fff;padding:26px 28px;font-size:24px;font-weight:bold">{escape(event["title"])}</div>
 <div style="padding:26px 28px">{para(f"Bonjour {house['name']},")}{para(intro)}{para(chr(10).join(facts), "font-weight:bold")}{para(ask)}
-<p style="margin:0 0 20px"><a href="{escape(link)}" style="display:inline-block;background:{color};color:#fff;text-decoration:none;font-weight:bold;padding:13px 22px;border-radius:8px">Voir l'invitation et répondre</a></p>
+<p style="margin:0 0 20px"><a href="{escape(link)}" style="display:inline-block;background:{color};color:#fff;text-decoration:none;font-weight:bold;padding:13px 22px;border-radius:8px">{"Donner mon avis" if poll else "Voir l'invitation et répondre"}</a></p>
 {para(end)}{para(event["host"])}<p style="margin:0;color:#62647a;font-size:13px">Ce lien est personnel, merci de ne pas le transférer.</p></div></div></body></html>"""
     return subject, text, html
 

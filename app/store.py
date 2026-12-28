@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import secrets
 import sqlite3
@@ -34,8 +35,34 @@ CREATE TABLE IF NOT EXISTS lines (
 CREATE TABLE IF NOT EXISTS payments (
   id INTEGER PRIMARY KEY, line_id INTEGER NOT NULL REFERENCES lines(id) ON DELETE CASCADE, label TEXT NOT NULL, amount INTEGER NOT NULL,
   due TEXT NOT NULL DEFAULT '', paid TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS quotes (
+  id INTEGER PRIMARY KEY, line_id INTEGER NOT NULL REFERENCES lines(id) ON DELETE CASCADE, provider TEXT NOT NULL, contact TEXT NOT NULL DEFAULT '',
+  amount INTEGER NOT NULL DEFAULT 0, per_person INTEGER NOT NULL DEFAULT 0, notes TEXT NOT NULL DEFAULT '', chosen INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS polls (
+  id INTEGER PRIMARY KEY, event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE, question TEXT NOT NULL, kind TEXT NOT NULL,
+  multiple INTEGER NOT NULL DEFAULT 1, show_results INTEGER NOT NULL DEFAULT 0, closed INTEGER NOT NULL DEFAULT 0, winner INTEGER, created REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS poll_options (
+  id INTEGER PRIMARY KEY, poll_id INTEGER NOT NULL REFERENCES polls(id) ON DELETE CASCADE, label TEXT NOT NULL, rank INTEGER NOT NULL DEFAULT 0);
+-- Un bulletin sans voix veut dire « aucun choix ne convient ».
+CREATE TABLE IF NOT EXISTS ballots (
+  poll_id INTEGER NOT NULL REFERENCES polls(id) ON DELETE CASCADE, household_id INTEGER NOT NULL REFERENCES households(id) ON DELETE CASCADE,
+  voted REAL NOT NULL, PRIMARY KEY (poll_id, household_id));
+CREATE TABLE IF NOT EXISTS votes (
+  option_id INTEGER NOT NULL REFERENCES poll_options(id) ON DELETE CASCADE, household_id INTEGER NOT NULL REFERENCES households(id) ON DELETE CASCADE,
+  PRIMARY KEY (option_id, household_id));
+CREATE TABLE IF NOT EXISTS sharers (
+  id INTEGER PRIMARY KEY, event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  household_id INTEGER UNIQUE REFERENCES households(id) ON DELETE SET NULL, name TEXT NOT NULL, parts INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS expenses (
+  id INTEGER PRIMARY KEY, event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE, kind TEXT NOT NULL DEFAULT 'frais', label TEXT NOT NULL,
+  amount INTEGER NOT NULL, day TEXT NOT NULL DEFAULT '', payer_id INTEGER NOT NULL REFERENCES sharers(id) ON DELETE CASCADE);
+CREATE TABLE IF NOT EXISTS expense_for (
+  expense_id INTEGER NOT NULL REFERENCES expenses(id) ON DELETE CASCADE, sharer_id INTEGER NOT NULL REFERENCES sharers(id) ON DELETE CASCADE,
+  PRIMARY KEY (expense_id, sharer_id));
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
+# Colonnes ajoutées après la première version : (table, colonne, définition).
+ADDED = [("events", "show_shares", "INTEGER NOT NULL DEFAULT 0")]
 # Montants en centimes. Réponse : '' (pas encore), oui, non, peutetre. Mails : attente, encours, envoye, erreur.
 SETTINGS = {"public_url": "", "smtp_host": "", "smtp_port": 587, "smtp_security": "starttls", "smtp_user": "", "smtp_password": "",
             "from_name": "", "from_email": ""}
@@ -54,6 +81,9 @@ class Store:
         self.db.execute("PRAGMA foreign_keys=ON")
         self.db.execute("PRAGMA secure_delete=ON")  # données personnelles : une suppression efface vraiment
         self.db.executescript(SCHEMA)
+        for table, column, kind in ADDED:
+            if column not in {c["name"] for c in self.rows(f"PRAGMA table_info({table})")}:
+                self.run(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
         # Un envoi coupé par un redémarrage a pu aboutir : il n'est pas refait tout seul.
         self.run("UPDATE mails SET status='erreur', message='Envoi interrompu, peut-être reçu' WHERE status='encours'")
 
@@ -64,6 +94,18 @@ class Store:
     def run(self, sql, *args):
         with self.lock:
             return self.db.execute(sql, args)
+
+    @contextlib.contextmanager
+    def tx(self):
+        """Tout ou rien, sans qu'un autre fil d'exécution ne s'intercale."""
+        with self.lock:
+            self.db.execute("BEGIN")
+            try:
+                yield
+            except BaseException:
+                self.db.execute("ROLLBACK")
+                raise
+            self.db.execute("COMMIT")
 
     def rows(self, sql, *args):
         with self.lock:
