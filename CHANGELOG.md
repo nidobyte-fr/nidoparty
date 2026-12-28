@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+
+- **Anglais** : toute la page de l'organisateur existe en français et en anglais, messages d'erreur compris.
+  La langue de l'appareil est prise par défaut, le bouton FR/EN en haut de la page la change.
+- **Page des invités** dans la langue de leur appareil, avec un lien pour changer.
+- **Langue des invités** au choix pour chaque fête, dans l'onglet Invitation : elle sert aux mails, aux SMS
+  et aux messages WhatsApp. Les fêtes existantes restent en français.
+- Import et export CSV avec des en-têtes en français ou en anglais.
+- Le lien vers GitHub passe en haut de la page, à côté des boutons de langue et jour/nuit.
+
 ## 0.3.0
 
 - **À changer en Docker seul** : le `docker-compose.yml` fourni place la page de l'organisateur sur le port 8103

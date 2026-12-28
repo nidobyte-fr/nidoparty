@@ -32,6 +32,15 @@ cesse de marcher tout de suite.
 
 Sans adresse mail, envoyez le lien par WhatsApp ou SMS (voir plus bas).
 
+## Langues
+
+La page de l'organisateur suit la langue de l'appareil. Le bouton **FR/EN**, en haut, la change, et ce choix
+est retenu sur cet appareil.
+
+Chaque invité voit sa page dans la langue de son appareil, en français ou en anglais, et peut en changer par
+le lien en haut de la page. Les mails, les SMS et les messages WhatsApp partent dans la **langue des invités**
+choisie dans l'onglet Invitation. Vos propres textes (titre, message, sondages) ne sont pas traduits.
+
 ## Mails
 
 Les mails partent de votre propre messagerie, un toutes les quelques secondes. Votre fournisseur peut
@@ -138,6 +147,8 @@ lignes. Colonnes reconnues :
 | Contact, ou E-mail et Téléphone | dans Contact, l'adresse mail est reconnue toute seule |
 | Régime, allergies | texte libre |
 | Notes | visibles par l'organisateur seul |
+
+Les en-têtes et les réponses en anglais marchent aussi (Name, Adults, Answer, Yes, Maybe...).
 
 Un nom déjà dans la liste n'est pas repris.
 

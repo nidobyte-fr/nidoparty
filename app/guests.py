@@ -10,21 +10,24 @@ import unicodedata
 MAX_ROWS = 2000
 EMAIL = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$")
 COLUMNS = {
-    "name": ("personne ou foyer", "foyer", "nom", "personne", "invite", "invites", "name"),
+    "name": ("personne ou foyer", "foyer", "nom", "personne", "invite", "invites", "name", "guest", "guests", "household"),
     "grp": ("groupe", "group", "categorie"),
     "adults": ("adultes", "adulte", "adults", "nombre", "nombre de personnes"),
     "children": ("enfants", "enfant", "children"),
     "invite": ("invitation",),
-    "answer": ("reponse", "presence", "rsvp"),
+    "answer": ("reponse", "presence", "rsvp", "answer", "reply"),
     "contact": ("contact",),
-    "email": ("mail", "e-mail", "email", "adresse mail", "adresse e-mail", "courriel"),
-    "phone": ("telephone", "tel", "portable", "mobile", "phone"),
-    "diet": ("regime, allergies", "regime", "regimes", "allergies", "regime alimentaire"),
+    "email": ("mail", "e-mail", "email", "adresse mail", "adresse e-mail", "courriel", "email address"),
+    "phone": ("telephone", "tel", "portable", "mobile", "phone", "mobile number"),
+    "diet": ("regime, allergies", "regime", "regimes", "allergies", "regime alimentaire", "diet", "diets", "diet, allergies"),
     "notes": ("notes", "note", "commentaire", "remarques"),
 }
 HEADER = ["Personne ou foyer", "Groupe", "Adultes", "Enfants", "Invitation", "Réponse", "E-mail", "Téléphone", "Régime, allergies", "Notes",
           "Adultes présents", "Enfants présents", "Message de l'invité", "Lien personnel"]
+HEADER_EN = ["Name", "Group", "Adults", "Children", "Invitation", "Answer", "Email", "Phone", "Diet, allergies", "Notes",
+             "Adults coming", "Children coming", "Message from the guest", "Personal link"]
 ANSWERS = {"oui": "Oui", "non": "Non", "peutetre": "Peut-être", "": ""}
+ANSWERS_EN = {"oui": "Yes", "non": "No", "peutetre": "Maybe", "": ""}
 
 
 class ImportFailed(Exception):
@@ -102,9 +105,9 @@ def parse(raw):
         if email and not EMAIL.match(email):
             warnings.append(f"Ligne {n} ({name}) : adresse mail non valable, laissée vide")
             email = ""
-        answer = {"oui": "oui", "yes": "oui", "non": "non", "no": "non", "peut-etre": "peutetre"}.get(norm(cell("answer")), "")
+        answer = {"oui": "oui", "yes": "oui", "non": "non", "no": "non", "peut-etre": "peutetre", "maybe": "peutetre"}.get(norm(cell("answer")), "")
         out.append({"name": name, "grp": cell("grp", 60), "adults": adults, "children": children, "email": email, "phone": phone,
-                    "invite": "avoir" if "voir" in norm(cell("invite")) else "oui", "answer": answer, "diet": cell("diet", 500), "notes": cell("notes", 1000)})
+                    "invite": "avoir" if re.search("voir|not sure", norm(cell("invite"))) else "oui", "answer": answer, "diet": cell("diet", 500), "notes": cell("notes", 1000)})
     return out, warnings
 
 
@@ -114,13 +117,15 @@ def _safe(value):
     return "'" + value if value[:1] in ("=", "+", "-", "@", "\t", "\r") else value
 
 
-def export(households, link):
+def export(households, link, lang="fr"):
+    english = lang == "en"
+    unsure, sure = ("Not sure", "Sure") if english else ("À voir", "Sûr")
     out = io.StringIO()
     writer = csv.writer(out, delimiter=";", lineterminator="\r\n")
-    writer.writerow(HEADER)
+    writer.writerow(HEADER_EN if english else HEADER)
     for h in households:
         came = h["answer"] in ("oui", "peutetre")
         writer.writerow([_safe(v) for v in (
-            h["name"], h["grp"], h["adults"], h["children"], "À voir" if h["invite"] == "avoir" else "Sûr", ANSWERS[h["answer"]], h["email"], h["phone"],
+            h["name"], h["grp"], h["adults"], h["children"], unsure if h["invite"] == "avoir" else sure, (ANSWERS_EN if english else ANSWERS)[h["answer"]], h["email"], h["phone"],
             h["diet"], h["notes"], h["r_adults"] if came else "", h["r_children"] if came else "", h["comment"], link(h))])
     return "\ufeff" + out.getvalue()

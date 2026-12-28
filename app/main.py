@@ -47,7 +47,7 @@ def _allowed(request: Request) -> bool:
 
 @app.middleware("http")
 async def guard(request: Request, call_next):
-    public = request.url.path in ("/", "/api/login", "/api/health", "/api/style.css")
+    public = request.url.path in ("/", "/api/login", "/api/health", "/api/style.css", "/api/texts.js")
     if not public and not _allowed(request):
         return JSONResponse({"detail": "Connexion nécessaire"}, 401)
     # Un formulaire d'un autre site ne peut pas ajouter cet en-tête.
@@ -71,6 +71,11 @@ def index():
 @app.get("/api/style.css")
 def style():
     return FileResponse(WEB / "style.css", media_type="text/css")
+
+
+@app.get("/api/texts.js")
+def translations():
+    return FileResponse(WEB / "texts.js", media_type="text/javascript")
 
 
 @app.get("/api/health")
@@ -151,6 +156,7 @@ class Event(BaseModel):
     deadline: Day = ""
     close_after: bool = False
     theme: Literal["nuit", "jardin", "corail", "prune"] = "nuit"
+    lang: Literal["fr", "en"] = "fr"
     budget: Cents = 0
     show_shares: bool = False
     sms_text: Annotated[text(500), AfterValidator(_with_link)] = ""
@@ -364,7 +370,7 @@ def show_event(event_id: int):
         x["payments"] = [p for p in pay if p["line_id"] == x["id"]]
         x["quotes"] = [q for q in quotes if q["line_id"] == x["id"]]
     people = _people(houses)
-    return {"event": event | {"closed": ctx.is_closed(event), "when": pages.when(event)}, "households": houses, "lines": lines, "people": people,
+    return {"event": event | {"closed": ctx.is_closed(event), "when": pages.when(event), "when_en": pages.when(event, "en")}, "households": houses, "lines": lines, "people": people,
             "money": _money(lines, people), "polls": votes, "sharing": sharing.load(ctx.store, event_id), "pending": sum(bool(h["mail"]) and h["mail"]["status"] in ("attente", "encours") for h in houses)}
 
 
@@ -412,7 +418,7 @@ SAMPLE = {"id": 0, "token": "apercu", "name": "Famille Exemple", "adults": 2, "c
 def preview(event_id: int, kind: Literal["page", "invitation", "rappel", "sondage"] = "page"):
     event, votes = _event(event_id), polls.load(ctx.store, event_id, open_only=True)
     if kind == "page":
-        return HTMLResponse(pages.invitation(event, SAMPLE, css="../../style.css", polls=votes))
+        return HTMLResponse(pages.invitation(event, SAMPLE, css="../../style.css", polls=votes, lang=event["lang"]))
     _, _, html = pages.mail(event, SAMPLE, kind, "https://exemple.invalid/", [p["question"] for p in votes])
     return HTMLResponse(html)
 
@@ -491,12 +497,12 @@ def _import(event_id, raw, dry):
 
 
 @app.get("/api/events/{event_id}/export.csv")
-def export_guests(event_id: int):
+def export_guests(event_id: int, lang: Literal["fr", "en"] = "fr"):
     _event(event_id)
     settings = ctx.store.settings()
     houses = sorted(ctx.store.rows("SELECT * FROM households WHERE event_id=?", event_id), key=lambda h: guests.norm(h["name"]))
-    return Response(guests.export(houses, lambda h: mailer.link(settings, h)), media_type="text/csv; charset=utf-8",
-                    headers={"Content-Disposition": 'attachment; filename="invites.csv"'})
+    return Response(guests.export(houses, lambda h: mailer.link(settings, h), lang), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{"guests" if lang == "en" else "invites"}.csv"'})
 
 
 # --- Mails --------------------------------------------------------------------
