@@ -30,3 +30,14 @@ form .button { width:100%; } .button:hover { background:var(--deep); }
 :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
 .contact { margin-top:20px; } .small { font-size:.85rem; color:var(--muted); margin:18px 0 0; }
 .ok,.error { border-radius:10px; padding:12px 14px; } .ok { background:#def3e7; color:#0b5135; } .error { background:#fbe3e0; color:#8c1d15; }
+/* Nuit : suit l'appareil de l'invité, sans script. */
+@media (prefers-color-scheme:dark) {
+  :root { color-scheme:dark; --card:#1b1d27; --text:#e8e9f1; --muted:#a5a8bb; --line:#343747; }
+  body,.jardin,.corail,.prune { --bg:#111219; }
+  body { --accent:#a9abff; --deep:#25255f; --soft:#282a4a; }
+  .jardin { --accent:#7fd3a5; --deep:#11452b; --soft:#17352a; }
+  .corail { --accent:#ff9c86; --deep:#7c2616; --soft:#40231c; }
+  .prune { --accent:#e6a0d8; --deep:#4f1944; --soft:#3a2136; }
+  .button { color:#15161f; } .button:hover { background:var(--text); } .button.light { color:var(--accent); }
+  .ok { background:#16322a; color:#8fe0ba; } .error { background:#3b1c1a; color:#ffaba3; }
+}
