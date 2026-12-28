@@ -1,4 +1,5 @@
 import re
+import sqlite3
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -38,7 +39,7 @@ def test_toutes_les_routes_sont_gardees(anonymous):
             if route.path not in open_paths:
                 seen += 1
                 assert anonymous.request(method, re.sub(r"{\w+}", "1", route.path)).status_code == 401, route.path
-    assert seen > 15
+    assert seen > 28
 
 
 def test_ingress_seulement_dans_home_assistant(anonymous, monkeypatch):
@@ -56,7 +57,7 @@ def test_port_invites_ne_montre_rien_d_autre(guest, add, party):
         assert r.status_code == 404 and "Camille" not in r.text, path
     r = guest.get(f"/i/{token}")
     assert r.status_code == 200 and "script" not in r.headers["content-security-policy"] and r.headers["referrer-policy"] == "no-referrer"
-    assert {r.path for r in public.app.routes} == {"/health", "/robots.txt", "/style.css", "/i/{token}", "/i/{token}/fete.ics"}
+    assert {r.path for r in public.app.routes} == {"/health", "/robots.txt", "/style.css", "/i/{token}", "/i/{token}/fete.ics", "/i/{token}/sondage/{poll}"}
 
 
 # --- Invités ------------------------------------------------------------------
@@ -179,7 +180,7 @@ def test_suppression_efface_tout(host, add, party):
     add()
     host.post(f"/api/events/{party}/lines", json={"label": "Sono", "payments": [{"label": "x", "amount": 1}]})
     assert host.delete(f"/api/events/{party}").status_code == 200
-    assert all(ctx.store.one(f"SELECT COUNT(*) n FROM {t}")["n"] == 0 for t in ("events", "households", "lines", "payments", "mails"))
+    assert all(ctx.store.one(f"SELECT COUNT(*) n FROM {t}")["n"] == 0 for t in ("events", "households", "lines", "payments", "quotes", "mails"))
 
 
 # --- Réglages -----------------------------------------------------------------
@@ -192,3 +193,33 @@ def test_mot_de_passe_smtp_protege(host):
     assert host.put("/api/settings", json=keep | {"smtp_host": "autre.exemple"}).status_code == 400
     assert host.put("/api/settings", json=MAIL | {"smtp_security": "none"}).status_code == 400
     assert host.put("/api/settings", json=MAIL | {"public_url": "javascript:alert(1)"}).status_code == 422
+
+
+# --- Mise à niveau ------------------------------------------------------------
+def test_base_de_la_version_0_1_0(tmp_path):
+    from app.store import Store
+    path = str(tmp_path / "ancienne.db")
+    old = sqlite3.connect(path)
+    old.execute("""CREATE TABLE events (id INTEGER PRIMARY KEY, title TEXT NOT NULL, day TEXT NOT NULL DEFAULT '', start TEXT NOT NULL DEFAULT '',
+      stop TEXT NOT NULL DEFAULT '', place TEXT NOT NULL DEFAULT '', host TEXT NOT NULL DEFAULT '', contact TEXT NOT NULL DEFAULT '', message TEXT NOT NULL DEFAULT '',
+      deadline TEXT NOT NULL DEFAULT '', close_after INTEGER NOT NULL DEFAULT 0, theme TEXT NOT NULL DEFAULT 'nuit', budget INTEGER NOT NULL DEFAULT 0, created REAL NOT NULL)""")
+    old.execute("INSERT INTO events (title, created) VALUES ('Fête', 1)")
+    old.commit()
+    old.close()
+    for _ in range(2):
+        store = Store(path)
+        event = store.one("SELECT * FROM events")
+        store.close()
+        assert event["title"] == "Fête" and event["show_shares"] == 0
+
+
+# --- Prestations ----------------------------------------------------------------
+def test_devis_retenu(host, party):
+    a, b = {"provider": "Chez Alex", "amount": 90000}, {"provider": "Chez Sam", "contact": "06", "amount": 95000, "chosen": True}
+    line = host.post(f"/api/events/{party}/lines", json={"label": "Traiteur", "status": "reserve", "quotes": [a, b]}).json()["id"]
+    seen = host.get(f"/api/events/{party}").json()
+    assert (seen["lines"][0]["provider"], seen["lines"][0]["contact"], seen["money"]["booked"]) == ("Chez Sam", "06", 95000)
+    assert [q["chosen"] for q in seen["lines"][0]["quotes"]] == [0, 1]
+    assert host.put(f"/api/lines/{line}", json={"label": "Traiteur", "quotes": [a | {"chosen": True}, b]}).status_code == 422
+    host.put(f"/api/lines/{line}", json={"label": "Traiteur", "status": "devis", "quotes": [a]})
+    assert host.get(f"/api/events/{party}").json()["money"] == {"planned": 0, "booked": 0, "paid": 0}

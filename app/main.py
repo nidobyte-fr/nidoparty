@@ -14,9 +14,9 @@ from typing import Annotated, Literal
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
-from pydantic import AfterValidator, BaseModel, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
-from . import NAME, VERSION, ctx, guests, mailer, pages
+from . import NAME, VERSION, ctx, guests, mailer, pages, polls, sharing
 from .store import new_token
 
 WEB = Path(__file__).parent / "web"
@@ -136,6 +136,7 @@ class Event(BaseModel):
     close_after: bool = False
     theme: Literal["nuit", "jardin", "corail", "prune"] = "nuit"
     budget: Cents = 0
+    show_shares: bool = False
 
 
 class Household(BaseModel):
@@ -161,6 +162,15 @@ class Payment(BaseModel):
     paid: Day = ""
 
 
+class Quote(BaseModel):
+    provider: text(120, 1)
+    contact: text(200) = ""
+    amount: Cents = 0
+    per_person: bool = False
+    notes: text(500) = ""
+    chosen: bool = False
+
+
 class Line(BaseModel):
     label: text(120, 1)
     provider: text(120) = ""
@@ -170,11 +180,64 @@ class Line(BaseModel):
     per_person: bool = False
     notes: text(1000) = ""
     payments: list[Payment] = Field([], max_length=20)
+    quotes: list[Quote] = Field([], max_length=20)
+
+    @model_validator(mode="after")
+    def one_choice(self):
+        """Le devis retenu fixe le prestataire et le prix de la prestation."""
+        chosen = [q for q in self.quotes if q.chosen]
+        if len(chosen) > 1:
+            raise ValueError("un seul devis peut être retenu")
+        for q in chosen:
+            self.provider, self.contact, self.amount, self.per_person = q.provider, q.contact, q.amount, q.per_person
+        return self
 
 
 class Mails(BaseModel):
-    kind: Literal["invitation", "rappel"]
+    kind: Literal["invitation", "rappel", "sondage"]
     ids: list[int] = Field(min_length=1, max_length=2000)
+
+
+class Option(BaseModel):
+    id: int | None = None
+    label: text(200, 1)
+
+
+class Poll(BaseModel):
+    question: text(200, 1)
+    kind: Literal["date", "lieu", "autre"] = "autre"
+    multiple: bool = True
+    show_results: bool = False
+    options: list[Option] = Field(min_length=2, max_length=20)
+
+    @model_validator(mode="after")
+    def check(self):
+        if self.kind == "date":
+            for o in self.options:
+                _day(o.label)
+            self.options.sort(key=lambda o: o.label)
+        if len({guests.norm(o.label) or o.label for o in self.options}) < len(self.options):
+            raise ValueError("deux choix identiques")
+        return self
+
+
+class Closing(BaseModel):
+    option_id: int | None = None  # choix retenu
+
+
+class Sharer(BaseModel):
+    name: text(120, 1)
+    household_id: int | None = None
+    parts: int = Field(1, ge=1, le=50)
+
+
+class Expense(BaseModel):
+    label: text(120, 1)
+    kind: Literal["frais", "remboursement"] = "frais"
+    amount: Annotated[Cents, Field(ge=1)]
+    day: Day = ""
+    payer_id: int
+    shared_by: list[int] = Field(min_length=1, max_length=500)
 
 
 class Settings(BaseModel):
@@ -222,6 +285,8 @@ def _money(lines, people):
     total = {"planned": 0, "booked": 0, "paid": 0}
     for x in lines:
         x["total"] = x["amount"] * (people["expected"] if x["per_person"] else 1)
+        for q in x["quotes"]:
+            q["total"] = q["amount"] * (people["expected"] if q["per_person"] else 1)
         x["paid"] = sum(p["amount"] for p in x["payments"] if p["paid"])
         total["paid"] += x["paid"]
         if x["status"] != "annule":
@@ -244,18 +309,27 @@ def show_event(event_id: int):
     event, settings = _event(event_id), ctx.store.settings()
     houses = ctx.store.rows("SELECT * FROM households WHERE event_id=?", event_id)
     last = {m["household_id"]: m for m in ctx.store.rows(
-        "SELECT m.household_id, m.kind, m.status, m.message, m.next_try FROM mails m JOIN households h ON h.id=m.household_id WHERE h.event_id=? ORDER BY m.id", event_id)}
+        "SELECT m.household_id, m.kind, m.status, m.message, m.updated FROM mails m JOIN households h ON h.id=m.household_id WHERE h.event_id=? ORDER BY m.id", event_id)}
+    votes, asked = polls.load(ctx.store, event_id), _asked(event_id)
     for h in houses:
-        h |= {"link": mailer.link(settings, h), "mail": last.get(h["id"])}
+        h |= {"link": mailer.link(settings, h), "mail": last.get(h["id"]), "to_vote": len(polls.waiting(votes, h["id"])), "asked": asked.get(h["id"], 0)}
         del h["token"]
     houses.sort(key=lambda h: guests.norm(h["name"]))
     lines = ctx.store.rows("SELECT * FROM lines WHERE event_id=? ORDER BY id", event_id)
     pay = ctx.store.rows("SELECT p.* FROM payments p JOIN lines l ON l.id=p.line_id WHERE l.event_id=? ORDER BY p.due='', p.due, p.id", event_id)
+    quotes = ctx.store.rows("SELECT q.* FROM quotes q JOIN lines l ON l.id=q.line_id WHERE l.event_id=? ORDER BY q.id", event_id)
     for x in lines:
         x["payments"] = [p for p in pay if p["line_id"] == x["id"]]
+        x["quotes"] = [q for q in quotes if q["line_id"] == x["id"]]
     people = _people(houses)
     return {"event": event | {"closed": ctx.is_closed(event), "when": pages.when(event)}, "households": houses, "lines": lines, "people": people,
-            "money": _money(lines, people), "pending": sum(bool(h["mail"]) and h["mail"]["status"] in ("attente", "encours") for h in houses)}
+            "money": _money(lines, people), "polls": votes, "sharing": sharing.load(ctx.store, event_id), "pending": sum(bool(h["mail"]) and h["mail"]["status"] in ("attente", "encours") for h in houses)}
+
+
+def _asked(event_id):
+    """Date du dernier mail de sondage reçu par chaque foyer."""
+    return {r["id"]: r["at"] for r in ctx.store.rows("SELECT m.household_id id, MAX(m.updated) at FROM mails m JOIN households h ON h.id=m.household_id "
+                                                     "WHERE h.event_id=? AND m.kind='sondage' AND m.status='envoye' GROUP BY m.household_id", event_id)}
 
 
 # --- Fêtes --------------------------------------------------------------------
@@ -282,11 +356,11 @@ SAMPLE = {"id": 0, "token": "apercu", "name": "Famille Exemple", "adults": 2, "c
 
 
 @app.get("/api/events/{event_id}/preview")
-def preview(event_id: int, kind: Literal["page", "invitation", "rappel"] = "page"):
-    event = _event(event_id)
+def preview(event_id: int, kind: Literal["page", "invitation", "rappel", "sondage"] = "page"):
+    event, votes = _event(event_id), polls.load(ctx.store, event_id, open_only=True)
     if kind == "page":
-        return HTMLResponse(pages.invitation(event, SAMPLE, css="../../style.css"))
-    _, _, html = pages.mail(event, SAMPLE, kind, "https://exemple.invalid/")
+        return HTMLResponse(pages.invitation(event, SAMPLE, css="../../style.css", polls=votes))
+    _, _, html = pages.mail(event, SAMPLE, kind, "https://exemple.invalid/", [p["question"] for p in votes])
     return HTMLResponse(html)
 
 
@@ -357,14 +431,9 @@ def _import(event_id, raw, dry):
             came = h["answer"] in ("oui", "peutetre")
             new.append(h | {"r_adults": h["adults"] if came else 0, "r_children": h["children"] if came else 0})
         if not dry:
-            ctx.store.run("BEGIN")
-            try:
+            with ctx.store.tx():
                 for h in new:
                     ctx.store.add_household(event_id, **h, **_answered(h))
-            except BaseException:
-                ctx.store.run("ROLLBACK")
-                raise
-            ctx.store.run("COMMIT")
     return {"items": new, "warnings": warnings[:100], "added": 0 if dry else len(new)}
 
 
@@ -385,10 +454,15 @@ def send_mails(event_id: int, body: Mails):
         raise HTTPException(400, "Complétez d'abord l'adresse publique et l'envoi de mails dans les réglages")
     if ctx.is_closed(event):
         raise HTTPException(400, "Les réponses sont closes pour cette fête")
+    votes, asked = polls.load(ctx.store, event_id, open_only=True), _asked(event_id)
+    if body.kind == "sondage" and not votes:
+        raise HTTPException(400, "Aucun sondage ouvert")
     with ctx.store.lock:
         for house_id in dict.fromkeys(body.ids):
             h = ctx.store.one("SELECT * FROM households WHERE id=? AND event_id=?", house_id, event_id)
             if not h or not h["email"] or (body.kind == "rappel" and (h["answer"] or now - max(h["invited"], h["reminded"]) < REMIND_GAP)):
+                continue
+            if body.kind == "sondage" and (not polls.waiting(votes, house_id) or now - asked.get(house_id, 0) < REMIND_GAP):
                 continue
             try:
                 ctx.store.insert("mails", household_id=house_id, kind=body.kind, status="attente", created=now, updated=now)
@@ -408,21 +482,18 @@ def cancel_mails(event_id: int):
 
 # --- Budget -------------------------------------------------------------------
 def _save_line(event_id, body, line_id=None):
-    data = body.model_dump(exclude={"payments"})
-    with ctx.store.lock:
-        ctx.store.run("BEGIN")
-        try:
-            if line_id:
-                ctx.store.update("lines", line_id, **data)
-                ctx.store.run("DELETE FROM payments WHERE line_id=?", line_id)
-            else:
-                line_id = ctx.store.insert("lines", event_id=event_id, created=time.time(), **data)
-            for p in body.payments:
-                ctx.store.insert("payments", line_id=line_id, **p.model_dump())
-        except BaseException:
-            ctx.store.run("ROLLBACK")
-            raise
-        ctx.store.run("COMMIT")
+    data = body.model_dump(exclude={"payments", "quotes"})
+    with ctx.store.tx():
+        if line_id:
+            ctx.store.update("lines", line_id, **data)
+            ctx.store.run("DELETE FROM payments WHERE line_id=?", line_id)
+            ctx.store.run("DELETE FROM quotes WHERE line_id=?", line_id)
+        else:
+            line_id = ctx.store.insert("lines", event_id=event_id, created=time.time(), **data)
+        for p in body.payments:
+            ctx.store.insert("payments", line_id=line_id, **p.model_dump())
+        for q in body.quotes:
+            ctx.store.insert("quotes", line_id=line_id, **q.model_dump())
     return {"id": line_id}
 
 
@@ -441,6 +512,122 @@ def edit_line(line_id: int, body: Line):
 def delete_line(line_id: int):
     _row("lines", line_id)
     ctx.store.run("DELETE FROM lines WHERE id=?", line_id)
+    return {"ok": True}
+
+
+# --- Sondages -----------------------------------------------------------------
+@app.post("/api/events/{event_id}/polls")
+def add_poll(event_id: int, body: Poll):
+    _event(event_id)
+    return {"id": polls.save(ctx.store, event_id, body.model_dump())}
+
+
+@app.put("/api/polls/{poll_id}")
+def edit_poll(poll_id: int, body: Poll):
+    with ctx.store.lock:
+        old = _row("polls", poll_id)
+        if old["closed"]:
+            raise HTTPException(400, "Ce sondage est clos : rouvrez-le pour le modifier")
+        if ctx.store.one("SELECT 1 FROM ballots WHERE poll_id=?", poll_id) and (body.kind, body.multiple) != (old["kind"], bool(old["multiple"])):
+            raise HTTPException(400, "Des invités ont déjà voté : le type de sondage ne peut plus changer")
+        polls.save(ctx.store, old["event_id"], body.model_dump(), poll_id)
+    return {"ok": True}
+
+
+@app.post("/api/polls/{poll_id}/close")
+def close_poll(poll_id: int, body: Closing):
+    """Clôt le sondage. Le choix retenu devient la date ou le lieu de la fête."""
+    with ctx.store.tx():
+        poll = _row("polls", poll_id)
+        if body.option_id is not None:
+            option = _row("poll_options", body.option_id)
+            if option["poll_id"] != poll_id:
+                raise HTTPException(404, "Choix introuvable")
+            field = {"date": "day", "lieu": "place"}.get(poll["kind"])
+            if field:
+                ctx.store.update("events", poll["event_id"], **{field: option["label"]})
+        ctx.store.update("polls", poll_id, closed=1, winner=body.option_id)
+    return {"ok": True}
+
+
+@app.post("/api/polls/{poll_id}/reopen")
+def reopen_poll(poll_id: int):
+    _row("polls", poll_id)
+    ctx.store.update("polls", poll_id, closed=0, winner=None)
+    return {"ok": True}
+
+
+@app.delete("/api/polls/{poll_id}")
+def delete_poll(poll_id: int):
+    _row("polls", poll_id)
+    ctx.store.run("DELETE FROM polls WHERE id=?", poll_id)
+    return {"ok": True}
+
+
+# --- Partage des frais --------------------------------------------------------
+def _sharer(event_id, body):
+    if body.household_id is not None and _row("households", body.household_id)["event_id"] != event_id:
+        raise HTTPException(404, "Foyer introuvable")
+    return body.model_dump()
+
+
+@app.post("/api/events/{event_id}/sharers")
+def add_sharer(event_id: int, body: Sharer):
+    _event(event_id)
+    try:
+        return {"id": ctx.store.insert("sharers", event_id=event_id, **_sharer(event_id, body))}
+    except sqlite3.IntegrityError:
+        raise HTTPException(409, "Ce foyer participe déjà") from None
+
+
+@app.put("/api/sharers/{sharer_id}")
+def edit_sharer(sharer_id: int, body: Sharer):
+    old = _row("sharers", sharer_id)
+    ctx.store.update("sharers", sharer_id, name=body.name, parts=body.parts, household_id=old["household_id"])
+    return {"ok": True}
+
+
+@app.delete("/api/sharers/{sharer_id}")
+def delete_sharer(sharer_id: int):
+    with ctx.store.lock:
+        _row("sharers", sharer_id)
+        if ctx.store.one("SELECT 1 FROM expenses WHERE payer_id=? UNION SELECT 1 FROM expense_for WHERE sharer_id=?", sharer_id, sharer_id):
+            raise HTTPException(409, "Cette personne figure dans une dépense : retirez-la d'abord de la dépense")
+        ctx.store.run("DELETE FROM sharers WHERE id=?", sharer_id)
+    return {"ok": True}
+
+
+def _save_expense(event_id, body, expense_id=None):
+    data, shared_by = body.model_dump(exclude={"shared_by"}), set(body.shared_by)
+    with ctx.store.tx():
+        known = {r["id"] for r in ctx.store.rows("SELECT id FROM sharers WHERE event_id=?", event_id)}
+        if not shared_by | {body.payer_id} <= known:
+            raise HTTPException(400, "Participant inconnu, rechargez la page")
+        if expense_id:
+            ctx.store.update("expenses", expense_id, **data)
+            ctx.store.run("DELETE FROM expense_for WHERE expense_id=?", expense_id)
+        else:
+            expense_id = ctx.store.insert("expenses", event_id=event_id, **data)
+        for sharer_id in shared_by:
+            ctx.store.insert("expense_for", expense_id=expense_id, sharer_id=sharer_id)
+    return {"id": expense_id}
+
+
+@app.post("/api/events/{event_id}/expenses")
+def add_expense(event_id: int, body: Expense):
+    _event(event_id)
+    return _save_expense(event_id, body)
+
+
+@app.put("/api/expenses/{expense_id}")
+def edit_expense(expense_id: int, body: Expense):
+    return _save_expense(_row("expenses", expense_id)["event_id"], body, expense_id)
+
+
+@app.delete("/api/expenses/{expense_id}")
+def delete_expense(expense_id: int):
+    _row("expenses", expense_id)
+    ctx.store.run("DELETE FROM expenses WHERE id=?", expense_id)
     return {"ok": True}
 
 

@@ -12,7 +12,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as HttpError
 
-from . import ctx, pages
+from . import ctx, pages, polls, sharing
 
 WEB = Path(__file__).parent / "web"
 MAX_BODY = 32_768  # octets, bien au-dessus d'une réponse complète
@@ -65,9 +65,14 @@ def style():
 
 
 @app.get("/i/{token}")
-def show(token: str, ok: str = ""):
+def show(token: str, ok: str = "", ko: str = ""):
     house, event = _find(token)
-    return HTMLResponse(pages.invitation(event, house, closed=ctx.is_closed(event), saved=ok == "1" and bool(house["answer"])))
+    return HTMLResponse(_page(event, house, saved=ok == "1" and bool(house["answer"]), poll_ok=ok, poll_ko=ko))
+
+
+def _page(event, house, **more):
+    share = sharing.for_household(sharing.load(ctx.store, event["id"]), house["id"]) if event["show_shares"] else None
+    return pages.invitation(event, house, closed=ctx.is_closed(event), polls=polls.load(ctx.store, event["id"], open_only=True), share=share, **more)
 
 
 @app.get("/i/{token}/fete.ics")
@@ -78,28 +83,56 @@ def calendar(token: str):
     return Response(pages.ics(event, house), media_type="text/calendar", headers={"Content-Disposition": 'attachment; filename="fete.ics"'})
 
 
-@app.post("/i/{token}")
-async def answer(token: str, request: Request):
+async def _body(request):
     raw = b""
     async for chunk in request.stream():
         raw += chunk
         if len(raw) > MAX_BODY:
             raise HTTPException(413)
-    return await run_in_threadpool(_answer, token, raw)
+    return raw
 
 
-def _answer(token, raw):
-    house, event = _find(token)
-    if ctx.is_closed(event):
-        return HTMLResponse(pages.invitation(event, house, closed=True), 403)
+@app.post("/i/{token}")
+async def answer(token: str, request: Request):
+    return await run_in_threadpool(_answer, token, await _body(request))
+
+
+@app.post("/i/{token}/sondage/{poll}")
+async def vote(token: str, poll: str, request: Request):
+    return await run_in_threadpool(_vote, token, poll, await _body(request))
+
+
+def _form(house, raw):
+    """Champs du formulaire, après contrôle du nombre d'envois de ce foyer."""
     recent = [t for t in _posts.get(house["id"], []) if time.time() - t < 3600]
     if len(recent) >= MAX_POSTS:
         raise HTTPException(429)
     _posts[house["id"]] = recent + [time.time()]
     try:
-        form = {k: v[0].replace("\x00", "").replace("\r\n", "\n").strip() for k, v in parse_qs(raw.decode(), max_num_fields=20).items()}
+        return parse_qs(raw.decode(), max_num_fields=30)
     except ValueError:
         raise HTTPException(400) from None
+
+
+def _vote(token, poll, raw):
+    house, event = _find(token)
+    if not re.fullmatch(r"\d{1,9}", poll, re.A):
+        raise HTTPException(404)
+    if ctx.is_closed(event):
+        raise HTTPException(403)
+    known, chosen = {p["id"] for p in polls.load(ctx.store, event["id"], open_only=True)}, _form(house, raw).get("choix", [])
+    good = int(poll) in known and bool(chosen) and all(re.fullmatch(r"\d{1,9}", c, re.A) for c in chosen)
+    if good:  # 0 : aucun ne convient, à cocher seul
+        ids = {int(c) for c in chosen}
+        good = polls.vote(ctx.store, int(poll), house["id"], ids - {0}) if ids == {0} or 0 not in ids else False
+    return RedirectResponse(f"../../{token}?{'ok' if good else 'ko'}=s{poll}#{f'sondage-{poll}' if int(poll) in known else ''}", 303)
+
+
+def _answer(token, raw):
+    house, event = _find(token)
+    if ctx.is_closed(event):
+        return HTMLResponse(_page(event, house), 403)
+    form = {k: v[0].replace("\x00", "").replace("\r\n", "\n").strip() for k, v in _form(house, raw).items()}
     reply, counts = form.get("answer", ""), [form.get(k, "0") for k in ("adults", "children")]
     error = ""
     if reply not in pages.ANSWERS:
@@ -112,7 +145,7 @@ def _answer(token, raw):
     diet, comment = form.get("diet", "")[:500], form.get("comment", "")[:1000]
     if error:
         values = {"answer": reply, "adults": counts[0][:3], "children": counts[1][:3], "diet": diet, "comment": comment}
-        page = pages.invitation(event, house, error=error, values={k: pages.escape(v) if k in ("adults", "children") else v for k, v in values.items()})
+        page = _page(event, house, error=error, values={k: pages.escape(v) if k in ("adults", "children") else v for k, v in values.items()})
         return HTMLResponse(page, 400)
     adults, children = (0, 0) if reply == "non" else map(int, counts)
     ctx.store.update("households", house["id"], answer=reply, r_adults=adults, r_children=children, diet=diet, comment=comment, answered=time.time(),

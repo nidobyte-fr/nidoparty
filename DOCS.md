@@ -39,11 +39,37 @@ Les mails partent de votre propre messagerie, un toutes les quelques secondes. V
 limiter le nombre d'envois par jour : vérifiez avant une longue liste.
 
 - **Envoyer l'invitation** : aux foyers cochés, sinon aux foyers « Sûr » pas encore invités par mail.
+- **Demander l'avis par mail**, dans Sondages : aux foyers « Sûr » qui n'ont pas voté.
 - **Relancer** : aux foyers cochés ou invités par mail, seulement s'ils n'ont pas répondu et n'ont rien
   reçu depuis trois jours.
 
 Rien ne part sans confirmation, et aucun rappel n'est automatique. Un envoi coupé en route n'est pas
 refait tout seul, pour ne pas écrire deux fois à la même personne.
+
+## Sondages
+
+Un sondage demande de choisir **une date**, **un lieu** ou **autre chose**. Il s'affiche sur la page de
+chaque invité, avec une voix par foyer, modifiable tant que le sondage est ouvert. Vous voyez qui a
+voté quoi ; les invités ne voient que le nombre de voix, et seulement si vous l'autorisez.
+
+**Retenir** clôt le sondage, et la date ou le lieu choisi devient celui de la fête. Tant que la date
+n'est pas fixée et qu'un sondage de date est ouvert, les invités votent mais ne répondent pas encore à
+l'invitation.
+
+## Prestations
+
+Touchez une prestation proposée pour l'ajouter, puis ouvrez-la pour noter les devis. **Retenir ce
+devis** reprend son prestataire et son prix dans le budget. Un devis non retenu ne compte pas dans le
+prévu.
+
+## Partage des frais
+
+Choisissez les participants, parmi vos invités ou par leur nom, puis notez les dépenses avec la
+personne qui a payé et celles qui partagent. Une part vaut 1 par défaut ; un foyer repris des invités
+compte une part par adulte. L'onglet indique qui doit combien à qui, avec peu de virements.
+
+Ce partage est séparé du budget : un paiement noté dans **Prestations** n'y entre que si vous le
+reprenez dans une dépense. Vous pouvez montrer à chaque invité participant sa propre part sur sa page.
 
 ## Import CSV
 
@@ -66,14 +92,15 @@ Un nom déjà dans la liste n'est pas repris.
 ## Nombre d'invités et budget
 
 Un foyer compte pour sa réponse s'il en a donné une, sinon pour l'estimation. Les « non » ne comptent
-pas. Un poste au **prix par personne** suit ce nombre. **Prévu** additionne tous les postes sauf les
-annulés ; **Réservé** seulement ceux à l'état Réservé ; **Payé** les paiements qui ont une date.
+pas. Une prestation au **prix par personne** suit ce nombre. **Prévu** additionne toutes les prestations sauf les
+annulées ; **Réservé** seulement celles à l'état Réservé ; **Payé** les paiements qui ont une date.
 
 ## Données personnelles
 
 Tout reste dans la base de l'add-on et dans ses sauvegardes, qui contiennent aussi le mot de passe de
 messagerie : protégez-les. Aucune ressource extérieure n'est chargée par les pages. Après la fête,
-**Invitation > Supprimer cette fête** efface les invités, les réponses et le budget.
+**Invitation > Supprimer cette fête** efface les invités, les réponses, les votes et les
+comptes.
 
 ## Docker sans Home Assistant
 

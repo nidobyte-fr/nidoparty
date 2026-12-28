@@ -40,7 +40,10 @@ dialog { border:1px solid var(--line); border-radius:12px; background:var(--card
 dialog::backdrop { background:#0008; } .dlg { padding:18px 20px; } .foot { position:sticky; bottom:0; background:var(--card); border-top:1px solid var(--line); padding:12px 20px; display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; }
 iframe { width:100%; height:62vh; border:1px solid var(--line); border-radius:8px; background:#fff; }
 .pay { display:grid; grid-template-columns:1.3fr 1fr 1.2fr 1.2fr auto; gap:8px; align-items:end; padding:10px 0; border-top:1px solid var(--line); } .pay label { font-size:.82rem; color:var(--muted); }
-#toast { position:fixed; inset:auto auto 24px 50%; transform:translateX(-50%); background:var(--text); color:var(--bg); padding:10px 16px; border-radius:8px; z-index:30; max-width:calc(100vw - 32px); margin:0; border:0; }
+.gauge { height:7px; border-radius:4px; background:var(--chip); overflow:hidden; margin-top:6px; } .gauge i { display:block; height:100%; background:var(--accent); }
+.chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; } .quote { border:1px solid var(--line); border-radius:8px; padding:2px 12px 12px; margin-top:10px; } .quote:has([data-q=chosen]:checked) { border-color:var(--accent); background:var(--soft); }
+.opt { display:flex; gap:8px; margin-top:8px; }
+#toast { position:fixed; inset:auto auto 24px 50%; transform:translateX(-50%); background:var(--text); color:var(--bg); padding:10px 16px; border-radius:8px; z-index:30; width:max-content; max-width:calc(100vw - 32px); margin:0; border:0; }
 @media (max-width:640px) { .two { grid-template-columns:1fr; } .two.keep { grid-template-columns:1fr 1fr; } .pay { grid-template-columns:1fr 1fr; } .list > li { flex-wrap:wrap; } }
 </style>
 </head>
@@ -56,10 +59,12 @@ iframe { width:100%; height:62vh; border:1px solid var(--line); border-radius:8p
 "use strict";
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const TABS = { home: "Résumé", guests: "Invités", budget: "Budget", event: "Invitation", settings: "Réglages" };
+const TABS = { home: "Résumé", guests: "Invités", polls: "Sondages", budget: "Prestations", shares: "Partage", event: "Invitation", settings: "Réglages" };
 const ANSWERS = { "": ["Pas de réponse", ""], oui: ["Oui", "ok"], peutetre: ["Peut-être", "warn"], non: ["Non", "err"] };
-const LINES = { idee: ["Idée", ""], devis: ["Devis demandé", "warn"], reserve: ["Réservé", "ok"], annule: ["Annulé", "err"] };
-const FIELDS = { title: "nom de la fête", name: "nom", email: "adresse mail", from_email: "adresse d'expédition", to: "adresse mail", public_url: "adresse publique", smtp_host: "serveur", smtp_port: "port", day: "date", deadline: "date limite", amount: "montant", label: "intitulé", adults: "adultes", children: "enfants", due: "échéance", paid: "date de paiement" };
+const LINES = { idee: ["À chercher", ""], devis: ["Devis demandé", "warn"], reserve: ["Réservé", "ok"], annule: ["Annulé", "err"] };
+const SERVICES = ["Traiteur", "Barnum ou tente", "Sono", "DJ ou musiciens", "Lumières", "Tables et chaises", "Vaisselle", "Boissons", "Gâteau", "Décoration", "Photographe", "Animation pour les enfants", "Toilettes mobiles", "Chauffage extérieur", "Ménage"];
+const KINDS = { date: "Une date", lieu: "Un lieu", autre: "Autre chose" };
+const FIELDS = { question: "question", options: "choix (deux au moins, tous différents)", provider: "prestataire", parts: "parts", shared_by: "participants", payer_id: "payeur", quotes: "devis",  title: "nom de la fête", name: "nom", email: "adresse mail", from_email: "adresse d'expédition", to: "adresse mail", public_url: "adresse publique", smtp_host: "serveur", smtp_port: "port", day: "date", deadline: "date limite", amount: "montant", label: "intitulé", adults: "adultes", children: "enfants", due: "échéance", paid: "date de paiement" };
 let S = null, E = null, tab = "home", filter = { q: "", answer: "all" }, picked = new Set();
 const dlg = $("#dlg"), view = $("#view");
 
@@ -83,6 +88,7 @@ const day = d => d ? new Date(d + "T12:00").toLocaleDateString("fr-FR", { day: "
 const stamp = t => new Date(t * 1000).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
 const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 const plural = (n, one, many = one + "s") => `${n} ${n > 1 ? many : one}`;
+const longDay = d => { const t = new Date(d + "T12:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }); return t[0].toUpperCase() + t.slice(1); };
 const people = (a, c) => [plural(a, "adulte"), c ? plural(c, "enfant") : ""].filter(Boolean).join(", ");
 const fold = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const tag = ([t, c]) => `<span class="tag ${c}">${t}</span>`;
@@ -119,7 +125,7 @@ async function load(id) {
   $("#tabs").innerHTML = Object.entries(TABS).map(([k, v]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${v}</button>`).join("");
 }
 function store(k, v) { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } }
-function show(t = tab) { tab = t; $$("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t)); E ? ({ home, guests, budget, event: eventView, settings })[t]() : welcome(); }
+function show(t = tab) { tab = t; $$("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t)); E ? ({ home, guests, polls, budget, shares, event: eventView, settings })[t]() : welcome(); }
 async function start(id) { await load(id); show(); }
 const reload = async () => { await load(); show(); };
 $("#tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; busy(null, reload); } };
@@ -143,6 +149,7 @@ function home() {
     ${failed.length ? `<p class="note err">${plural(failed.length, "mail n'est pas parti", "mails ne sont pas partis")} : ${failed.slice(0, 5).map(h => `${esc(h.name)} (${esc(h.mail.message)})`).join(", ")}${failed.length > 5 ? "..." : ""}</p>` : ""}
     <div class="card"><h2>Invités</h2>${E.households.length ? `<dl class="figures"><div><dt>Attendus en tout</dt><dd>${p.expected}</dd></div><div><dt>Ont dit oui</dt><dd>${p.yes}</dd></div><div><dt>Peut-être</dt><dd>${p.maybe}</dd></div><div><dt>Sans réponse</dt><dd>${p.waiting}</dd></div></dl>
       <p class="help">${people(p.adults, p.children)} attendus. Sans réponse, un foyer compte pour son estimation ; les « non » ne comptent pas. ${waiting.length ? plural(waiting.length, "foyer") + " à relancer ou à inviter." : "Tout le monde a répondu."}</p>` : `<p class="muted">Aucun invité pour le moment.</p><button class="btn primary" data-go="guests">Ajouter des invités</button>`}</div>
+    ${E.polls.some(p => !p.closed) ? `<div class="card"><h2>Sondages en cours</h2><ul class="list">${E.polls.filter(p => !p.closed).map(p => `<li><div class="grow">${esc(p.question)}</div><span class="muted">${p.voted.length} sur ${E.households.length} ${E.households.length > 1 ? "foyers ont" : "foyer a"} voté</span></li>`).join("")}</ul><button class="btn" data-go="polls" style="margin-top:8px">Voir les résultats</button></div>` : ""}
     <div class="card"><h2>Budget</h2><dl class="figures">${ev.budget ? `<div><dt>Budget fixé</dt><dd>${euro(ev.budget)}</dd></div>` : ""}<div><dt>Prévu</dt><dd>${euro(m.planned)}</dd></div><div><dt>Réservé</dt><dd>${euro(m.booked)}</dd></div><div><dt>Déjà payé</dt><dd>${euro(m.paid)}</dd></div></dl>
       ${ev.budget && m.planned > ev.budget ? `<p class="note" style="margin:14px 0 0">Le prévu dépasse le budget de ${euro(m.planned - ev.budget)}.</p>` : ""}</div>
     ${dues.length ? `<div class="card"><h2>À payer</h2><ul class="list">${dues.slice(0, 8).map(x => `<li><div class="grow">${esc(x.line.label)} : ${esc(x.label)}</div>${x.due ? `<span class="tag ${x.due < today() ? "err" : ""}">${x.due < today() ? "En retard, " : ""}${day(x.due)}</span>` : ""}<span class="num">${euro(x.amount)}</span></li>`).join("")}</ul></div>` : ""}
@@ -152,8 +159,9 @@ function home() {
 }
 
 // --- Invités ---
-const mailTag = h => { const m = h.mail; if (!m) return ""; const k = m.kind === "rappel" ? "Rappel" : "Invitation";
-  return m.status === "envoye" ? tag([`${k} envoyé${m.kind === "rappel" ? "" : "e"} le ${stamp(m.kind === "rappel" ? h.reminded : h.invited)}`, ""]) : m.status === "erreur" ? tag([`${k} : échec`, "err"]) : tag([`${k} en cours d'envoi`, "warn"]); };
+const MAILS = { invitation: ["Invitation", "envoyée"], rappel: ["Rappel", "envoyé"], sondage: ["Sondage", "envoyé"] };
+const mailTag = h => { const m = h.mail; if (!m) return ""; const [k, sent] = MAILS[m.kind];
+  return m.status === "envoye" ? tag([`${k} ${sent} le ${stamp(m.updated)}`, ""]) : m.status === "erreur" ? tag([`${k} : échec`, "err"]) : tag([`${k} en cours d'envoi`, "warn"]); };
 const matches = h => fold([h.name, h.grp, h.email, h.notes].join(" ")).includes(fold(filter.q)) && (filter.answer === "all" || h.answer === filter.answer);
 function guests() {
   if (!E.households.length) { view.innerHTML = empty("Aucun invité", "Ajoutez vos invités foyer par foyer, ou reprenez une liste existante.", `<div class="row" style="justify-content:center"><button class="btn primary" id="g-add">Ajouter un foyer</button><button class="btn" id="g-import">Importer un fichier CSV</button></div>`);
@@ -214,46 +222,133 @@ function importForm() {
 }
 function mailForm(kind) {
   if (!S.mail_ready) { tab = "settings"; show(); return toast("Renseignez d'abord l'adresse publique et l'envoi de mails"); }
-  const remind = kind === "rappel", recent = Date.now() / 1000 - 3 * 86400, chosen = E.households.filter(h => picked.has(h.id)), base = chosen.length ? chosen : E.households.filter(h => h.invite === "oui" && !h.answer && (remind ? h.invited : !h.invited));
-  const why = h => !h.email ? "pas d'adresse mail" : ["attente", "encours"].includes(h.mail?.status) ? "envoi déjà en cours" : remind && h.answer ? "a déjà répondu" : remind && Math.max(h.invited, h.reminded) > recent ? "contacté il y a moins de 3 jours" : "";
+  const remind = kind === "rappel", poll = kind === "sondage", recent = Date.now() / 1000 - 3 * 86400, chosen = poll ? [] : E.households.filter(h => picked.has(h.id));
+  const base = chosen.length ? chosen : E.households.filter(h => h.invite === "oui" && (poll ? h.to_vote : !h.answer && (remind ? h.invited : !h.invited)));
+  const last = h => poll ? h.asked : remind ? Math.max(h.invited, h.reminded) : 0;
+  const why = h => !h.email ? "pas d'adresse mail" : ["attente", "encours"].includes(h.mail?.status) ? "envoi déjà en cours" : remind && h.answer ? "a déjà répondu" : last(h) > recent ? "contacté il y a moins de 3 jours" : "";
   const good = base.filter(h => !why(h)), bad = base.filter(why);
-  open(`<div class="dlg"><h2>${remind ? "Envoyer un rappel" : "Envoyer l'invitation"}</h2><p>${chosen.length ? "Aux foyers choisis." : remind ? "Aux foyers invités par mail qui n'ont pas répondu." : "Aux foyers marqués « Sûr », pas encore invités par mail."}</p>
-    ${!E.event.day ? `<p class="note">La date de la fête n'est pas renseignée : elle manquera dans le mail.</p>` : ""}<p><b>${plural(good.length, "mail")}</b>${good.length ? " : " + good.map(h => esc(h.name)).join(", ") : ""}</p>
+  open(`<div class="dlg"><h2>${poll ? "Demander l'avis des invités" : remind ? "Envoyer un rappel" : "Envoyer l'invitation"}</h2><p>${chosen.length ? "Aux foyers choisis." : poll ? "Aux foyers marqués « Sûr » qui n'ont pas encore voté." : remind ? "Aux foyers invités par mail qui n'ont pas répondu." : "Aux foyers marqués « Sûr », pas encore invités par mail."}</p>
+    ${!E.event.day && !poll ? `<p class="note">La date de la fête n'est pas renseignée : elle manquera dans le mail.</p>` : ""}<p><b>${plural(good.length, "mail")}</b>${good.length ? " : " + good.map(h => esc(h.name)).join(", ") : ""}</p>
     ${bad.length ? `<p class="muted">Non envoyé : ${bad.map(h => `${esc(h.name)} (${why(h)})`).join(", ")}</p>` : ""}<iframe sandbox="allow-same-origin" title="Aperçu du mail" src="api/events/${E.event.id}/preview?kind=${kind}"></iframe></div>
     <div class="foot"><button class="btn" data-close>Annuler</button><button class="btn primary" id="m-go" ${good.length ? "" : "disabled"}>Envoyer ${plural(good.length, "mail")}</button></div>`);
   $("#m-go").onclick = e => busy(e.target, async () => { const r = await api(`events/${E.event.id}/mails`, "POST", { kind, ids: good.map(h => h.id) }); picked.clear(); dlg.close(); await reload(); toast(plural(r.added, "mail mis en file d'envoi", "mails mis en file d'envoi")); });
 }
 
-// --- Budget ---
+// --- Sondages ---
+const optLabel = (p, o) => p.kind === "date" ? longDay(o.label) : o.label;
+function polls() {
+  const open = E.polls.filter(p => !p.closed), ask = E.households.some(h => h.to_vote);
+  view.innerHTML = `<div class="row bar"><button class="btn primary" id="p-add">Créer un sondage</button>${open.length && ask ? `<button class="btn" id="p-mail">Demander l'avis par mail</button>` : ""}</div>
+    ${E.polls.map(p => { const max = Math.max(1, ...p.options.map(o => o.voters.length)), none = p.voted.filter(id => !p.options.some(o => o.voters.includes(id))), name = id => esc(E.households.find(h => h.id === id)?.name), size = ids => E.households.filter(h => ids.includes(h.id)).reduce((n, h) => n + h.adults + h.children, 0);
+      return `<article class="card" data-id="${p.id}"><div class="row"><h2 class="grow">${esc(p.question)}</h2>${p.closed ? tag(["Clos", ""]) : tag(["Ouvert", "ok"])}</div><p class="help">${plural(p.voted.length, "foyer a", "foyers ont")} voté sur ${E.households.length}. ${p.multiple ? "Plusieurs choix possibles." : "Un seul choix par foyer."}</p>
+      <ul class="list">${p.options.map(o => `<li><div class="grow"><b>${esc(optLabel(p, o))}</b> ${p.winner === o.id ? tag(["Retenu", "ok"]) : ""}<div class="gauge"><i style="width:${100 * o.voters.length / max}%"></i></div><span class="muted small">${plural(o.voters.length, "foyer")}${o.voters.length ? `, ${plural(size(o.voters), "personne")} : ${o.voters.map(name).join(", ")}` : ""}</span></div>${p.closed ? "" : `<button class="btn" data-win="${o.id}">Retenir</button>`}</li>`).join("")}</ul>
+      ${none.length ? `<p class="help">Rien ne convient à : ${none.map(name).join(", ")}.</p>` : ""}<div class="row" style="margin-top:8px">${p.closed ? `<button class="btn" data-a="reopen">Rouvrir</button>` : `<button class="btn" data-a="edit">Modifier</button><button class="btn" data-a="close">Clore sans choisir</button>`}<button class="btn danger end" data-a="del">Supprimer</button></div></article>`; }).join("") || empty("Aucun sondage", "Demandez l'avis de vos invités sur une date, un lieu ou toute autre question. Ils votent depuis leur lien personnel.")}`;
+  $("#p-add").onclick = () => pollForm(); if ($("#p-mail")) $("#p-mail").onclick = () => mailForm("sondage");
+  $$("[data-id]", view).forEach(c => { const p = E.polls.find(x => x.id == c.dataset.id), at = a => $(`[data-a=${a}]`, c);
+    $$("[data-win]", c).forEach(b => sure(b, p.kind === "date" ? "En faire la date de la fête" : p.kind === "lieu" ? "En faire le lieu de la fête" : "Confirmer et clore", async () => { await api(`polls/${p.id}/close`, "POST", { option_id: +b.dataset.win }); await reload(); toast(p.kind === "date" ? "Date de la fête mise à jour" : p.kind === "lieu" ? "Lieu de la fête mis à jour" : "Choix retenu"); }));
+    if (p.closed) at("reopen").onclick = e => busy(e.target, async () => { await api(`polls/${p.id}/reopen`, "POST"); await reload(); });
+    else { at("edit").onclick = () => pollForm(p); at("close").onclick = e => busy(e.target, async () => { await api(`polls/${p.id}/close`, "POST", {}); await reload(); }); }
+    sure(at("del"), "Confirmer, les votes seront perdus", async () => { await api(`polls/${p.id}`, "DELETE"); await reload(); toast("Sondage supprimé"); }); });
+}
+function pollForm(p) {
+  const isNew = !p; p ||= { question: "Quelle date vous convient ?", kind: "date", multiple: 1, show_results: 0, options: [{}, {}], voted: [] };
+  const fixed = p.voted.length, asked = { date: "Quelle date vous convient ?", lieu: "Quel lieu préférez-vous ?", autre: "" };
+  const row = o => `<div class="opt" data-o="${o.id || ""}"><input ${val("o-kind") === "date" ? 'type="date"' : 'type="text" maxlength="200"'} required aria-label="Choix" value="${esc(o.label || "")}"><button type="button" class="btn" data-rm>Retirer</button></div>`;
+  open(`<form><div class="dlg"><h2>${isNew ? "Créer un sondage" : "Modifier le sondage"}</h2>${pick("o-kind", "Que faut-il choisir ?", Object.entries(KINDS), p.kind)}${field("o-q", "Question", p.question, 'required maxlength="200"')}
+    <h3 style="margin-top:16px">Choix proposés</h3><div id="o-list"></div><button type="button" class="btn" id="o-more" style="margin-top:8px">Ajouter un choix</button>
+    ${fixed ? `<p class="help">Des invités ont déjà voté. Un choix retiré perd ses voix.</p>` : ""}
+    <label class="check" style="margin-top:14px"><input type="checkbox" id="o-multi" ${p.multiple ? "checked" : ""} ${fixed ? "disabled" : ""}>Autoriser plusieurs choix</label><label class="check"><input type="checkbox" id="o-show" ${p.show_results ? "checked" : ""}>Montrer le nombre de voix aux invités</label><p class="help">Les noms des votants ne sont jamais montrés.</p></div>
+    <div class="foot"><button type="button" class="btn" data-close>Annuler</button><button class="btn primary">${isNew ? "Ouvrir le sondage" : "Enregistrer"}</button></div></form>`);
+  const box = $("#o-list"), kind = $("#o-kind"); kind.disabled = !!fixed; box.innerHTML = p.options.map(row).join("");
+  kind.onchange = () => { box.innerHTML = row({}) + row({}); if (Object.values(asked).includes(val("o-q"))) $("#o-q").value = asked[kind.value]; };
+  $("#o-more").onclick = () => { box.insertAdjacentHTML("beforeend", row({})); $$("input", box).pop().focus(); };
+  box.onclick = e => { if (!e.target.closest("[data-rm]")) return; if ($$(".opt", box).length < 3) return toast("Il faut au moins deux choix"); e.target.closest(".opt").remove(); };
+  $("form", dlg).onsubmit = e => { e.preventDefault(); busy($(".primary", dlg), async () => {
+    await api(isNew ? `events/${E.event.id}/polls` : `polls/${p.id}`, isNew ? "POST" : "PUT", { question: val("o-q"), kind: kind.value, multiple: $("#o-multi").checked, show_results: $("#o-show").checked, options: $$(".opt", box).map(d => ({ id: +d.dataset.o || null, label: $("input", d).value.trim() })) });
+    dlg.close(); await reload(); toast(isNew ? "Sondage ouvert, visible sur la page de chaque invité" : "Enregistré"); }); };
+}
+
+// --- Prestations et budget ---
 function budget() {
-  const m = E.money, ev = E.event;
+  const m = E.money, ev = E.event, taken = E.lines.map(l => fold(l.label)), left = SERVICES.filter(s => !taken.includes(fold(s)));
+  const quotes = l => { const t = l.quotes.map(q => q.total); return !t.length ? "" : `${plural(t.length, "devis", "devis")}${l.quotes.some(q => q.chosen) ? "" : t.length > 1 ? `, de ${euro(Math.min(...t))} à ${euro(Math.max(...t))}` : ` à ${euro(t[0])}`}`; };
   view.innerHTML = `<div class="card"><dl class="figures" style="margin:0"><div><dt>Prévu</dt><dd>${euro(m.planned)}</dd></div><div><dt>Réservé</dt><dd>${euro(m.booked)}</dd></div><div><dt>Déjà payé</dt><dd>${euro(m.paid)}</dd></div>${ev.budget ? `<div><dt>${m.planned > ev.budget ? "Dépassement" : "Marge"}</dt><dd>${euro(Math.abs(ev.budget - m.planned))}</dd></div>` : ""}</dl></div>
-    <form class="row bar" id="b-form"><label for="b-cap">Budget fixé</label><input id="b-cap" inputmode="decimal" style="width:130px" value="${plainAmount(ev.budget)}" placeholder="Aucun"><button class="btn">Enregistrer</button><button type="button" class="btn primary end" id="b-add">Ajouter un poste</button></form>
-    ${E.lines.length ? `<div class="card"><ul class="list">${E.lines.map(l => `<li><button class="item grow" data-id="${l.id}"><b>${esc(l.label)}</b> ${tag(LINES[l.status])}<br><span class="muted small">${esc([l.provider, l.per_person ? `${euro(l.amount)} par personne, ${E.people.expected} attendues` : ""].filter(Boolean).join(", "))}</span></button><span class="num"><b>${euro(l.total)}</b><br><span class="muted small">payé ${euro(l.paid)}</span></span></li>`).join("")}</ul></div>` : empty("Aucun poste", "Un poste par dépense ou prestataire : traiteur, tente, sono, lumières, boissons.")}`;
+    <form class="row bar" id="b-form"><label for="b-cap">Budget fixé</label><input id="b-cap" inputmode="decimal" style="width:130px" value="${plainAmount(ev.budget)}" placeholder="Aucun"><button class="btn">Enregistrer</button></form>
+    ${E.lines.length ? `<div class="card"><h2 style="margin-bottom:6px">Vos prestations</h2><ul class="list">${E.lines.map(l => `<li><button class="item grow" data-id="${l.id}"><b>${esc(l.label)}</b> ${tag(LINES[l.status])}<br><span class="muted small">${esc([l.provider, l.per_person ? `${euro(l.amount)} par personne, ${E.people.expected} attendues` : "", quotes(l)].filter(Boolean).join(", ") || "Touchez pour ajouter un devis ou un prix")}</span></button><span class="num"><b>${euro(l.total)}</b><br><span class="muted small">payé ${euro(l.paid)}</span></span></li>`).join("")}</ul></div>` : ""}
+    <div class="card"><h2>De quoi avez-vous besoin ?</h2><p class="help">Touchez une prestation pour l'ajouter, puis ouvrez-la pour noter les devis et en retenir un.</p><div class="chips">${left.map(s => `<button class="btn" data-s="${s}">${s}</button>`).join("")}<button class="btn primary" id="b-add">Autre prestation</button></div></div>`;
   $("#b-add").onclick = () => lineForm(); $$("[data-id]", view).forEach(b => b.onclick = () => lineForm(E.lines.find(l => l.id == b.dataset.id)));
+  $$("[data-s]", view).forEach(b => b.onclick = () => busy(b, async () => { await api(`events/${ev.id}/lines`, "POST", { label: b.dataset.s }); await reload(); toast(`${b.dataset.s} : ajouté`); }));
   $("#b-form").onsubmit = e => { e.preventDefault(); busy(null, async () => { await saveEvent({ budget: cents(val("b-cap")) }); toast("Enregistré"); }); };
 }
 function lineForm(l) {
-  const isNew = !l; l ||= { label: "", provider: "", contact: "", status: "idee", amount: 0, per_person: 0, notes: "", payments: [] };
+  const isNew = !l; l ||= { label: "", provider: "", contact: "", status: "idee", amount: 0, per_person: 0, notes: "", payments: [], quotes: [] };
   const row = p => `<div class="pay"><label>Paiement<input data-k="label" value="${esc(p.label)}" required maxlength="100"></label><label>Montant<input data-k="amount" inputmode="decimal" required value="${plainAmount(p.amount)}"></label><label>À payer le<input data-k="due" type="date" value="${esc(p.due)}"></label><label>Payé le<input data-k="paid" type="date" value="${esc(p.paid)}"></label><button type="button" class="btn" data-rm>Retirer</button></div>`;
-  open(`<form><div class="dlg"><h2>${isNew ? "Ajouter un poste" : esc(l.label)}</h2>${field("l-label", "Intitulé", l.label, 'required maxlength="120" placeholder="Exemple : Traiteur"')}
-    <div class="two">${field("l-provider", "Prestataire", l.provider, 'maxlength="120"')}${field("l-contact", "Contact", l.contact, 'maxlength="200"')}</div>
-    <div class="two">${pick("l-status", "État", Object.entries(LINES).map(([k, v]) => [k, v[0]]), l.status)}${field("l-amount", "Montant en euros", plainAmount(l.amount), 'inputmode="decimal"')}</div>
-    <label class="check"><input type="checkbox" id="l-per" ${l.per_person ? "checked" : ""}>Prix par personne attendue</label><h3 style="margin-top:16px">Acomptes et paiements</h3><div id="l-pay">${l.payments.map(row).join("")}</div><button type="button" class="btn" id="l-more" style="margin-top:8px">Ajouter un paiement</button>
+  const quote = q => `<div class="quote"><div class="two"><label class="f">Prestataire<input data-q="provider" required maxlength="120" value="${esc(q.provider)}"></label><label class="f">Contact<input data-q="contact" maxlength="200" value="${esc(q.contact)}"></label></div><div class="two"><label class="f">Prix en euros<input data-q="amount" inputmode="decimal" value="${plainAmount(q.amount)}"></label><label class="f">Ce qui est compris<input data-q="notes" maxlength="500" value="${esc(q.notes)}"></label></div><div class="row"><label class="check"><input type="checkbox" data-q="per_person" ${q.per_person ? "checked" : ""}>Par personne</label><label class="check"><input type="checkbox" data-q="chosen" ${q.chosen ? "checked" : ""}><b>Retenir ce devis</b></label><button type="button" class="btn end" data-rmq>Retirer</button></div></div>`;
+  open(`<form><div class="dlg"><h2>${isNew ? "Ajouter une prestation" : esc(l.label)}</h2>${field("l-label", "Prestation", l.label, 'required maxlength="120" placeholder="Exemple : Traiteur"')}${pick("l-status", "État", Object.entries(LINES).map(([k, v]) => [k, v[0]]), l.status)}
+    <h3 style="margin-top:18px">Devis à comparer</h3><div id="l-quotes">${l.quotes.map(quote).join("")}</div><button type="button" class="btn" id="l-quote" style="margin-top:8px">Ajouter un devis</button>
+    <div id="l-direct"><p class="help" style="margin-top:14px">Déjà décidé ? Indiquez directement le prestataire et le prix.</p><div class="two">${field("l-provider", "Prestataire", l.provider, 'maxlength="120"')}${field("l-contact", "Contact", l.contact, 'maxlength="200"')}</div>
+    ${field("l-amount", "Montant en euros", plainAmount(l.amount), 'inputmode="decimal"')}<label class="check"><input type="checkbox" id="l-per" ${l.per_person ? "checked" : ""}>Prix par personne attendue</label></div>
+    <h3 style="margin-top:18px">Acomptes et paiements</h3><div id="l-pay">${l.payments.map(row).join("")}</div><button type="button" class="btn" id="l-more" style="margin-top:8px">Ajouter un paiement</button>
     ${area("l-notes", "Notes", l.notes, 2, 1000)}</div><div class="foot">${isNew ? "" : `<button type="button" class="btn danger" id="l-del" style="margin-right:auto">Supprimer</button>`}<button type="button" class="btn" data-close>Annuler</button><button class="btn primary">Enregistrer</button></div></form>`);
-  const box = $("#l-pay"); box.onclick = e => { if (e.target.closest("[data-rm]")) e.target.closest(".pay").remove(); };
+  const box = $("#l-pay"), qs = $("#l-quotes"), direct = () => $("#l-direct").hidden = !!$("[data-q=chosen]:checked", qs); direct();
+  box.onclick = e => { if (e.target.closest("[data-rm]")) e.target.closest(".pay").remove(); };
+  qs.onclick = e => { if (e.target.closest("[data-rmq]")) { e.target.closest(".quote").remove(); direct(); } };
+  qs.onchange = e => { if (e.target.dataset.q !== "chosen") return; if (e.target.checked) { $$("[data-q=chosen]", qs).forEach(x => x.checked = x === e.target); $("#l-status").value = "reserve"; } else if (val("l-status") === "reserve") $("#l-status").value = "devis"; direct(); };
+  $("#l-quote").onclick = () => { qs.insertAdjacentHTML("beforeend", quote({ provider: "", contact: "", amount: 0, notes: "" })); if (val("l-status") === "idee") $("#l-status").value = "devis"; $$(".quote", qs).pop().querySelector("input").focus(); };
   $("#l-more").onclick = () => { const n = $$(".pay", box).length; box.insertAdjacentHTML("beforeend", row({ label: n ? "Solde" : "Acompte", amount: 0, due: "", paid: "" })); $$(".pay", box).pop().querySelector("[data-k=amount]").focus(); };
-  if (!isNew) sure($("#l-del"), "Confirmer la suppression", async () => { await api(`lines/${l.id}`, "DELETE"); dlg.close(); await reload(); toast("Poste supprimé"); });
+  if (!isNew) sure($("#l-del"), "Confirmer la suppression", async () => { await api(`lines/${l.id}`, "DELETE"); dlg.close(); await reload(); toast("Prestation supprimée"); });
   $("form", dlg).onsubmit = e => { e.preventDefault(); busy($(".primary", dlg), async () => {
     const payments = $$(".pay", box).map(d => { const g = k => $(`[data-k=${k}]`, d).value.trim(); return { label: g("label"), amount: cents(g("amount")), due: g("due"), paid: g("paid") }; });
-    await api(isNew ? `events/${E.event.id}/lines` : `lines/${l.id}`, isNew ? "POST" : "PUT", { label: val("l-label"), provider: val("l-provider"), contact: val("l-contact"), status: val("l-status"), amount: cents(val("l-amount")), per_person: $("#l-per").checked, notes: val("l-notes"), payments });
+    const quotes = $$(".quote", qs).map(d => { const g = k => $(`[data-q=${k}]`, d); return { provider: g("provider").value.trim(), contact: g("contact").value.trim(), amount: cents(g("amount").value), notes: g("notes").value.trim(), per_person: g("per_person").checked, chosen: g("chosen").checked }; });
+    await api(isNew ? `events/${E.event.id}/lines` : `lines/${l.id}`, isNew ? "POST" : "PUT", { label: val("l-label"), provider: val("l-provider"), contact: val("l-contact"), status: val("l-status"), amount: cents(val("l-amount")), per_person: $("#l-per").checked, notes: val("l-notes"), payments, quotes });
     dlg.close(); await reload(); toast("Enregistré"); }); };
+}
+
+// --- Partage des frais ---
+function shares() {
+  const s = E.sharing, name = id => esc(s.sharers.find(x => x.id === id)?.name);
+  if (!s.sharers.length) { view.innerHTML = empty("Partager des frais", "Un cadeau commun, une fête à plusieurs, des courses avancées : indiquez qui participe et qui a payé, le calcul se fait tout seul.", `<button class="btn primary" id="x-people">Choisir les participants</button>`); $("#x-people").onclick = sharerForm; return; }
+  view.innerHTML = `<div class="row bar"><button class="btn primary" id="x-add">Ajouter une dépense</button><button class="btn" id="x-people">Participants</button>${s.expenses.length ? `<button class="btn" id="x-copy">Copier le récapitulatif</button>` : ""}</div>
+    <div class="card"><h2 style="margin-bottom:6px">Qui doit combien à qui</h2>${s.settlements.length ? `<ul class="list">${s.settlements.map((m, n) => `<li><div class="grow"><b>${name(m.from)}</b> doit <b>${euro(m.amount)}</b> à <b>${name(m.to)}</b></div><button class="btn" data-pay="${n}">C'est remboursé</button></li>`).join("")}</ul>` : `<p class="muted" style="margin:0">${s.expenses.length ? "Tout est réglé." : "Ajoutez une première dépense."}</p>`}</div>
+    <div class="card"><h2 style="margin-bottom:6px">Participants</h2><ul class="list">${s.sharers.map(x => `<li><div class="grow"><b>${esc(x.name)}</b> <span class="muted">${plural(x.parts, "part")}</span><br><span class="muted small">a payé ${euro(x.paid)}, sa part est de ${euro(x.owed)}</span></div><span class="num">${x.balance ? tag([x.balance > 0 ? `à recevoir ${euro(x.balance)}` : `à verser ${euro(-x.balance)}`, x.balance > 0 ? "ok" : "warn"]) : tag(["à jour", ""])}</span></li>`).join("")}</ul></div>
+    ${s.expenses.length ? `<div class="card"><h2 style="margin-bottom:6px">Dépenses partagées : ${euro(s.total)}</h2><ul class="list">${s.expenses.map(x => `<li><button class="item grow" data-id="${x.id}"><b>${esc(x.label)}</b><br><span class="muted small">${x.kind === "remboursement" ? `${name(x.payer_id)} à ${x.for.map(name).join(", ")}` : `payé par ${name(x.payer_id)}, pour ${x.for.length === s.sharers.length ? "tout le monde" : x.for.map(name).join(", ")}`}${x.day ? ", " + day(x.day) : ""}</span></button><span class="num">${euro(x.amount)}</span></li>`).join("")}</ul></div>` : ""}
+    <div class="card"><label class="check" style="margin:0"><input type="checkbox" id="x-show" ${E.event.show_shares ? "checked" : ""}>Montrer à chaque invité participant sa part et ce qu'il doit</label><p class="help">Sur sa page personnelle, sans les dépenses ni les montants des autres.</p></div>`;
+  $("#x-add").onclick = () => expenseForm(); $("#x-people").onclick = sharerForm; $$("[data-id]", view).forEach(b => b.onclick = () => expenseForm(s.expenses.find(x => x.id == b.dataset.id)));
+  $("#x-show").onchange = e => busy(e.target, async () => { await saveEvent({ show_shares: e.target.checked }); toast("Enregistré"); });
+  $$("[data-pay]", view).forEach(b => { const m = s.settlements[b.dataset.pay]; sure(b, "Confirmer", async () => { await api(`events/${E.event.id}/expenses`, "POST", { label: "Remboursement", kind: "remboursement", amount: m.amount, day: today(), payer_id: m.from, shared_by: [m.to] }); await reload(); toast("Remboursement noté"); }); });
+  const plain = id => s.sharers.find(x => x.id === id).name;
+  if (s.expenses.length) $("#x-copy").onclick = e => busy(e.target, () => copy([`${E.event.title} : partage des frais`, `Total : ${euro(s.total)}`, ...s.sharers.map(x => `${x.name} a payé ${euro(x.paid)}, sa part est de ${euro(x.owed)}`), ...(s.settlements.length ? ["", ...s.settlements.map(m => `${plain(m.from)} doit ${euro(m.amount)} à ${plain(m.to)}`)] : ["Tout est réglé."])].join("\n")));
+}
+function sharerForm() {
+  const s = E.sharing.sharers, free = E.households.filter(h => h.answer !== "non" && !s.some(x => x.household_id === h.id));
+  open(`<div class="dlg"><h2>Participants au partage</h2><p class="help">Les parts pèsent dans le calcul : un couple peut compter pour 2. Un changement s'applique à toutes les dépenses.</p>
+    <ul class="list">${s.map(x => `<li data-id="${x.id}"><input class="grow" data-k="name" aria-label="Nom" maxlength="120" value="${esc(x.name)}"><input data-k="parts" type="number" min="1" max="50" aria-label="Parts de ${esc(x.name)}" value="${x.parts}" style="width:76px"><button class="btn" data-rm>Retirer</button></li>`).join("")}</ul>
+    <form class="row" style="margin-top:12px" id="x-new"><input id="x-name" class="grow" required maxlength="120" aria-label="Nom d'un participant" placeholder="Ajouter quelqu'un, vous par exemple"><button class="btn">Ajouter</button></form>
+    ${free.length ? `<h3 style="margin-top:18px">Parmi vos invités</h3><div class="chips">${free.map(h => `<button class="btn" data-h="${h.id}">${esc(h.name)}</button>`).join("")}</div>` : ""}</div><div class="foot"><button class="btn primary" data-close>Terminé</button></div>`);
+  const again = async () => { await reload(); sharerForm(); };
+  $("#x-new").onsubmit = e => { e.preventDefault(); busy($("#x-new .btn"), async () => { await api(`events/${E.event.id}/sharers`, "POST", { name: val("x-name") }); await again(); $("#x-name").focus(); }); };
+  $$("[data-h]", dlg).forEach(b => b.onclick = () => busy(b, async () => { const h = free.find(x => x.id == b.dataset.h), n = ["oui", "peutetre"].includes(h.answer) ? h.r_adults : h.adults; await api(`events/${E.event.id}/sharers`, "POST", { name: h.name, household_id: h.id, parts: Math.max(1, n) }); await again(); }));
+  $$("li[data-id]", dlg).forEach(li => { const id = li.dataset.id, k = x => $(`[data-k=${x}]`, li);
+    $$("input", li).forEach(i => i.onchange = () => busy(null, async () => { await api(`sharers/${id}`, "PUT", { name: k("name").value, parts: +k("parts").value }); await reload(); toast("Enregistré"); }));
+    $("[data-rm]", li).onclick = e => busy(e.target, async () => { await api(`sharers/${id}`, "DELETE"); await again(); }); });
+}
+function expenseForm(x) {
+  const isNew = !x, s = E.sharing.sharers; x ||= { label: "", kind: "frais", amount: 0, day: today(), payer_id: s[0].id, for: s.map(p => p.id) };
+  const paid = isNew ? E.lines.flatMap(l => l.payments.filter(p => p.paid).map(p => ({ ...p, label: `${l.label} : ${p.label}` }))) : [];
+  open(`<form><div class="dlg"><h2>${isNew ? "Ajouter une dépense" : esc(x.label)}</h2>${paid.length ? pick("x-from", "Reprendre un paiement noté dans Prestations", [["", "Non"], ...paid.map((p, n) => [String(n), `${p.label}, ${euro(p.amount)}`])], "") : ""}
+    ${field("x-label", "Pour quoi ?", x.label, 'required maxlength="120" placeholder="Exemple : Cadeau commun"')}<div class="two">${field("x-amount", "Montant en euros", plainAmount(x.amount), 'required inputmode="decimal"')}${field("x-day", "Date", x.day, 'type="date"')}</div>
+    ${pick("x-payer", "Payé par", s.map(p => [String(p.id), p.name]), String(x.payer_id))}<h3 style="margin-top:16px">${x.kind === "remboursement" ? "Remboursé à" : "À partager entre"}</h3><div id="x-for">${s.map(p => `<label class="check"><input type="checkbox" value="${p.id}" ${x.for.includes(p.id) ? "checked" : ""}>${esc(p.name)} <span class="muted small">${plural(p.parts, "part")}</span></label>`).join("")}</div></div>
+    <div class="foot">${isNew ? "" : `<button type="button" class="btn danger" id="x-del" style="margin-right:auto">Supprimer</button>`}<button type="button" class="btn" data-close>Annuler</button><button class="btn primary">Enregistrer</button></div></form>`);
+  if (paid.length) $("#x-from").onchange = e => { const p = paid[e.target.value]; if (e.target.value === "") return; $("#x-label").value = p.label.slice(0, 120); $("#x-amount").value = plainAmount(p.amount); $("#x-day").value = p.paid; };
+  if (!isNew) sure($("#x-del"), "Confirmer la suppression", async () => { await api(`expenses/${x.id}`, "DELETE"); dlg.close(); await reload(); toast("Dépense supprimée"); });
+  $("form", dlg).onsubmit = e => { e.preventDefault(); busy($(".primary", dlg), async () => { const ids = $$("#x-for input:checked").map(i => +i.value), amount = cents(val("x-amount")); if (!ids.length) throw new Error("Choisissez au moins une personne"); if (!amount) throw new Error("Indiquez un montant");
+    await api(isNew ? `events/${E.event.id}/expenses` : `expenses/${x.id}`, isNew ? "POST" : "PUT", { label: val("x-label"), kind: x.kind, amount, day: val("x-day"), payer_id: +val("x-payer"), shared_by: ids }); dlg.close(); await reload(); toast("Enregistré"); }); };
 }
 
 // --- Invitation ---
 async function saveEvent(change) {
   const { id, created, closed, when, ...ev } = E.event;
-  await api(`events/${id}`, "PUT", { ...ev, close_after: !!ev.close_after, ...change }); await reload();
+  await api(`events/${id}`, "PUT", { ...ev, close_after: !!ev.close_after, show_shares: !!ev.show_shares, ...change }); await reload();
 }
 function eventView() {
   const e = E.event;
@@ -267,7 +362,7 @@ function eventView() {
   const read = () => ({ title: val("e-title"), day: val("e-day"), start: val("e-start"), stop: val("e-stop"), place: val("e-place"), message: val("e-message"), host: val("e-host"), contact: val("e-contact"), deadline: val("e-deadline"), theme: val("e-theme"), close_after: $("#e-close").checked });
   $("form", view).onsubmit = ev => { ev.preventDefault(); busy($(".primary", view), async () => { await saveEvent(read()); toast("Enregistré"); }); };
   $("#e-prev").onclick = ev => { if (!$("form", view).reportValidity()) return; busy(ev.target, async () => { await saveEvent(read()); open(`<div class="dlg"><h2 style="margin-bottom:12px">Page des invités</h2><iframe sandbox="allow-same-origin" title="Aperçu de la page des invités" src="api/events/${E.event.id}/preview"></iframe></div><div class="foot"><button class="btn" data-close>Fermer</button></div>`); }); };
-  sure($("#e-del"), "Effacer aussi les invités et le budget, confirmer", async () => { await api(`events/${e.id}`, "DELETE"); E = null; tab = "home"; await start(); toast("Fête supprimée"); });
+  sure($("#e-del"), "Tout effacer, invités et budget compris, confirmer", async () => { await api(`events/${e.id}`, "DELETE"); E = null; tab = "home"; await start(); toast("Fête supprimée"); });
 }
 
 // --- Réglages ---
