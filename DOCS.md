@@ -15,9 +15,9 @@ Vos invités ouvrent leur page depuis Internet. L'add-on écoute sur deux ports 
 | Port | Contenu | À exposer |
 |---|---|---|
 | 8098 | pages des invités, uniquement par lien personnel | oui, en HTTPS |
-| 8099 | organisateur : liste complète, budget, réglages | **jamais** |
+| 8099 | organisateur : liste complète, budget, réglages | non |
 
-Avec l'add-on, le port 8099 n'est pas publié : la page de l'organisateur passe par Home Assistant.
+Avec l'add-on, le port 8099 est fermé : la page de l'organisateur passe par Home Assistant.
 
 Dans votre proxy inverse (Nginx Proxy Manager, Synology, Caddy...), créez un nom, par exemple
 `fete.exemple.fr`, avec un certificat, dirigé vers `http://adresse-de-home-assistant:8098`. Indiquez
@@ -30,21 +30,73 @@ Chaque foyer a son lien, impossible à deviner. Qui a le lien peut voir et modif
 foyer, mais rien des autres. Un lien transféré par erreur se remplace dans la fiche du foyer : l'ancien
 cesse de marcher tout de suite.
 
-Sans adresse mail, copiez le lien ou le message tout prêt depuis la fiche et envoyez-le par SMS ou
-messagerie.
+Sans adresse mail, envoyez le lien par WhatsApp ou SMS (voir plus bas).
 
 ## Mails
 
 Les mails partent de votre propre messagerie, un toutes les quelques secondes. Votre fournisseur peut
 limiter le nombre d'envois par jour : vérifiez avant une longue liste.
 
-- **Envoyer l'invitation** : aux foyers cochés, sinon aux foyers « Sûr » pas encore invités par mail.
-- **Demander l'avis par mail**, dans Sondages : aux foyers « Sûr » qui n'ont pas voté.
-- **Relancer** : aux foyers cochés ou invités par mail, seulement s'ils n'ont pas répondu et n'ont rien
+- **Envoyer l'invitation** : aux foyers cochés, sinon aux foyers « Sûr » pas encore invités.
+- **Demander l'avis des invités**, dans Sondages : aux foyers « Sûr » qui n'ont pas voté.
+- **Relancer** : aux foyers cochés ou déjà invités, seulement s'ils n'ont pas répondu et n'ont rien
   reçu depuis trois jours.
 
 Rien ne part sans confirmation, et aucun rappel n'est automatique. Un envoi coupé en route n'est pas
 refait tout seul, pour ne pas écrire deux fois à la même personne.
+
+## WhatsApp et SMS, à la main
+
+Dans la fiche d'un foyer, **WhatsApp** et **SMS** ouvrent l'appli de votre téléphone avec le numéro et le
+message déjà remplis. Vous relisez, puis vous envoyez. Ces boutons marchent sans réglage, dès que
+l'adresse publique est renseignée et que la fiche contient un numéro de portable.
+
+NidoFête ne peut pas savoir si vous avez envoyé le message : au retour, touchez **Oui, le noter** pour
+que le foyer compte comme invité. Si l'appli ne s'ouvre pas, **Copier le texte** fait le même travail.
+
+Le texte se modifie avant chaque envoi. Pour le changer partout, remplissez **Message court** dans
+Invitation, avec `{nom}`, `{fete}`, `{date}` et `{lien}`.
+
+## SMS automatiques
+
+Il faut un téléphone Android avec une carte SIM et l'appli libre
+[SMS Gateway](https://github.com/capcom6/android-sms-gateway). Les SMS partent de votre ligne.
+
+1. Installez l'appli, activez **Local Server** et démarrez-la.
+2. Dans **Réglages > Envoi automatique de SMS**, choisissez **Téléphone sur le réseau local**, puis
+   recopiez l'adresse (port 8080), l'identifiant et le mot de passe affichés dans l'appli.
+3. Enregistrez, envoyez un SMS d'essai à votre propre numéro, puis essayez avec un seul foyer.
+
+Donnez au téléphone une adresse fixe dans votre box et retirez l'appli de l'économie de batterie. La
+liaison avec le téléphone n'est pas chiffrée : gardez-la sur votre réseau. Le service en ligne
+sms-gate.app et un serveur privé sont aussi possibles ; avec le premier, numéros et messages passent par
+ses serveurs.
+
+L'auteur de l'appli déconseille l'envoi en masse, à cause des restrictions des opérateurs. NidoFête
+garde donc des limites :
+
+| Limite | Au départ | Maximum |
+|---|---|---|
+| SMS par heure | 20 | 60 |
+| SMS par 24 heures | 50 | 200 |
+| Destinataires différents sur 30 jours | 150 | 250 |
+| Heures d'envoi | 9 h à 20 h | 7 h à 22 h |
+
+Ces valeurs sont un choix prudent, pas une garantie : nous n'avons pas trouvé de plafond publié par les
+opérateurs. Un message long compte pour plusieurs SMS. De plus :
+
+- un seul SMS à la fois, avec 45 secondes au moins entre deux, et le suivant attend la confirmation du
+  téléphone ;
+- les envois s'arrêtent après trois échecs de suite, ou si le mot de passe est refusé, jusqu'à **Reprendre** ;
+- pas deux messages au même foyer en moins de trois jours, et aucun numéro d'un autre pays ;
+- effacer une fête ne remet pas les compteurs à zéro.
+
+## Alertes Free Mobile
+
+Réservé aux abonnés Free Mobile. Dans votre espace abonné, activez l'option **Notifications par SMS** : elle
+donne une clé, à recopier avec votre identifiant dans **Réglages**. Vous recevez alors un SMS quand un
+invité répond. Cette option n'écrit qu'au titulaire de la ligne : elle ne sert pas à inviter. Le nom de la
+fête, les noms des foyers et leurs réponses passent par le service de Free.
 
 ## Sondages
 
@@ -97,11 +149,19 @@ annulées ; **Réservé** seulement celles à l'état Réservé ; **Payé** les 
 
 ## Données personnelles
 
-Tout reste dans la base de l'add-on et dans ses sauvegardes, qui contiennent aussi le mot de passe de
-messagerie : protégez-les. Aucune ressource extérieure n'est chargée par les pages. Après la fête,
+Tout reste dans la base de l'add-on et dans ses sauvegardes, qui contiennent aussi les mots de passe de
+messagerie et de passerelle SMS, et la clé Free : protégez-les. Aucune ressource extérieure n'est chargée par les pages. Après la fête,
 **Invitation > Supprimer cette fête** efface les invités, les réponses, les votes et les
 comptes.
 
+## Accès direct dans Home Assistant
+
+La page de l'organisateur s'ouvre depuis le panneau latéral, sans mot de passe. Pour l'ouvrir aussi par une
+adresse à part, définissez **admin_password** dans la configuration de l'add-on, puis donnez un numéro au
+port 8099 dans la partie **Réseau**. Sans mot de passe, l'accès direct est refusé. Gardez ce port sur votre
+réseau local ; depuis Internet, passez par un proxy HTTPS.
+
 ## Docker sans Home Assistant
 
-Voir `docker-compose.yml` : définissez `NIDOFETE_PASSWORD`. L'heure de la fête suit la variable `TZ`.
+Voir `docker-compose.yml` : définissez `NIDOFETE_PASSWORD`. La page de
+l'organisateur est sur le port 8103, celles des invités sur le port 8098. L'heure de la fête suit la variable `TZ`.

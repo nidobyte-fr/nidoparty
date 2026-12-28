@@ -10,6 +10,6 @@ services:
       TZ: Europe/Paris
     ports:
       - "8098:8098" # pages des invités, à exposer en HTTPS par votre proxy inverse
-      - "8099:8099" # organisateur, à garder sur le réseau local
+      - "8103:8099" # organisateur, à garder sur le réseau local
     volumes:
       - ./data:/data

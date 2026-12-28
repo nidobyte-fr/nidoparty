@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0
+
+- **À changer en Docker seul** : le `docker-compose.yml` fourni place la page de l'organisateur sur le port 8103
+  au lieu de 8099. Gardez votre fichier actuel pour conserver l'ancien port.
+- **WhatsApp et SMS** : deux boutons par foyer ouvrent l'appli du téléphone avec le message prêt. Texte
+  modifiable à chaque envoi, ou personnalisé pour toute la fête.
+- **SMS automatiques**, facultatifs, par un téléphone Android avec l'appli libre SMS Gateway : limites par
+  heure, par jour et par mois, heures d'envoi, arrêt après trois échecs de suite.
+- **Alertes Free Mobile**, facultatives : un SMS à l'organisateur quand un invité répond.
+- **Accès direct** facultatif à la page de l'organisateur dans Home Assistant, avec un mot de passe
+  (`admin_password`). Port fermé par défaut.
+
 ## 0.2.1
 
 - Numéro de version à côté du nom, bouton jour/nuit et lien vers GitHub, comme dans les autres add-ons.

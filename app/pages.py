@@ -141,6 +141,20 @@ def mail(event, house, kind, link, questions=()):
     return subject, text, html
 
 
+def short(event, house, kind, link):
+    """Message court, pour un SMS ou une messagerie."""
+    date_ = when(event)
+    if kind == "invitation" and event["sms_text"]:
+        words = {"nom": house["name"], "fete": event["title"], "date": date_, "lien": link}
+        return re.sub(r"\{(nom|fete|date|lien)\}", lambda m: words[m[1]], event["sms_text"])
+    party = event["title"] + (f", {date_}" if date_ else "")
+    until = f" avant le {long_day(event['deadline'])}" if event["deadline"] else ""
+    return f"Bonjour {house['name']}, " + {
+        "invitation": f"voici votre invitation : {party}. Dites-nous{until} si vous serez là : {link}",
+        "rappel": f"nous n'avons pas encore votre réponse pour {party}. Merci de nous dire{until} si vous serez là : {link}",
+        "sondage": f"nous préparons {event['title']} et nous aimerions votre avis. Votez ici : {link}"}[kind]
+
+
 def _ics(text):
     return text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\r", "").replace("\n", "\\n")
 

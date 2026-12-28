@@ -150,4 +150,5 @@ def _answer(token, raw):
     adults, children = (0, 0) if reply == "non" else map(int, counts)
     ctx.store.update("households", house["id"], answer=reply, r_adults=adults, r_children=children, diet=diet, comment=comment, answered=time.time(),
                      answered_by="invite")
+    ctx.alerts.add(house["id"])
     return RedirectResponse(f"{token}?ok=1#reponse", 303)  # adresse relative : marche aussi derrière un sous-chemin

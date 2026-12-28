@@ -16,8 +16,8 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
-from . import NAME, VERSION, ctx, guests, mailer, pages, polls, sharing
-from .store import new_token
+from . import NAME, VERSION, alerts, ctx, guests, mailer, pages, phones, polls, sharing, texter
+from .store import SECRETS, new_token
 
 WEB = Path(__file__).parent / "web"
 INGRESS_PEER = "172.30.32.2"
@@ -34,17 +34,22 @@ def _cookie() -> str:
     return hmac.new(bytes.fromhex(ctx.store.get("cookie_key")), hashlib.sha256(PASSWORD.encode()).digest(), hashlib.sha256).hexdigest()
 
 
+def _ingress(request: Request) -> bool:
+    """Requête du proxy Ingress, que Home Assistant a déjà authentifiée. En Docker, cette adresse ne prouve rien."""
+    return ADDON and bool(request.client) and request.client.host == INGRESS_PEER
+
+
 def _allowed(request: Request) -> bool:
-    if ADDON:  # seul le proxy Ingress, déjà authentifié par Home Assistant, est accepté
-        return bool(request.client) and request.client.host == INGRESS_PEER
+    if _ingress(request):
+        return True
     return bool(PASSWORD) and hmac.compare_digest(request.cookies.get("nidofete", "").encode(), _cookie().encode())
 
 
 @app.middleware("http")
 async def guard(request: Request, call_next):
-    public = not ADDON and request.url.path in ("/", "/api/login", "/api/health", "/api/style.css")
+    public = request.url.path in ("/", "/api/login", "/api/health", "/api/style.css")
     if not public and not _allowed(request):
-        return JSONResponse({"detail": "Connexion nécessaire"}, 403 if ADDON else 401)
+        return JSONResponse({"detail": "Connexion nécessaire"}, 401)
     # Un formulaire d'un autre site ne peut pas ajouter cet en-tête.
     if request.method != "GET" and request.headers.get("x-nidofete") != "1":
         return JSONResponse({"detail": "Requête refusée"}, 403)
@@ -53,7 +58,7 @@ async def guard(request: Request, call_next):
         "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store",
         "Content-Security-Policy": "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; "
                                    "img-src 'self' data:; frame-src 'self'; base-uri 'none'; form-action 'none'"})
-    if not ADDON:
+    if not _ingress(request):
         response.headers["X-Frame-Options"] = "SAMEORIGIN"  # l'aperçu de l'invitation s'affiche dans la page
     return response
 
@@ -79,12 +84,14 @@ class Login(BaseModel):
 
 @app.post("/api/login")
 def login(body: Login, request: Request, response: Response):
-    if ADDON:
+    if _ingress(request):
         return {"ok": True}
     _failures[:] = [t for t in _failures if time.time() - t < 300]
     if len(_failures) >= 10:
         raise HTTPException(429, "Trop d'essais, réessayez dans quelques minutes")
     if not PASSWORD:
+        if ADDON:
+            raise HTTPException(403, "Accès direct fermé : définissez l'option admin_password de l'add-on, ou ouvrez la page depuis Home Assistant")
         raise HTTPException(403, "Aucun mot de passe défini sur le serveur (NIDOFETE_PASSWORD)")
     if not hmac.compare_digest(body.password.encode(), PASSWORD.encode()):
         _failures.append(time.time())
@@ -111,6 +118,12 @@ def _email(value):
     return value
 
 
+def _with_link(value):
+    if value and "{lien}" not in value:
+        raise ValueError("le message court doit contenir {lien}")
+    return value
+
+
 def text(size, least=0):
     return Annotated[str, StringConstraints(strip_whitespace=True, min_length=least, max_length=size)]
 
@@ -121,6 +134,9 @@ Email = Annotated[text(200), AfterValidator(_email)]
 Count = Annotated[int, Field(ge=0, le=50)]
 Cents = Annotated[int, Field(ge=0, le=100_000_000)]
 Answer = Literal["", "oui", "peutetre", "non"]
+
+
+URL = r"^(https?://[A-Za-z0-9.-]+(:\d{1,5})?(/[\w.~-]+)*/?)?$"
 
 
 class Event(BaseModel):
@@ -137,6 +153,7 @@ class Event(BaseModel):
     theme: Literal["nuit", "jardin", "corail", "prune"] = "nuit"
     budget: Cents = 0
     show_shares: bool = False
+    sms_text: Annotated[text(500), AfterValidator(_with_link)] = ""
 
 
 class Household(BaseModel):
@@ -195,7 +212,13 @@ class Line(BaseModel):
 
 class Mails(BaseModel):
     kind: Literal["invitation", "rappel", "sondage"]
+    channel: Literal["mail", "sms"] = "mail"
     ids: list[int] = Field(min_length=1, max_length=2000)
+
+
+class Sent(BaseModel):
+    kind: Literal["invitation", "rappel", "sondage"]
+    channel: Literal["whatsapp", "telephone"]
 
 
 class Option(BaseModel):
@@ -241,7 +264,7 @@ class Expense(BaseModel):
 
 
 class Settings(BaseModel):
-    public_url: Annotated[text(200), StringConstraints(pattern=r"^(https?://[A-Za-z0-9.-]+(:\d{1,5})?(/[\w.~-]+)*/?)?$")] = ""
+    public_url: Annotated[text(200), StringConstraints(pattern=URL)] = ""
     smtp_host: Annotated[text(200), StringConstraints(pattern=r"^[A-Za-z0-9.-]*$")] = ""
     smtp_port: int = Field(587, ge=1, le=65535)
     smtp_security: Literal["starttls", "ssl", "none"] = "starttls"
@@ -249,10 +272,29 @@ class Settings(BaseModel):
     smtp_password: str | None = Field(None, max_length=500)  # absent : inchangé
     from_name: text(120) = ""
     from_email: Email = ""
+    phone_prefix: Annotated[str, StringConstraints(pattern=r"^[1-9]\d{0,2}$")] = "33"
+    sms_mode: Literal["", "local", "cloud", "private"] = ""
+    sms_url: Annotated[text(200), StringConstraints(pattern=URL)] = ""
+    sms_user: text(200) = ""
+    sms_password: str | None = Field(None, max_length=500)
+    sms_sim: int = Field(0, ge=0, le=3)
+    # Plafonds volontairement bas : un forfait personnel n'est pas fait pour l'envoi en masse.
+    sms_hour: int = Field(20, ge=1, le=60)
+    sms_day: int = Field(50, ge=1, le=200)
+    sms_people: int = Field(150, ge=1, le=250)
+    sms_from: int = Field(9, ge=7, le=21)
+    sms_to: int = Field(20, ge=8, le=22)
+    free_alerts: bool = False
+    free_user: Annotated[text(20), StringConstraints(pattern=r"^\d*$")] = ""
+    free_key: str | None = Field(None, max_length=100)
 
 
 class Test(BaseModel):
     to: Annotated[Email, Field(min_length=3)]
+
+
+class TestSms(BaseModel):
+    to: text(40, 6)
 
 
 # --- Lecture ------------------------------------------------------------------
@@ -299,9 +341,9 @@ def _money(lines, people):
 @app.get("/api/state")
 def state():
     s = ctx.store.settings()
-    has_password = bool(s.pop("smtp_password"))
+    known = {flag: bool(s.pop(key)) for key, flag in SECRETS.items()}
     return {"name": NAME, "version": VERSION, "addon": ADDON, "events": ctx.store.rows("SELECT id, title, day FROM events ORDER BY day='', day DESC, id DESC"),
-            "settings": s | {"has_password": has_password}, "mail_ready": mailer.ready(s) and bool(s["public_url"])}
+            "settings": s | known, "sms": ctx.texter.status(), "free_error": ctx.store.get("free_error", ""), "mail_ready": mailer.ready(s) and bool(s["public_url"])}
 
 
 @app.get("/api/events/{event_id}")
@@ -309,10 +351,10 @@ def show_event(event_id: int):
     event, settings = _event(event_id), ctx.store.settings()
     houses = ctx.store.rows("SELECT * FROM households WHERE event_id=?", event_id)
     last = {m["household_id"]: m for m in ctx.store.rows(
-        "SELECT m.household_id, m.kind, m.status, m.message, m.updated FROM mails m JOIN households h ON h.id=m.household_id WHERE h.event_id=? ORDER BY m.id", event_id)}
+        "SELECT m.household_id, m.kind, m.channel, m.status, m.message, m.updated FROM mails m JOIN households h ON h.id=m.household_id WHERE h.event_id=? ORDER BY m.id", event_id)}
     votes, asked = polls.load(ctx.store, event_id), _asked(event_id)
     for h in houses:
-        h |= {"link": mailer.link(settings, h), "mail": last.get(h["id"]), "to_vote": len(polls.waiting(votes, h["id"])), "asked": asked.get(h["id"], 0)}
+        h |= {"link": mailer.link(settings, h), "mail": last.get(h["id"]), "to_vote": len(polls.waiting(votes, h["id"])), "asked": asked.get(h["id"], 0)} | _texts(event, settings, h)
         del h["token"]
     houses.sort(key=lambda h: guests.norm(h["name"]))
     lines = ctx.store.rows("SELECT * FROM lines WHERE event_id=? ORDER BY id", event_id)
@@ -326,8 +368,19 @@ def show_event(event_id: int):
             "money": _money(lines, people), "polls": votes, "sharing": sharing.load(ctx.store, event_id), "pending": sum(bool(h["mail"]) and h["mail"]["status"] in ("attente", "encours") for h in houses)}
 
 
+def _texts(event, settings, house):
+    """Numéro et messages prêts à envoyer. auto : la passerelle n'écrit qu'aux portables du pays réglé."""
+    number, link = phones.normalize(house["phone"], settings["phone_prefix"]), mailer.link(settings, house)
+    texts = {}
+    for kind in ("invitation", "rappel", "sondage") if link else ():
+        text = pages.short(event, house, kind, link)
+        sms = phones.simplify(text)
+        texts[kind] = {"text": text, "sms": sms, "parts": phones.parts(sms)}
+    return {"number": number, "auto": bool(number) and number.startswith(settings["phone_prefix"]), "texts": texts}
+
+
 def _asked(event_id):
-    """Date du dernier mail de sondage reçu par chaque foyer."""
+    """Date du dernier message de sondage reçu par chaque foyer."""
     return {r["id"]: r["at"] for r in ctx.store.rows("SELECT m.household_id id, MAX(m.updated) at FROM mails m JOIN households h ON h.id=m.household_id "
                                                      "WHERE h.event_id=? AND m.kind='sondage' AND m.status='envoye' GROUP BY m.household_id", event_id)}
 
@@ -450,8 +503,9 @@ def export_guests(event_id: int):
 @app.post("/api/events/{event_id}/mails")
 def send_mails(event_id: int, body: Mails):
     event, settings, now, added = _event(event_id), ctx.store.settings(), time.time(), 0
-    if not mailer.ready(settings) or not settings["public_url"]:
-        raise HTTPException(400, "Complétez d'abord l'adresse publique et l'envoi de mails dans les réglages")
+    sms = body.channel == "sms"
+    if not (texter if sms else mailer).ready(settings) or not settings["public_url"]:
+        raise HTTPException(400, f"Complétez d'abord l'adresse publique et l'envoi de {'SMS' if sms else 'mails'} dans les réglages")
     if ctx.is_closed(event):
         raise HTTPException(400, "Les réponses sont closes pour cette fête")
     votes, asked = polls.load(ctx.store, event_id, open_only=True), _asked(event_id)
@@ -460,16 +514,18 @@ def send_mails(event_id: int, body: Mails):
     with ctx.store.lock:
         for house_id in dict.fromkeys(body.ids):
             h = ctx.store.one("SELECT * FROM households WHERE id=? AND event_id=?", house_id, event_id)
-            if not h or not h["email"] or (body.kind == "rappel" and (h["answer"] or now - max(h["invited"], h["reminded"]) < REMIND_GAP)):
+            if not h or not (_texts(event, settings, h)["auto"] if sms else h["email"]) or (body.kind == "rappel" and (h["answer"] or now - max(h["invited"], h["reminded"]) < REMIND_GAP)):
+                continue
+            if sms and body.kind == "invitation" and now - h["invited"] < REMIND_GAP:
                 continue
             if body.kind == "sondage" and (not polls.waiting(votes, house_id) or now - asked.get(house_id, 0) < REMIND_GAP):
                 continue
             try:
-                ctx.store.insert("mails", household_id=house_id, kind=body.kind, status="attente", created=now, updated=now)
+                ctx.store.insert("mails", household_id=house_id, kind=body.kind, channel=body.channel, status="attente", created=now, updated=now)
                 added += 1
-            except sqlite3.IntegrityError:  # déjà un mail en route
+            except sqlite3.IntegrityError:  # déjà un message en route
                 pass
-    ctx.mailer.wake.set()
+    (ctx.texter if sms else ctx.mailer).wake.set()
     return {"added": added, "skipped": len(set(body.ids)) - added}
 
 
@@ -478,6 +534,24 @@ def cancel_mails(event_id: int):
     _event(event_id)
     n = ctx.store.run("DELETE FROM mails WHERE status='attente' AND household_id IN (SELECT id FROM households WHERE event_id=?)", event_id).rowcount
     return {"cancelled": n}
+
+
+@app.post("/api/households/{house_id}/sent")
+def note_sent(house_id: int, body: Sent):
+    """Message envoyé à la main depuis le téléphone de l'organisateur, qui le signale."""
+    _row("households", house_id)
+    now = time.time()
+    with ctx.store.tx():
+        ctx.store.insert("mails", household_id=house_id, kind=body.kind, channel=body.channel, status="envoye", created=now, updated=now)
+        if body.kind != "sondage":
+            ctx.store.update("households", house_id, **{"reminded" if body.kind == "rappel" else "invited": now})
+    return {"ok": True}
+
+
+@app.post("/api/sms/resume")
+def resume_sms():
+    ctx.texter.resume()
+    return {"ok": True}
 
 
 # --- Budget -------------------------------------------------------------------
@@ -645,8 +719,36 @@ def save_settings(body: Settings):
         data["smtp_password"] = ""
     if data["smtp_security"] == "none" and data["smtp_user"]:
         raise HTTPException(400, "Sans chiffrement, le mot de passe circulerait en clair : choisissez STARTTLS ou SSL/TLS")
+    _check_sms(old, data)
+    if data["free_key"] is None:
+        data["free_key"] = old["free_key"] if data["free_user"] else ""
+    if data["free_alerts"] and not alerts.ready(data):
+        raise HTTPException(400, "Alertes Free : renseignez l'identifiant et la clé")
     ctx.store.set("settings", data)
+    ctx.store.set("free_error", "")
     return {"ok": True}
+
+
+def _check_sms(old, data):
+    if data["sms_from"] >= data["sms_to"]:
+        raise HTTPException(400, "SMS : l'heure de fin doit suivre l'heure de début")
+    data["sms_url"] = data["sms_url"].rstrip("/") if data["sms_mode"] in ("local", "private") else ""
+    if data["sms_mode"] == "private" and not data["sms_url"].startswith("https://"):
+        raise HTTPException(400, "Passerelle SMS : un serveur privé doit avoir une adresse en https")
+    if data["sms_mode"] == "local" and not data["sms_url"]:
+        raise HTTPException(400, "Passerelle SMS : indiquez l'adresse du téléphone")
+    place = lambda s: (s["sms_mode"], s["sms_url"], s["sms_user"])  # noqa: E731
+    moved = place(data) != place(old)
+    if data["sms_password"] is None:
+        if data["sms_mode"] and old["sms_password"] and moved:
+            raise HTTPException(400, "La passerelle SMS ou son identifiant a changé : ressaisissez son mot de passe")
+        data["sms_password"] = old["sms_password"]
+    if not data["sms_mode"]:
+        data |= {"sms_user": "", "sms_password": ""}
+    elif not texter.ready(data):
+        raise HTTPException(400, "Passerelle SMS : renseignez l'identifiant et le mot de passe")
+    if moved:  # l'ancienne passerelle ne dira plus ce qu'est devenu son dernier SMS
+        ctx.store.run("UPDATE mails SET status='erreur', message='Passerelle changée, SMS peut-être reçu' WHERE channel='sms' AND status='encours'")
 
 
 @app.post("/api/settings/test")
@@ -658,4 +760,29 @@ def test_mail(body: Test):
         mailer.deliver(settings, mailer.build(settings, body.to, f"Essai de {NAME}", f"L'envoi de mails fonctionne.\n\n{NAME}\n"))
     except mailer.MailError as err:
         raise HTTPException(400, str(err)) from err
+    return {"ok": True}
+
+
+@app.post("/api/settings/test-sms")
+def test_sms(body: TestSms):
+    settings = ctx.store.settings()
+    number = phones.normalize(body.to, settings["phone_prefix"])
+    if not texter.ready(settings):
+        raise HTTPException(400, "Enregistrez d'abord les réglages de la passerelle SMS")
+    if not number.startswith(settings["phone_prefix"]):
+        raise HTTPException(400, "Numéro de portable non reconnu")
+    if error := ctx.texter.test(settings, number):
+        raise HTTPException(400, error)
+    return {"ok": True}
+
+
+@app.post("/api/settings/test-free")
+def test_free():
+    settings = ctx.store.settings()
+    if not alerts.ready(settings):
+        raise HTTPException(400, "Enregistrez d'abord l'identifiant et la clé Free")
+    code = alerts.send(settings, phones.simplify(f"Essai de {NAME} : les alertes fonctionnent."))
+    if code != 200:
+        raise HTTPException(400, alerts.explain(code))
+    ctx.store.set("free_error", "")
     return {"ok": True}

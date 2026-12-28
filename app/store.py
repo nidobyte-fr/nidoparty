@@ -59,13 +59,23 @@ CREATE TABLE IF NOT EXISTS expenses (
 CREATE TABLE IF NOT EXISTS expense_for (
   expense_id INTEGER NOT NULL REFERENCES expenses(id) ON DELETE CASCADE, sharer_id INTEGER NOT NULL REFERENCES sharers(id) ON DELETE CASCADE,
   PRIMARY KEY (expense_id, sharer_id));
+-- SMS confiés à la passerelle, pour tenir les limites : une empreinte du numéro, jamais le numéro.
+CREATE TABLE IF NOT EXISTS sms_log (ref TEXT PRIMARY KEY, at REAL NOT NULL, parts INTEGER NOT NULL, who TEXT NOT NULL);
+-- Réponses à annoncer à l'organisateur.
+CREATE TABLE IF NOT EXISTS alerts (household_id INTEGER PRIMARY KEY REFERENCES households(id) ON DELETE CASCADE, at REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 # Colonnes ajoutées après la première version : (table, colonne, définition).
-ADDED = [("events", "show_shares", "INTEGER NOT NULL DEFAULT 0")]
+ADDED = [("events", "show_shares", "INTEGER NOT NULL DEFAULT 0"), ("events", "sms_text", "TEXT NOT NULL DEFAULT ''"),
+         ("mails", "channel", "TEXT NOT NULL DEFAULT 'mail'"), ("mails", "ref", "TEXT NOT NULL DEFAULT ''")]
 # Montants en centimes. Réponse : '' (pas encore), oui, non, peutetre. Mails : attente, encours, envoye, erreur.
+# Canal d'un message : mail, sms (passerelle), ou whatsapp et telephone (envoyé à la main, noté par l'organisateur).
 SETTINGS = {"public_url": "", "smtp_host": "", "smtp_port": 587, "smtp_security": "starttls", "smtp_user": "", "smtp_password": "",
-            "from_name": "", "from_email": ""}
+            "from_name": "", "from_email": "",
+            "phone_prefix": "33", "sms_mode": "", "sms_url": "", "sms_user": "", "sms_password": "", "sms_sim": 0,
+            "sms_hour": 20, "sms_day": 50, "sms_people": 150, "sms_from": 9, "sms_to": 20,
+            "free_alerts": False, "free_user": "", "free_key": ""}
+SECRETS = {"smtp_password": "has_password", "sms_password": "has_sms_password", "free_key": "has_free_key"}
 
 
 def new_token():
@@ -84,8 +94,8 @@ class Store:
         for table, column, kind in ADDED:
             if column not in {c["name"] for c in self.rows(f"PRAGMA table_info({table})")}:
                 self.run(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
-        # Un envoi coupé par un redémarrage a pu aboutir : il n'est pas refait tout seul.
-        self.run("UPDATE mails SET status='erreur', message='Envoi interrompu, peut-être reçu' WHERE status='encours'")
+        # Un SMS en cours a un identifiant : son suivi reprend. Un mail coupé par un redémarrage a pu aboutir : il n'est pas refait tout seul.
+        self.run("UPDATE mails SET status='erreur', message='Envoi interrompu, peut-être reçu' WHERE status='encours' AND channel='mail'")
 
     def close(self):
         with self.lock:

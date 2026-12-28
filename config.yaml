@@ -1,11 +1,11 @@
 name: "NidoFête"
-version: "0.2.1"
+version: "0.3.0"
 slug: "nidofete"
 image: "ghcr.io/nidobyte-fr/nidofete"
 stage: experimental
 description: >-
   Organise une fête : invités par foyer, invitations avec lien personnel,
-  réponses, sondages, mails, prestations, budget et partage des frais.
+  réponses, sondages, mails, SMS, prestations, budget et partage des frais.
 url: "https://github.com/nidobyte-fr/hassio-addons/tree/main/NidoFete"
 arch:
   - aarch64
@@ -13,7 +13,8 @@ arch:
 startup: application
 boot: auto
 
-# Page de l'organisateur dans le panneau latéral, par Ingress uniquement.
+# Page de l'organisateur dans le panneau latéral, par Ingress. Accès direct facultatif :
+# port fermé par défaut, protégé par admin_password.
 ingress: true
 ingress_port: 8099
 panel_icon: mdi:party-popper
@@ -21,11 +22,15 @@ panel_title: "NidoFête"
 
 # Pages des invités, servies par un serveur séparé qui ne connaît que les liens
 # personnels. C'est ce port, et lui seul, que votre proxy inverse doit exposer.
-# Le port 8099 n'est volontairement pas publié.
 ports:
   8098/tcp: 8098
+  8099/tcp: null
+ports_description:
+  8098/tcp: "Pages des invités, à exposer en HTTPS par votre proxy inverse"
+  8099/tcp: "Page de l'organisateur en accès direct (demande admin_password)"
 
 options:
   log_level: "info"
 schema:
+  admin_password: "password?"
   log_level: "list(debug|info|warning|error)"

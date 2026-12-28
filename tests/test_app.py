@@ -44,10 +44,24 @@ def test_toutes_les_routes_sont_gardees(anonymous):
 
 def test_ingress_seulement_dans_home_assistant(anonymous, monkeypatch):
     monkeypatch.setattr(main, "ADDON", True)
-    for path in ("/", "/api/state", "/api/style.css"):
-        assert anonymous.get(path, headers={"x-forwarded-for": main.INGRESS_PEER}).status_code == 403
+    assert anonymous.get("/api/state", headers={"x-forwarded-for": main.INGRESS_PEER}).status_code == 401
     monkeypatch.setattr(main, "INGRESS_PEER", "testclient")
     assert anonymous.get("/api/state").status_code == 200
+    monkeypatch.setattr(main, "ADDON", False)  # en Docker, l'adresse d'Ingress ne prouve rien
+    assert anonymous.get("/api/state").status_code == 401
+
+
+def test_acces_direct_dans_home_assistant(anonymous, monkeypatch):
+    monkeypatch.setattr(main, "ADDON", True)
+    monkeypatch.setattr(main, "PASSWORD", "")
+    assert anonymous.get("/").status_code == 200 and anonymous.get("/api/state").status_code == 401
+    refused = anonymous.post("/api/login", json={"password": ""})
+    assert refused.status_code == 403 and "admin_password" in refused.json()["detail"]
+    monkeypatch.setattr(main, "PASSWORD", "choisi")
+    assert anonymous.post("/api/login", json={"password": "faux"}).status_code == 401
+    assert anonymous.post("/api/login", json={"password": "choisi"}).status_code == 200
+    direct = anonymous.get("/api/state")
+    assert direct.status_code == 200 and "choisi" not in direct.text and direct.headers["x-frame-options"] == "SAMEORIGIN"
 
 
 def test_port_invites_ne_montre_rien_d_autre(guest, add, party):
