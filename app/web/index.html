@@ -410,7 +410,7 @@ function eventView() {
 // --- Réglages ---
 function settings() {
   const s = S.settings;
-  view.innerHTML = `<form><div class="card"><h2>Accès des invités</h2>${field("s-url", "Adresse publique", s.public_url, 'type="url" maxlength="200" placeholder="https://fete.exemple.fr"', "L'adresse qui mène au port des invités (8098) depuis Internet. Elle sert à fabriquer les liens personnels. N'exposez jamais la page de l'organisateur (8099).")}
+  view.innerHTML = `<form><div class="card"><h2>Accès des invités</h2>${field("s-url", "Adresse publique", s.public_url, 'type="url" maxlength="200" placeholder="https://fete.exemple.fr"', "L'adresse qui mène au port des invités (8098) depuis Internet. Elle sert à fabriquer les liens personnels. N'exposez pas la page de l'organisateur (8099).")}
       ${s.public_url.startsWith("http:") ? `<p class="note" style="margin:12px 0 0">Cette adresse n'est pas chiffrée. Utilisez https avant d'envoyer des invitations.</p>` : ""}</div>
     <div class="card"><h2>Envoi de mails</h2><p class="help">Les identifiants SMTP de votre messagerie. Certains fournisseurs, dont Gmail, demandent un mot de passe d'application.</p>
       <div class="two">${field("s-host", "Serveur SMTP", s.smtp_host, 'maxlength="200" placeholder="smtp.exemple.fr"')}<div class="two keep">${pick("s-sec", "Sécurité", [["starttls", "STARTTLS"], ["ssl", "SSL/TLS"], ["none", "Aucune"]], s.smtp_security)}${field("s-port", "Port", s.smtp_port, 'type="number" min="1" max="65535" required')}</div></div>

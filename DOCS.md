@@ -15,9 +15,9 @@ Vos invités ouvrent leur page depuis Internet. L'add-on écoute sur deux ports 
 | Port | Contenu | À exposer |
 |---|---|---|
 | 8098 | pages des invités, uniquement par lien personnel | oui, en HTTPS |
-| 8099 | organisateur : liste complète, budget, réglages | **jamais** |
+| 8099 | organisateur : liste complète, budget, réglages | non |
 
-Avec l'add-on, le port 8099 n'est pas publié : la page de l'organisateur passe par Home Assistant.
+Avec l'add-on, le port 8099 est fermé : la page de l'organisateur passe par Home Assistant.
 
 Dans votre proxy inverse (Nginx Proxy Manager, Synology, Caddy...), créez un nom, par exemple
 `fete.exemple.fr`, avec un certificat, dirigé vers `http://adresse-de-home-assistant:8098`. Indiquez
@@ -154,6 +154,14 @@ messagerie et de passerelle SMS, et la clé Free : protégez-les. Aucune ressour
 **Invitation > Supprimer cette fête** efface les invités, les réponses, les votes et les
 comptes.
 
+## Accès direct dans Home Assistant
+
+La page de l'organisateur s'ouvre depuis le panneau latéral, sans mot de passe. Pour l'ouvrir aussi par une
+adresse à part, définissez **admin_password** dans la configuration de l'add-on, puis donnez un numéro au
+port 8099 dans la partie **Réseau**. Sans mot de passe, l'accès direct est refusé. Gardez ce port sur votre
+réseau local ; depuis Internet, passez par un proxy HTTPS.
+
 ## Docker sans Home Assistant
 
-Voir `docker-compose.yml` : définissez `NIDOFETE_PASSWORD`. L'heure de la fête suit la variable `TZ`.
+Voir `docker-compose.yml` : définissez `NIDOFETE_PASSWORD`. La page de
+l'organisateur est sur le port 8103, celles des invités sur le port 8098. L'heure de la fête suit la variable `TZ`.

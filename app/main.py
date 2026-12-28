@@ -34,17 +34,22 @@ def _cookie() -> str:
     return hmac.new(bytes.fromhex(ctx.store.get("cookie_key")), hashlib.sha256(PASSWORD.encode()).digest(), hashlib.sha256).hexdigest()
 
 
+def _ingress(request: Request) -> bool:
+    """Requête du proxy Ingress, que Home Assistant a déjà authentifiée. En Docker, cette adresse ne prouve rien."""
+    return ADDON and bool(request.client) and request.client.host == INGRESS_PEER
+
+
 def _allowed(request: Request) -> bool:
-    if ADDON:  # seul le proxy Ingress, déjà authentifié par Home Assistant, est accepté
-        return bool(request.client) and request.client.host == INGRESS_PEER
+    if _ingress(request):
+        return True
     return bool(PASSWORD) and hmac.compare_digest(request.cookies.get("nidofete", "").encode(), _cookie().encode())
 
 
 @app.middleware("http")
 async def guard(request: Request, call_next):
-    public = not ADDON and request.url.path in ("/", "/api/login", "/api/health", "/api/style.css")
+    public = request.url.path in ("/", "/api/login", "/api/health", "/api/style.css")
     if not public and not _allowed(request):
-        return JSONResponse({"detail": "Connexion nécessaire"}, 403 if ADDON else 401)
+        return JSONResponse({"detail": "Connexion nécessaire"}, 401)
     # Un formulaire d'un autre site ne peut pas ajouter cet en-tête.
     if request.method != "GET" and request.headers.get("x-nidofete") != "1":
         return JSONResponse({"detail": "Requête refusée"}, 403)
@@ -53,7 +58,7 @@ async def guard(request: Request, call_next):
         "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store",
         "Content-Security-Policy": "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; "
                                    "img-src 'self' data:; frame-src 'self'; base-uri 'none'; form-action 'none'"})
-    if not ADDON:
+    if not _ingress(request):
         response.headers["X-Frame-Options"] = "SAMEORIGIN"  # l'aperçu de l'invitation s'affiche dans la page
     return response
 
@@ -79,12 +84,14 @@ class Login(BaseModel):
 
 @app.post("/api/login")
 def login(body: Login, request: Request, response: Response):
-    if ADDON:
+    if _ingress(request):
         return {"ok": True}
     _failures[:] = [t for t in _failures if time.time() - t < 300]
     if len(_failures) >= 10:
         raise HTTPException(429, "Trop d'essais, réessayez dans quelques minutes")
     if not PASSWORD:
+        if ADDON:
+            raise HTTPException(403, "Accès direct fermé : définissez l'option admin_password de l'add-on, ou ouvrez la page depuis Home Assistant")
         raise HTTPException(403, "Aucun mot de passe défini sur le serveur (NIDOFETE_PASSWORD)")
     if not hmac.compare_digest(body.password.encode(), PASSWORD.encode()):
         _failures.append(time.time())
