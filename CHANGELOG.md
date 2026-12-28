@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- **WhatsApp et SMS** : deux boutons par foyer ouvrent l'appli du téléphone avec le message prêt. Texte
+  modifiable à chaque envoi, ou personnalisé pour toute la fête.
+- **SMS automatiques**, facultatifs, par un téléphone Android avec l'appli libre SMS Gateway : limites par
+  heure, par jour et par mois, heures d'envoi, arrêt après trois échecs de suite.
+- **Alertes Free Mobile**, facultatives : un SMS à l'organisateur quand un invité répond.
+
 ## 0.2.1
 
 - Numéro de version à côté du nom, bouton jour/nuit et lien vers GitHub, comme dans les autres add-ons.

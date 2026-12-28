@@ -1,11 +1,11 @@
 name: "NidoFête"
-version: "0.2.1"
+version: "0.3.0"
 slug: "nidofete"
 image: "ghcr.io/nidobyte-fr/nidofete"
 stage: experimental
 description: >-
   Organise une fête : invités par foyer, invitations avec lien personnel,
-  réponses, sondages, mails, prestations, budget et partage des frais.
+  réponses, sondages, mails, SMS, prestations, budget et partage des frais.
 url: "https://github.com/nidobyte-fr/hassio-addons/tree/main/NidoFete"
 arch:
   - aarch64

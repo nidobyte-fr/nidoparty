@@ -6,12 +6,12 @@ import logging
 import os
 import smtplib
 import ssl
-import threading
 import time
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
 
 from . import pages, polls
+from .worker import Worker
 
 PAUSE = float(os.environ.get("NIDOFETE_MAIL_PAUSE", "4"))  # secondes entre deux mails, pour ne pas passer pour un expéditeur de masse
 RETRIES = (60, 600)
@@ -85,54 +85,54 @@ def deliver(settings, msg):
             smtp.close()
 
 
-class Mailer:
-    def __init__(self, store):
-        self.store, self.wake, self.stopping = store, threading.Event(), threading.Event()
-        self.thread = None
+def context(store, row):
+    """Foyer, fête et sondages en attente d'un message à envoyer."""
+    house = store.one("SELECT * FROM households WHERE id=?", row["household_id"])
+    event = store.one("SELECT * FROM events WHERE id=?", house["event_id"])
+    questions = [p["question"] for p in polls.waiting(polls.load(store, event["id"], open_only=True), house["id"])] if row["kind"] == "sondage" else []
+    return house, event, questions
 
-    def start(self):
-        self.thread = threading.Thread(target=self._loop, daemon=True, name="mails")
-        self.thread.start()
 
-    def stop(self):
-        self.stopping.set()
-        self.wake.set()
-        if self.thread:
-            self.thread.join(30)
+def outdated(row, house, questions):
+    if row["kind"] == "rappel" and house["answer"]:
+        return "Réponse reçue entre-temps, rappel non envoyé"
+    if row["kind"] == "sondage" and not questions:
+        return "Vote reçu ou sondage clos entre-temps, message non envoyé"
+    return ""
 
-    def _loop(self):
-        while not self.stopping.is_set():
-            self.wake.clear()
-            try:
-                sent = self.step()
-            except Exception:
-                logging.exception("Envoi des mails")
-                sent = False
-            if sent:
-                self.stopping.wait(PAUSE)
-            else:
-                self.wake.wait(30)
+
+def finish(store, row, status, message="", later=0):
+    with store.lock:
+        store.update("mails", row["id"], status=status, message=message, next_try=later, tries=row["tries"] + 1, updated=time.time())
+        if status == "envoye" and row["kind"] != "sondage":
+            store.update("households", row["household_id"], **{"reminded" if row["kind"] == "rappel" else "invited": time.time()})
+
+
+class Mailer(Worker):
+    name = "mails"
+
+    def turn(self):
+        if self.step():
+            self.stopping.wait(PAUSE)
+            return 0
+        return self.IDLE
 
     def step(self):
         """Traite un mail en attente ; False s'il n'y en a pas."""
         store = self.store
         with store.lock:
-            row = store.one("SELECT * FROM mails WHERE status='attente' AND next_try<=? ORDER BY id LIMIT 1", time.time())
+            row = store.one("SELECT * FROM mails WHERE channel='mail' AND status='attente' AND next_try<=? ORDER BY id LIMIT 1", time.time())
             if not row:
                 return False
             store.update("mails", row["id"], status="encours", updated=time.time())
-            house = store.one("SELECT * FROM households WHERE id=?", row["household_id"])
-            event = store.one("SELECT * FROM events WHERE id=?", house["event_id"])
+            house, event, questions = context(store, row)
             settings = store.settings()
-            questions = [p["question"] for p in polls.waiting(polls.load(store, event["id"], open_only=True), house["id"])] if row["kind"] == "sondage" else []
         status, message, later = "envoye", "", 0
         try:
             if not house["email"] or not ready(settings) or not settings["public_url"]:
                 raise MailError("Adresse mail ou réglages d'envoi manquants")
-            if row["kind"] == "rappel" and house["answer"]:
-                raise MailError("Réponse reçue entre-temps, rappel non envoyé")
-            if row["kind"] == "sondage" and not questions:
-                raise MailError("Vote reçu ou sondage clos entre-temps, mail non envoyé")
+            if late := outdated(row, house, questions):
+                raise MailError(late)
             deliver(settings, build(settings, house["email"], *pages.mail(event, house, row["kind"], link(settings, house), questions)))
         except MailError as err:
             status, message = "erreur", str(err)
@@ -142,8 +142,5 @@ class Mailer:
         except Exception:
             logging.exception("Mail %s", row["id"])
             status, message = "erreur", "Erreur inattendue, voir le journal"
-        with store.lock:
-            store.update("mails", row["id"], status=status, message=message, next_try=later, tries=row["tries"] + 1, updated=time.time())
-            if status == "envoye" and row["kind"] != "sondage":
-                store.update("households", house["id"], **{"reminded" if row["kind"] == "rappel" else "invited": time.time()})
+        finish(store, row, status, message, later)
         return True
