@@ -1,0 +1,15 @@
+# Installation sans Home Assistant. Lancer avec : docker compose up -d --build
+services:
+  nidofete:
+    build: .
+    container_name: nidofete
+    restart: unless-stopped
+    environment:
+      # Obligatoire hors Home Assistant : sans mot de passe, l'accès organisateur est refusé.
+      NIDOFETE_PASSWORD: ${NIDOFETE_PASSWORD:?définissez NIDOFETE_PASSWORD dans un fichier .env}
+      TZ: Europe/Paris
+    ports:
+      - "8098:8098" # pages des invités, à exposer en HTTPS par votre proxy inverse
+      - "8099:8099" # organisateur, à garder sur le réseau local
+    volumes:
+      - ./data:/data

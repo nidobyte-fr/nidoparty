@@ -1,0 +1,7 @@
+configuration:
+  log_level:
+    name: Niveau de journalisation
+    description: >-
+      Niveau de détail du journal. Tout le reste se règle dans la page de l'add-on.
+network:
+  8098/tcp: Pages des invités, à exposer en HTTPS par votre proxy inverse

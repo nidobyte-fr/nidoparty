@@ -1,0 +1,7 @@
+configuration:
+  log_level:
+    name: Log level
+    description: >-
+      Level of detail of the log. Everything else is set in the add-on page.
+network:
+  8098/tcp: Guest pages, to be exposed over HTTPS by your reverse proxy

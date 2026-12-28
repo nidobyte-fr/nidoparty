@@ -1,0 +1,121 @@
+import smtplib
+import socketserver
+import threading
+import time
+from email import message_from_bytes, policy
+
+import pytest
+
+from app import ctx, mailer
+from tests.conftest import MAIL
+
+
+class Handler(socketserver.StreamRequestHandler):
+    """Faux serveur SMTP local : aucun mail ne sort des tests."""
+
+    def handle(self):
+        say = lambda t: self.wfile.write(t.encode() + b"\r\n")  # noqa: E731
+        say("220 test")
+        while line := self.rfile.readline():
+            verb = line[:4].upper()
+            if verb == b"DATA":
+                say("354 go")
+                data = b""
+                while (part := self.rfile.readline()) != b".\r\n":
+                    data += part[1:] if part.startswith(b"..") else part
+                self.server.seen.append(data)
+                say("250 ok")
+            elif verb == b"RCPT":
+                say(self.server.rcpt)
+            elif verb == b"QUIT":
+                say("221 bye")
+                return
+            else:
+                say("250 ok")
+
+
+@pytest.fixture
+def smtp():
+    with socketserver.ThreadingTCPServer(("127.0.0.1", 0), Handler) as server:
+        server.seen, server.rcpt = [], "250 ok"
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        yield server
+        server.shutdown()
+
+
+@pytest.fixture
+def ready(host, smtp):
+    body = MAIL | {"smtp_host": "127.0.0.1", "smtp_port": smtp.server_address[1], "smtp_security": "none", "smtp_user": ""}
+    assert host.put("/api/settings", json=body).status_code == 200
+
+
+def send(host, party, kind, *ids):
+    return host.post(f"/api/events/{party}/mails", json={"kind": kind, "ids": ids})
+
+
+def last(house):
+    return ctx.store.one("SELECT * FROM mails WHERE household_id=? ORDER BY id DESC", house)
+
+
+def test_invitation_puis_rappel(host, guest, add, party, smtp, ready):
+    house, token = add(email="invite@exemple.fr")
+    silent, _ = add(name="Sans adresse")
+    assert send(host, party, "invitation", house, silent, 999).json() == {"added": 1, "skipped": 2}
+    assert send(host, party, "invitation", house).json()["added"] == 0  # double clic
+    assert ctx.mailer.step() and not ctx.mailer.step()
+    msg = message_from_bytes(smtp.seen[0], policy=policy.default)
+    assert msg["To"] == "invite@exemple.fr" and msg["Subject"] == "Invitation : Les 40 ans de <Camille>" and msg["From"] == "Camille <camille@exemple.fr>"
+    text, html = (msg.get_body((k,)).get_content() for k in ("plain", "html"))
+    assert f"https://fete.exemple.fr/i/{token}" in text and f'href="https://fete.exemple.fr/i/{token}"' in html and "<Camille>" not in html
+    assert host.get(f"/api/events/{party}").json()["households"][0]["mail"]["status"] == "envoye"
+    assert send(host, party, "rappel", house).json()["added"] == 0  # trop tôt
+    ctx.store.update("households", house, invited=time.time() - 4 * 86400)
+    assert send(host, party, "rappel", house).json()["added"] == 1
+    guest.post(f"/i/{token}", data={"answer": "non"})
+    ctx.mailer.step()
+    assert last(house)["status"] == "erreur" and len(smtp.seen) == 1  # a répondu entre-temps
+
+
+def test_adresse_refusee(host, add, party, smtp, ready):
+    house, _ = add(email="invite@exemple.fr")
+    smtp.rcpt = "550 inconnu"
+    send(host, party, "invitation", house)
+    ctx.mailer.step()
+    assert last(house)["status"] == "erreur" and "refusée" in last(house)["message"]
+    smtp.rcpt = "450 plus tard"
+    send(host, party, "invitation", house)
+    ctx.mailer.step()
+    assert last(house)["status"] == "attente" and last(house)["next_try"] > time.time()
+    assert host.delete(f"/api/events/{party}/mails").json() == {"cancelled": 1}
+
+
+def test_coupure_pendant_l_envoi_sans_doublon(host, add, party, ready, monkeypatch):
+    house, _ = add(email="invite@exemple.fr")
+
+    def cut(*_):
+        raise smtplib.SMTPServerDisconnected("coupé")
+    monkeypatch.setattr(smtplib.SMTP, "send_message", cut)
+    send(host, party, "invitation", house)
+    ctx.mailer.step()
+    assert last(house)["status"] == "erreur" and not ctx.mailer.step()
+
+
+def test_starttls_absent_n_envoie_rien(host, add, party, smtp, ready):
+    house, _ = add(email="invite@exemple.fr")
+    ctx.store.set("settings", ctx.store.settings() | {"smtp_security": "starttls"})
+    send(host, party, "invitation", house)
+    ctx.mailer.step()
+    assert last(house)["status"] == "erreur" and not smtp.seen
+
+
+def test_essai_et_reglages_manquants(host, add, party, smtp, ready):
+    assert host.post("/api/settings/test", json={"to": "moi@exemple.fr"}).status_code == 200 and len(smtp.seen) == 1
+    assert host.post("/api/settings/test", json={"to": "a@exemple.fr\nBcc: b@exemple.fr"}).status_code == 422
+    house, _ = add(email="invite@exemple.fr")
+    ctx.store.set("settings", {})
+    assert send(host, party, "invitation", house).status_code == 400
+
+
+def test_objet_sans_retour_a_la_ligne():
+    msg = mailer.build(MAIL, "a@exemple.fr", "Titre\nBcc: x@exemple.fr", "texte")
+    assert msg["Subject"] == "Titre Bcc: x@exemple.fr" and msg["Bcc"] is None

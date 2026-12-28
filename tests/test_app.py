@@ -1,0 +1,194 @@
+import re
+from datetime import date, timedelta
+from pathlib import Path
+
+import pytest
+
+from app import VERSION, ctx, main, public
+from tests.conftest import MAIL
+
+ROOT = Path(__file__).resolve().parent.parent
+YES = {"answer": "oui", "adults": "2", "children": "3", "diet": "Sans gluten", "comment": "À bientôt"}
+
+
+def test_versions_alignees():
+    assert re.search(r'^version: "(.+)"', (ROOT / "config.yaml").read_text(), re.M)[1] == VERSION
+    assert re.search(r"^## (\S+)", (ROOT / "CHANGELOG.md").read_text(), re.M)[1] == VERSION
+
+
+# --- Accès --------------------------------------------------------------------
+def test_acces_organisateur(anonymous):
+    assert anonymous.get("/api/state").status_code == 401
+    assert anonymous.post("/api/login", json={"password": "non"}).status_code == 401
+    anonymous.post("/api/login", json={"password": "motdepasse-test"})
+    assert anonymous.get("/api/state").status_code == 200
+    assert anonymous.post("/api/events", json={"title": "x"}, headers={"x-nidofete": "0"}).status_code == 403
+
+
+def test_essais_de_mot_de_passe_limites(anonymous):
+    codes = [anonymous.post("/api/login", json={"password": "non"}).status_code for _ in range(11)]
+    assert codes[-1] == 429
+
+
+def test_toutes_les_routes_sont_gardees(anonymous):
+    open_paths = {"/", "/api/login", "/api/health", "/api/style.css"}
+    seen = 0
+    for route in main.app.routes:
+        for method in route.methods - {"HEAD"}:
+            if route.path not in open_paths:
+                seen += 1
+                assert anonymous.request(method, re.sub(r"{\w+}", "1", route.path)).status_code == 401, route.path
+    assert seen > 15
+
+
+def test_ingress_seulement_dans_home_assistant(anonymous, monkeypatch):
+    monkeypatch.setattr(main, "ADDON", True)
+    for path in ("/", "/api/state", "/api/style.css"):
+        assert anonymous.get(path, headers={"x-forwarded-for": main.INGRESS_PEER}).status_code == 403
+    monkeypatch.setattr(main, "INGRESS_PEER", "testclient")
+    assert anonymous.get("/api/state").status_code == 200
+
+
+def test_port_invites_ne_montre_rien_d_autre(guest, add, party):
+    _, token = add()
+    for path in ("/", "/api/state", f"/api/events/{party}", "/docs", "/openapi.json", "/i/", "/i/1", f"/i/{token[:-1]}", f"/i/{token}x", "/i/%25", "/../data/nidofete.db"):
+        r = guest.get(path)
+        assert r.status_code == 404 and "Camille" not in r.text, path
+    r = guest.get(f"/i/{token}")
+    assert r.status_code == 200 and "script" not in r.headers["content-security-policy"] and r.headers["referrer-policy"] == "no-referrer"
+    assert {r.path for r in public.app.routes} == {"/health", "/robots.txt", "/style.css", "/i/{token}", "/i/{token}/fete.ics"}
+
+
+# --- Invités ------------------------------------------------------------------
+def test_reponse_d_un_invite(host, guest, add, party):
+    house, token = add(notes="note privée")
+    page = guest.get(f"/i/{token}").text
+    assert "&lt;Camille&gt;" in page and "<Camille>" not in page and "note privée" not in page
+    assert "samedi" not in page and "vendredi 28 août 2099 de 18h30 à 2h" in page.lower()
+    r = guest.post(f"/i/{token}", data=YES)
+    assert r.status_code == 303 and r.headers["location"] == f"{token}?ok=1#reponse"
+    assert "votre réponse est enregistrée" in guest.get(f"/i/{token}?ok=1").text
+    seen = host.get(f"/api/events/{party}").json()
+    h = seen["households"][0]
+    assert (h["answer"], h["r_adults"], h["r_children"], h["diet"], h["answered_by"]) == ("oui", 2, 3, "Sans gluten", "invite")
+    assert seen["people"]["expected"] == seen["people"]["yes"] == 5 and "token" not in h
+    guest.post(f"/i/{token}", data={"answer": "non", "adults": "9"})
+    assert host.get(f"/api/events/{party}").json()["people"]["expected"] == 0
+
+
+@pytest.mark.parametrize("bad", [{}, {"answer": "x"}, YES | {"adults": "-1"}, YES | {"adults": "99"}, YES | {"adults": "²"}, YES | {"adults": "0", "children": "0"},
+                                 YES | {"adults": '"><b>'}])
+def test_reponses_refusees(guest, add, bad):
+    house, token = add()
+    r = guest.post(f"/i/{token}", data=bad)
+    assert r.status_code == 400 and 'role="alert"' in r.text and "><b>" not in r.text
+    assert ctx.store.one("SELECT answer FROM households WHERE id=?", house)["answer"] == ""
+
+
+def test_texte_hostile_echappe(host, guest, add):
+    _, token = add(name="<img src=x>")
+    guest.post(f"/i/{token}", data=YES | {"comment": "</textarea><script>alert(1)</script>", "diet": "<b>"})
+    page = guest.get(f"/i/{token}").text
+    assert "<script" not in page and "<img" not in page and "<b>" not in page
+
+
+def test_limites_d_envoi(guest, add):
+    _, token = add()
+    assert guest.post(f"/i/{token}", content=b"answer=oui&comment=" + b"a" * 40_000).status_code == 413
+    assert guest.post(f"/i/{token}", content=b"answer=\xff").status_code == 400
+    assert [guest.post(f"/i/{token}", data=YES).status_code for _ in range(21)][-1] == 429
+    _, other = add(name="Autre")
+    assert guest.post(f"/i/{other}", data=YES).status_code == 303
+
+
+def test_lien_remplace(host, guest, add):
+    house, token = add()
+    host.post(f"/api/households/{house}/link")
+    assert guest.get(f"/i/{token}").status_code == 404
+
+
+def test_reponses_closes(host, guest, add, party):
+    _, token = add()
+    event = host.get(f"/api/events/{party}").json()["event"]
+    past = (date.today() - timedelta(days=1)).isoformat()
+    base = {k: event[k] for k in main.Event.model_fields}
+    host.put(f"/api/events/{party}", json=base | {"deadline": past})
+    assert guest.post(f"/i/{token}", data=YES).status_code == 303
+    for change in ({"deadline": past, "close_after": True}, {"day": past}):
+        assert host.put(f"/api/events/{party}", json=base | change).status_code == 200
+        assert guest.post(f"/i/{token}", data=YES).status_code == 403 and "closes" in guest.get(f"/i/{token}").text
+
+
+def test_modification_croisee(host, guest, add):
+    house, token = add()
+    guest.post(f"/i/{token}", data=YES)
+    body = {"name": "Famille Test", "answered": 0}
+    assert host.put(f"/api/households/{house}", json=body).status_code == 409  # n'écrase pas la réponse arrivée entre-temps
+
+
+def test_agenda(guest, add):
+    _, token = add()
+    r = guest.get(f"/i/{token}/fete.ics")
+    assert "DTSTART:20990828T163000Z\r\n" in r.text and "DTEND:20990829T000000Z\r\n" in r.text and "LOCATION:1 rue du Test\\nVille" in r.text
+
+
+# --- Import et export -----------------------------------------------------------
+def test_import_tableur(host, party):
+    csv = ("Total estimé;3;;;;;;;\r\n;;;;;;;;\r\nPersonne ou foyer;Groupe;Adultes;Enfants;Invitation;Réponse;Contact;Régime, allergies;Notes\r\n"
+           "Famille Été;Amis;2;1;Sûr;En attente;ete@exemple.fr, 06 00 00 00 00;Végétarien;\r\nLéo;;;;À voir;Peut-être;0600000001;;\r\n;;4;;;;;;\r\n"
+           "Famille ete;;1;;;;;;\r\nTrop;;abc;;;;;;\r\n")
+    url = f"/api/events/{party}/import"
+    seen = host.post(url, content=csv.encode("cp1252")).json()
+    assert [i["name"] for i in seen["items"]] == ["Famille Été", "Léo"] and len(seen["warnings"]) == 3 and seen["added"] == 0
+    assert host.get(f"/api/events/{party}").json()["households"] == []
+    assert host.post(url + "?dry=false", content=csv.encode()).json()["added"] == 2
+    a, b = host.get(f"/api/events/{party}").json()["households"]
+    assert (a["email"], a["phone"], a["adults"], a["children"]) == ("ete@exemple.fr", "06 00 00 00 00", 2, 1)
+    assert (b["invite"], b["answer"], b["adults"], b["r_adults"], b["phone"]) == ("avoir", "peutetre", 1, 1, "0600000001")
+    assert host.post(url + "?dry=false", content=csv.encode()).json()["added"] == 0
+    assert host.post(url, content=b"a;b\r\n1;2").status_code == 400
+
+
+def test_export_reimportable(host, guest, add, party):
+    house, token = add(name="Zoé", phone="+33600000000", email="zoe@exemple.fr", notes="a;b")
+    guest.post(f"/i/{token}", data=YES | {"comment": '=HYPERLINK("http://x")'})
+    out = host.get(f"/api/events/{party}/export.csv").content
+    text = out.decode("utf-8-sig")
+    assert "'=HYPERLINK" in text and "'+336" in text
+    other = host.post("/api/events", json={"title": "Autre"}).json()["id"]
+    assert host.post(f"/api/events/{other}/import?dry=false", content=out).json()["added"] == 1
+    h = host.get(f"/api/events/{other}").json()["households"][0]
+    assert (h["phone"], h["email"], h["notes"], h["answer"]) == ("+33600000000", "zoe@exemple.fr", "a;b", "oui")
+
+
+# --- Budget -------------------------------------------------------------------
+def test_budget(host, guest, add, party):
+    add()
+    line = {"label": "Traiteur", "status": "reserve", "amount": 2550, "per_person": True,
+            "payments": [{"label": "Acompte", "amount": 3000, "due": "2099-01-01", "paid": "2099-01-01"}, {"label": "Solde", "amount": 4650, "due": "2099-08-28"}]}
+    made = host.post(f"/api/events/{party}/lines", json=line).json()["id"]
+    host.post(f"/api/events/{party}/lines", json={"label": "Sono", "status": "devis", "amount": 10000})
+    host.post(f"/api/events/{party}/lines", json={"label": "Autre", "status": "annule", "amount": 99999})
+    assert host.get(f"/api/events/{party}").json()["money"] == {"planned": 17650, "booked": 7650, "paid": 3000}
+    assert host.put(f"/api/lines/{made}", json=line | {"payments": []}).status_code == 200
+    assert host.get(f"/api/events/{party}").json()["money"]["paid"] == 0
+    assert host.post(f"/api/events/{party}/lines", json=line | {"payments": [{"label": "x", "amount": 1, "due": "2099-02-30"}]}).status_code == 422
+
+
+def test_suppression_efface_tout(host, add, party):
+    add()
+    host.post(f"/api/events/{party}/lines", json={"label": "Sono", "payments": [{"label": "x", "amount": 1}]})
+    assert host.delete(f"/api/events/{party}").status_code == 200
+    assert all(ctx.store.one(f"SELECT COUNT(*) n FROM {t}")["n"] == 0 for t in ("events", "households", "lines", "payments", "mails"))
+
+
+# --- Réglages -----------------------------------------------------------------
+def test_mot_de_passe_smtp_protege(host):
+    assert host.put("/api/settings", json=MAIL).status_code == 200
+    assert "secret-smtp" not in host.get("/api/state").text and host.get("/api/state").json()["settings"]["has_password"]
+    keep = {k: v for k, v in MAIL.items() if k != "smtp_password"}
+    assert host.put("/api/settings", json=keep | {"from_name": "Alex"}).status_code == 200
+    assert ctx.store.settings()["smtp_password"] == "secret-smtp" and ctx.store.settings()["public_url"] == "https://fete.exemple.fr"
+    assert host.put("/api/settings", json=keep | {"smtp_host": "autre.exemple"}).status_code == 400
+    assert host.put("/api/settings", json=MAIL | {"smtp_security": "none"}).status_code == 400
+    assert host.put("/api/settings", json=MAIL | {"public_url": "javascript:alert(1)"}).status_code == 422
