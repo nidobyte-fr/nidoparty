@@ -7,8 +7,11 @@
 <style>
 :root { --bg:#f4f4f7; --card:#fff; --text:#1b1c26; --muted:#5d5f74; --line:#dfe0e9; --accent:#3f3fae; --on:#fff; --soft:#e9e9f8; --chip:#ededf3;
   --warn:#8a5200; --warnbg:#fdf0d8; --err:#b3261e; --errbg:#fbe5e3; --ok:#0c6b48; --okbg:#e0f2ea; font-size:15px; color-scheme:light dark; }
-@media (prefers-color-scheme:dark) { :root { --bg:#12131a; --card:#1b1d27; --text:#e6e7f0; --muted:#9c9fb5; --line:#2f3240; --accent:#a3a5ff; --on:#14153a;
+/* Nuit : choix du bouton, sinon celui de l'appareil. */
+@media (prefers-color-scheme:dark) { :root:not([data-theme=light]) { --bg:#12131a; --card:#1b1d27; --text:#e6e7f0; --muted:#9c9fb5; --line:#2f3240; --accent:#a3a5ff; --on:#14153a;
   --soft:#282a4a; --chip:#282b38; --warn:#ebb860; --warnbg:#35290f; --err:#ff8f86; --errbg:#3b1c1a; --ok:#6fd3a8; --okbg:#16322a; } }
+:root[data-theme=dark] { --bg:#12131a; --card:#1b1d27; --text:#e6e7f0; --muted:#9c9fb5; --line:#2f3240; --accent:#a3a5ff; --on:#14153a;
+  --soft:#282a4a; --chip:#282b38; --warn:#ebb860; --warnbg:#35290f; --err:#ff8f86; --errbg:#3b1c1a; --ok:#6fd3a8; --okbg:#16322a; color-scheme:dark; } :root[data-theme=light] { color-scheme:light; }
 * { box-sizing:border-box; } [hidden] { display:none !important; }
 body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.45; }
 button,input,select,textarea { font:inherit; color:inherit; }
@@ -45,13 +48,18 @@ iframe { width:100%; height:62vh; border:1px solid var(--line); border-radius:8p
 .opt { display:flex; gap:8px; margin-top:8px; }
 #toast { position:fixed; inset:auto auto 24px 50%; transform:translateX(-50%); background:var(--text); color:var(--bg); padding:10px 16px; border-radius:8px; z-index:30; width:max-content; max-width:calc(100vw - 32px); margin:0; border:0; }
 @media (max-width:640px) { .two { grid-template-columns:1fr; } .two.keep { grid-template-columns:1fr 1fr; } .pay { grid-template-columns:1fr 1fr; } .list > li { flex-wrap:wrap; } }
+.version { color:var(--muted); font-size:.8rem; font-weight:500; margin-left:2px; white-space:nowrap; }
+.btn.icon { padding:0; width:40px; justify-content:center; flex:none; } .btn.icon svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+#events { flex:1 1 200px; width:auto; min-width:0; } @media (min-width:700px) { #events { flex:0 1 auto; } #theme { order:1; } }
+footer { display:flex; gap:8px 12px; align-items:center; justify-content:center; flex-wrap:wrap; margin-top:32px; color:var(--muted); font-size:.87rem; } footer .version { font-size:inherit; } footer a { color:inherit; display:inline-flex; gap:5px; align-items:center; min-height:40px; } footer svg { width:16px; height:16px; fill:currentColor; }
 </style>
 </head>
 <body>
 <main>
-  <div class="top"><h1 id="name">NidoFête</h1><select id="events" aria-label="Fête affichée" style="width:auto;max-width:60vw" hidden></select><button class="btn" id="new" hidden>Nouvelle fête</button></div>
+  <div class="top"><h1><span id="name">NidoFête</span> <span class="version"></span></h1><button class="btn icon end" id="theme" type="button"></button><select id="events" aria-label="Fête affichée" hidden></select><button class="btn" id="new" hidden>Nouvelle fête</button></div>
   <nav role="tablist" id="tabs" hidden></nav>
   <section id="view"><p class="muted">Chargement</p></section>
+  <footer><span><span id="foot-name">NidoFête</span> <span class="version"></span></span><a href="https://github.com/nidobyte-fr/hassio-addons/tree/dev/NidoFete" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48 0-.24-.01-.87-.01-1.7-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.94.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85 0 1.34-.01 2.42-.01 2.74 0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>GitHub</a></footer>
 </main>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" popover="manual"></div>
@@ -99,6 +107,18 @@ const val = id => $("#" + id).value.trim();
 const count = id => { const n = Number(val(id) || 0); if (!Number.isInteger(n) || n < 0 || n > 50) throw new Error("Indiquez un nombre entre 0 et 50"); return n; };
 const empty = (h, p, b = "") => `<div class="empty"><h2>${h}</h2><p>${p}</p>${b}</div>`;
 
+// --- Jour et nuit ---
+const system = matchMedia("(prefers-color-scheme:dark)"), root = document.documentElement;
+const dark = () => (root.dataset.theme || (system.matches ? "dark" : "light")) === "dark";
+function theme(choice) {
+  if (choice) { root.dataset.theme = choice; store("nidofete.theme", choice); }
+  const b = $("#theme"), label = dark() ? "Passer en mode jour" : "Passer en mode nuit"; b.title = label; b.setAttribute("aria-label", label);
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${dark() ? "M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" : "M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"}"/></svg>`;
+}
+if (["dark", "light"].includes(store("nidofete.theme"))) root.dataset.theme = store("nidofete.theme");
+theme(); system.addEventListener("change", () => theme()); $("#theme").onclick = () => theme(dark() ? "light" : "dark");
+const version = v => $$(".version").forEach(x => x.textContent = "v" + v);
+
 function open(html) { dlg.innerHTML = html; $$("[data-close]", dlg).forEach(b => b.onclick = () => dlg.close()); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
 // Deuxième clic pour confirmer : les fenêtres confirm() sont bloquées dans certaines applis.
 function sure(btn, text, work) { btn.onclick = () => { if (btn.dataset.sure) return busy(btn, work); btn.dataset.sure = 1; btn.textContent = text; }; }
@@ -119,7 +139,7 @@ async function load(id) {
   if (E?.event.id !== id) picked.clear();
   E = S.events.length ? await api("events/" + (known ? id : S.events[0].id)) : null;
   if (E) store("fete", E.event.id);
-  $("#name").textContent = document.title = S.name;
+  $("#name").textContent = $("#foot-name").textContent = document.title = S.name; version(S.version);
   $("#events").innerHTML = S.events.map(e => `<option value="${e.id}" ${e.id === E.event.id ? "selected" : ""}>${esc(e.title)}</option>`).join("");
   $("#events").hidden = S.events.length < 2; $("#new").hidden = !S.events.length; $("#tabs").hidden = !E;
   $("#tabs").innerHTML = Object.entries(TABS).map(([k, v]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${v}</button>`).join("");
@@ -375,11 +395,12 @@ function settings() {
       <div class="two">${field("s-user", "Identifiant", s.smtp_user, 'maxlength="200" autocomplete="off"')}${field("s-pass", "Mot de passe", "", `type="password" autocomplete="new-password" placeholder="${s.has_password ? "Enregistré, laissez vide pour le garder" : ""}"`)}</div>
       <div class="two">${field("s-name", "Nom de l'expéditeur", s.from_name, 'maxlength="120"')}${field("s-from", "Adresse d'expédition", s.from_email, 'type="email" maxlength="200"')}</div></div>
     <p><button class="btn primary">Enregistrer</button></p></form>
-    <form class="card" id="s-test"><h2>Essai</h2><div class="row" style="margin-top:10px"><input id="s-to" type="email" required class="grow" style="min-width:200px" aria-label="Votre adresse mail" placeholder="Votre adresse mail" value="${esc(s.from_email)}"><button class="btn">Envoyer un mail d'essai</button></div></form><p class="muted small">${esc(S.name)} ${esc(S.version)}</p>`;
+    <form class="card" id="s-test"><h2>Essai</h2><div class="row" style="margin-top:10px"><input id="s-to" type="email" required class="grow" style="min-width:200px" aria-label="Votre adresse mail" placeholder="Votre adresse mail" value="${esc(s.from_email)}"><button class="btn">Envoyer un mail d'essai</button></div></form>`;
   $("#s-sec").onchange = e => $("#s-port").value = { starttls: 587, ssl: 465, none: 25 }[e.target.value];
   $("form", view).onsubmit = e => { e.preventDefault(); busy($(".primary", view), async () => { await api("settings", "PUT", { public_url: val("s-url"), smtp_host: val("s-host"), smtp_port: +val("s-port"), smtp_security: val("s-sec"), smtp_user: val("s-user"), smtp_password: $("#s-pass").value || null, from_name: val("s-name"), from_email: val("s-from") }); await reload(); toast("Enregistré"); }); };
   $("#s-test").onsubmit = e => { e.preventDefault(); busy($("#s-test .btn"), async () => { await api("settings/test", "POST", { to: val("s-to") }); toast("Mail d'essai envoyé"); }); };
 }
+api("health").then(h => version(h.version)).catch(() => {});  // visible aussi avant la connexion
 busy(null, () => start()).then(() => { if (!S && !$("form")) view.innerHTML = `<p class="note err">Le serveur ne répond pas. Rechargez la page.</p>`; });
 </script>
 </body>

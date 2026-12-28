@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- Numéro de version à côté du nom, bouton jour/nuit et lien vers GitHub, comme dans les autres add-ons.
+- La page des invités passe en mode nuit quand leur appareil y est.
+
 ## 0.2.0
 
 - **Sondages** pour choisir une date, un lieu ou autre chose. Les invités votent depuis leur lien

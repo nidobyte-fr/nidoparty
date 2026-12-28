@@ -1,5 +1,5 @@
 name: "NidoFête"
-version: "0.2.0"
+version: "0.2.1"
 slug: "nidofete"
 image: "ghcr.io/nidobyte-fr/nidofete"
 stage: experimental
