@@ -245,7 +245,7 @@ function home() {
 }
 
 // --- Invités ---
-const MAILS = { invitation: ["Invitation", "envoyée"], rappel: ["Rappel", "envoyé"], sondage: ["Sondage", "envoyé"] };
+const MAILS = { invitation: ["Invitation", "envoyée"], rappel: ["Rappel", "envoyé"], sondage: ["Sondage", "envoyé"], inscription: ["Lien personnel", "envoyé"] };
 const CHANNELS = { mail: "mail", sms: "SMS", telephone: "SMS", whatsapp: "WhatsApp" };
 const mailTag = h => { const m = h.mail; if (!m) return ""; const [k, sent] = MAILS[m.kind].map(x => L(x)), by = L(CHANNELS[m.channel]);
   return m.status === "envoye" ? tag([L("{k} {sent} par {by} le {updated}", { k, sent, by, updated: stamp(m.updated) }), ""]) : m.status === "erreur" ? tag([L("{k} par {by} : échec", { k, by }), "err"]) : tag([L("{k} par {by} en attente", { k, by }), "warn"]); };

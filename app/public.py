@@ -13,13 +13,14 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as HttpError
 
-from . import ctx, guests, mailer, pages, polls, qr, sharing, texts
+from . import ctx, guests, mailer, pages, phones, polls, qr, sharing, texts
 
 WEB = Path(__file__).parent / "web"
 MAX_BODY = 32_768  # octets, bien au-dessus d'une réponse complète
 MAX_POSTS = 20  # réponses par lien et par heure
 MAX_JOINS = 60  # inscriptions par fête et par heure
 MAX_PENDING = 200  # inscriptions à valider par fête
+MAX_MAILS = 30  # mails de confirmation par jour, toutes fêtes confondues : le formulaire est public
 HEADERS = {
     "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store",
     "X-Robots-Tag": "noindex, nofollow", "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
@@ -136,8 +137,11 @@ def _polls(event, house):
 
 def _page(event, house, lang, **more):
     share = sharing.for_household(sharing.load(ctx.store, event["id"]), house["id"]) if event["show_shares"] else None
+    settings = ctx.store.settings()
+    mailed = house["pending"] and ctx.store.one("SELECT 1 FROM mails WHERE household_id=? AND kind='inscription' AND status!='erreur'", house["id"])
     return pages.invitation(event, house, closed=ctx.is_closed(event), polls=_polls(event, house), share=share, lang=lang, switch=True,
-                            code=bool(mailer.link(ctx.store.settings(), house)),
+                            link=mailer.link(settings, house),
+                            number=phones.normalize(house["phone"], settings["phone_prefix"]), mailed=bool(mailed),
                             photo=_photo(house["token"], event), site=_site("i"), **more)
 
 
@@ -298,12 +302,26 @@ def _join(token, raw, request):
         if values:
             _save(house_id, values)
         personal = ctx.store.one("SELECT token FROM households WHERE id=?", house_id)["token"]
+        if mail:
+            _confirm(house_id, reach)
         _joins[event["id"]] = recent + [time.time()]
         if TOKEN.fullmatch(once):
             _once[once] = (event["id"], name, personal)
             while len(_once) > 500:
                 del _once[next(iter(_once))]
     return _welcome(event, personal, not first)
+
+
+def _confirm(house_id, email):
+    """Envoie son lien à la personne inscrite, si l'envoi de mails est réglé : un mail par adresse et par jour, et un plafond en tout."""
+    settings, now = ctx.store.settings(), time.time()
+    if not mailer.ready(settings) or not settings["public_url"]:
+        return
+    recent = ctx.store.rows("SELECT h.email FROM mails m JOIN households h ON h.id=m.household_id WHERE m.kind='inscription' AND m.created>?", now - 86400)
+    if len(recent) >= MAX_MAILS or email.casefold() in {r["email"].casefold() for r in recent}:
+        return
+    ctx.store.insert("mails", household_id=house_id, kind="inscription", status="attente", created=now, updated=now)
+    ctx.mailer.wake.set()
 
 
 def _welcome(event, personal, answered):

@@ -41,7 +41,10 @@ groupe, chacun pourrait modifier la réponse de ce foyer. En haut des onglets **
 **Invitation**, la carte **Lien d'inscription et QR code** le crée, puis le montre avec son QR code. Touchez
 **Partager** pour l'envoyer par WhatsApp, SMS ou mail, ou pour copier le texte.
 
-Chaque personne indique son nom et sa réponse, et arrive sur sa page personnelle. L'inscription apparaît
+Chaque personne indique son nom et sa réponse, et arrive sur sa page personnelle. Elle y trouve l'adresse et le
+QR code de cette page, avec des boutons pour se les envoyer : WhatsApp et SMS si elle a donné un portable, mail
+si elle a donné une adresse. Si l'envoi automatique de mails est réglé, elle reçoit aussi son lien par mail, sans
+le lieu : un mail par adresse et par jour, 30 par jour en tout. L'inscription apparaît
 dans **Invités**, et ne compte ni dans les totaux ni dans les sondages avant votre accord :
 
 - **Valider** avec **Nouveau foyer** l'ajoute à la liste ;

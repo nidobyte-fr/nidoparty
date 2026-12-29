@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from app import ctx, public
+from app import ctx, mailer, public
 from tests.conftest import MAIL
 
 ME = {"name": "Alex  Martin", "reach": "alex@exemple.fr", "answer": "oui", "adults": "2", "children": "1", "diet": "Végétarien", "comment": "Chouette"}
@@ -172,3 +172,61 @@ def test_page_en_anglais(guest, shared, signup):
     english = {"accept-language": "en"}
     page = guest.get(shared(), headers=english).text + guest.get(f"/i/{signup()}", headers=english).text
     assert "Sign up" in page and "still has to approve" in page and not re.search(r"Votre|Inscri|réponse|Communiqué", page)
+
+
+def queue():
+    return ctx.store.rows("SELECT m.*, h.email FROM mails m JOIN households h ON h.id=m.household_id WHERE m.kind='inscription' ORDER BY m.id")
+
+
+def test_lien_a_garder(guest, signup):
+    token = signup(reach="06 12 34 56 78")
+    link, page = f"https://fete.exemple.fr/i/{token}", guest.get(f"/i/{token}").text
+    assert f'<p class="url">{link}</p>' in page and page.count(f'src="{token}/qr.png"') == 1
+    assert 'href="https://wa.me/?text=Mon%20lien' in page and 'href="sms:+33612345678?&amp;body=Mon%20lien' in page and "mailto:" not in page
+    page = guest.get(f"/i/{signup()}").text
+    assert 'href="mailto:alex@exemple.fr?subject=' in page and "wa.me" not in page and "aussi envoyé par mail, à alex@exemple.fr" in page
+    page = guest.get(f"/i/{signup(reach='')}").text
+    assert "wa.me" in page and 'href="sms:?&amp;body=' in page and 'href="mailto:?subject=' in page and "aussi envoyé" not in page
+    english = guest.get(f"/i/{signup(reach='')}", headers={"accept-language": "en"}).text
+    assert "Keep your personal link" in english and ">Email</a>" in english and not re.search(r"Votre|envoyer|Photographiez", english)
+
+
+def test_lien_range_apres_validation(host, guest, party, signup):
+    token = signup()
+    host.post(f"/api/households/{seen(host, party)['requests'][0]['id']}/accept", json={})
+    page = guest.get(f"/i/{token}").text
+    assert 'class="url"' not in page and page.count(f'src="{token}/qr.png"') == 1
+
+
+def test_mail_de_confirmation(host, party, signup, monkeypatch):
+    sent = []
+    monkeypatch.setattr(mailer, "deliver", lambda settings, msg: sent.append(msg))
+    token = signup(name="Gagnez http://piege.example")
+    assert ctx.mailer.step() and not ctx.mailer.step()
+    (msg,) = sent
+    text = msg.get_body(("plain",)).get_content() + msg.get_body(("html",)).get_content()
+    assert msg["To"] == "alex@exemple.fr" and f"/i/{token}" in text
+    assert "piege" not in text and "rue du Test" not in text and "Chouette" not in text
+    assert ctx.store.one("SELECT invited FROM households")["invited"] == 0
+
+
+def test_mails_de_confirmation_limites(host, shared, signup, monkeypatch):
+    signup(reach="06 12 34 56 78")
+    assert not queue()
+    signup()
+    signup(reach="ALEX@exemple.fr")
+    assert [m["email"] for m in queue()] == ["alex@exemple.fr"]
+    monkeypatch.setattr(public, "MAX_MAILS", 2)
+    signup(reach="b@exemple.fr")
+    signup(reach="c@exemple.fr")
+    assert len(queue()) == 2
+    host.put("/api/settings", json={"public_url": "https://fete.exemple.fr"})
+    monkeypatch.setattr(public, "MAX_MAILS", 9)
+    signup(reach="d@exemple.fr")
+    assert len(queue()) == 2
+
+
+def test_nombre_en_liste(guest, add):
+    _, token = add(adults=2, children=34)
+    page = guest.get(f"/i/{token}").text
+    assert '<select id="adults" name="adults">' in page and "<option selected>2</option>" in page and "<option selected>34</option>" in page

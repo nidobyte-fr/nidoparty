@@ -108,7 +108,7 @@ def outdated(row, house, questions):
 def finish(store, row, status, message="", later=0):
     with store.lock:
         store.update("mails", row["id"], status=status, message=message, next_try=later, tries=row["tries"] + 1, updated=time.time())
-        if status == "envoye" and row["kind"] != "sondage":
+        if status == "envoye" and row["kind"] not in ("sondage", "inscription"):
             store.update("households", row["household_id"], **{"reminded" if row["kind"] == "rappel" else "invited": time.time()})
 
 
