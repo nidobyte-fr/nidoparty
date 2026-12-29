@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0
+
+- **Boutons en face de chaque foyer** : WhatsApp, SMS et Mail ouvrent votre appli avec le message prêt et le
+  lien personnel. Le message suit la situation : invitation, relance ou avis sur un sondage.
+- Bouton **Mail** aussi dans la fiche du foyer. Aucun réglage n'est nécessaire.
+- **Envoi automatique** de mails et de SMS : facultatif et replié dans les réglages. Les cases à cocher et les
+  boutons d'envoi groupé n'apparaissent dans **Invités** que si l'un des deux est réglé.
+
 ## 0.5.0
 
 - **Lien d'inscription** : un même lien pour toute la fête, à partager dans un groupe WhatsApp, un SMS groupé,

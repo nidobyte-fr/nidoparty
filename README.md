@@ -8,8 +8,8 @@ Organise une fête à la maison : qui est invité, qui vient, combien ça coûte
 - **Invitation** en ligne avec un lien personnel par foyer, sans compte à créer
 - **Lien d'inscription** commun à partager dans un groupe : chacun s'inscrit, vous validez
 - **Réponses** : adultes, enfants, régimes et allergies, message, modifiables par l'invité
-- **Mails** d'invitation et de rappel, par votre propre messagerie
-- **WhatsApp et SMS** : message prêt à envoyer en deux touches, ou SMS automatiques par un téléphone
+- **WhatsApp, SMS et mail** : en face de chaque foyer, un bouton ouvre votre appli avec le message prêt
+- **Envois automatiques**, facultatifs : mails par votre propre messagerie, SMS par un téléphone
   Android avec [SMS Gateway](https://github.com/capcom6/android-sms-gateway), dans des limites réglables
 - **Français et anglais**, pour l'organisateur comme pour les invités
 - **Alerte par SMS** à chaque réponse, pour les abonnés Free Mobile

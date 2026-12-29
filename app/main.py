@@ -248,7 +248,7 @@ class Mails(BaseModel):
 
 class Sent(BaseModel):
     kind: Literal["invitation", "rappel", "sondage"]
-    channel: Literal["whatsapp", "telephone"]
+    channel: Literal["whatsapp", "telephone", "mail"]
 
 
 class Option(BaseModel):
@@ -410,7 +410,7 @@ def _texts(event, settings, house):
     for kind in ("invitation", "rappel", "sondage") if link else ():
         text = pages.short(event, house, kind, link)
         sms = phones.simplify(text)
-        texts[kind] = {"text": text, "sms": sms, "parts": phones.parts(sms)}
+        texts[kind] = {"subject": pages.subject(event, kind), "text": text, "sms": sms, "parts": phones.parts(sms)}
     return {"number": number, "auto": bool(number) and number.startswith(settings["phone_prefix"]), "texts": texts}
 
 

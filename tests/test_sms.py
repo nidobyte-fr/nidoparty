@@ -103,6 +103,7 @@ def test_boutons_et_envoi_note(host, party, add):
     seen = host.get(f"/api/events/{party}").json()["households"][0]
     assert f"https://fete.exemple.fr/i/{token}" in seen["texts"]["invitation"]["text"] and "Zoé & Cie" in seen["texts"]["rappel"]["text"]
     assert host.post(f"/api/households/{house}/sent", json={"kind": "invitation", "channel": "whatsapp"}).status_code == 200
+    assert host.post(f"/api/households/{house}/sent", json={"kind": "rappel", "channel": "sms"}).status_code == 422
     seen = host.get(f"/api/events/{party}").json()["households"][0]
     assert seen["invited"] > 0 and seen["mail"]["channel"] == "whatsapp" and not ctx.mailer.step()
 
