@@ -65,7 +65,8 @@ choisie dans l'onglet Invitation. Vos propres textes (titre, message, sondages) 
 
 En face de chaque foyer, et dans sa fiche, **WhatsApp**, **SMS** et **Mail** ouvrent votre appli avec le
 destinataire et le message déjà remplis. Vous relisez, puis vous envoyez. Il suffit que l'adresse publique soit
-renseignée et que la fiche contienne un numéro de portable ou une adresse mail.
+renseignée et que la fiche contienne un numéro de portable ou une adresse mail. **SMS** est grisé sur un
+ordinateur ; **WhatsApp** y ouvre WhatsApp Web ou l'appli installée.
 
 Dans la liste, le message suit la situation : **Inviter**, **Relancer** ou **Demander son avis** sur un sondage.
 Les boutons disparaissent pendant trois jours après un envoi noté, pour un foyer « À voir » et quand il n'y a

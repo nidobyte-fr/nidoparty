@@ -86,7 +86,7 @@ const EN = {
   "Remplacer ce lien": "Replace this link", "Nouveau lien d'inscription créé": "New sign-up link created", "Partage refusé par le navigateur : copiez le texte": "Sharing refused by the browser: copy the text",
   "Cette inscription est déjà validée, rechargez la page": "This sign-up is already approved, reload the page",
   // Boutons en face de chaque foyer, envois automatiques facultatifs
-  "Inviter par": "Invite by", "Relancer par": "Remind by", "Demander son avis par": "Ask for their vote by", "Facultatif": "Optional", "Envoi automatique de mails": "Automatic emails",
+  "Depuis un téléphone seulement": "From a phone only", "Inviter par": "Invite by", "Relancer par": "Remind by", "Demander son avis par": "Ask for their vote by", "Facultatif": "Optional", "Envoi automatique de mails": "Automatic emails",
   "Pour écrire à vos invités, il n'y a rien à régler ici : utilisez les boutons en face de chaque foyer. Cet envoi sert à écrire à tous les foyers en une fois.": "To write to your guests, nothing needs setting up here: use the buttons next to each household. This is for writing to all households at once.",
   "Renseignez d'abord l'adresse publique dans les réglages": "First enter the public address in the settings", "Écrivez à chaque foyer avec les boutons en face de son nom": "Write to each household with the buttons next to its name",
 };
