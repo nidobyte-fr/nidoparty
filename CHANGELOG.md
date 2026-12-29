@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.2
+
+- **Lien d'inscription et QR code** : une carte en haut des onglets Invités et Invitation crée le lien, puis le
+  montre avec son QR code et les boutons pour le partager ou le copier.
+- **Onglets au doigt** : sur un téléphone, glissez vers la gauche ou la droite pour changer d'onglet. Des
+  changements non enregistrés sont signalés au lieu d'être perdus.
+
 ## 0.6.1
 
 - **Carte** : la page des invités ajoute un lien vers Google Maps sous l'adresse. Il reste masqué, comme le
