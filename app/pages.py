@@ -177,8 +177,8 @@ def _reply(event, v, lang):
             for d, short in group.items()) + "</div>" for title, group in DIET_GROUPS.items())
     return f"""<fieldset><legend>{tr(lang, "Votre réponse")}</legend>{radios}</fieldset>
 <div class="counts">{_counter("adults", tr(lang, "Adultes"), v["adults"])}{_counter("children", tr(lang, "Enfants"), v["children"])}</div>
-<fieldset><legend>{tr(lang, "Régimes et allergies")} <small>{tr(lang, "facultatif")}</small></legend>{diets}
-<label class="more" for="diet">{tr(lang, "Autre allergie ou précision")} <small>{tr(lang, "par exemple pour qui")}</small><input id="diet" name="diet" type="text" maxlength="250" value="{escape(" ".join(rest.split()))}"></label></fieldset>
+<details class="diets"{" open" if ticked or rest else ""}><summary>{tr(lang, "Régimes et allergies")} <small>{tr(lang, "facultatif")}</small></summary>{diets}
+<label class="more" for="diet">{tr(lang, "Autre allergie ou précision")} <small>{tr(lang, "par exemple pour qui")}</small><input id="diet" name="diet" type="text" maxlength="250" value="{escape(" ".join(rest.split()))}"></label></details>
 <label for="comment">{_ask(event, lang)} <small>{tr(lang, "facultatif")}</small><textarea id="comment" name="comment" rows="3" maxlength="1000">{escape(v["comment"])}</textarea></label>"""
 
 

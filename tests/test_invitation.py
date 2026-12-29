@@ -27,9 +27,11 @@ def test_pas_de_carte_avant_la_validation(guest, party, add):
 
 def test_regimes_a_cocher(guest, add):
     house, token = add()
+    assert '<details class="diets">' in guest.get(f"/i/{token}").text
     guest.post(f"/i/{token}", data=YES | {"regime": ["Sans gluten", "Végétarien", "<inconnu>"], "diet": "Sam : sésame, kiwi"})
     assert ctx.store.one("SELECT diet FROM households WHERE id=?", house)["diet"] == "Végétarien, Sans gluten, Sam : sésame, kiwi"
     page = guest.get(f"/i/{token}").text
+    assert '<details class="diets" open>' in page
     assert page.count('name="regime"') == len(pages.DIETS) and 'value="Sans gluten" checked' in page and 'value="Halal" aria-label="Halal">' in page and 'value="Sam : sésame, kiwi"' in page
     guest.post(f"/i/{token}", data=YES)
     assert ctx.store.one("SELECT diet FROM households WHERE id=?", house)["diet"] == ""
