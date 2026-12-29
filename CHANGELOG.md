@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.6
+
+- **Résumé** : une liste **À faire** dont chaque ligne mène au bon onglet, les dernières réponses, les groupes, les
+  régimes, le reste à payer et les prestations. Sur téléphone, les sections se déplient.
+- **Sondages par groupe** : **Pour qui ?** limite un sondage à certains groupes. Les autres invités ne le voient pas.
+- **Dépenses** est le nouveau nom de l'onglet Partage. Un groupe entier s'ajoute en une fois, et un invité qui ne
+  figure dans aucune dépense ne voit rien.
+- **Dates** : date de fin, heure de début et heure de fin, toutes facultatives.
+- **Réglages** en deux parties, **Cette fête** et **Application**. La date limite de réponse, la langue des invités et
+  la suppression de la fête sont maintenant dans Cette fête. Une case y coupe tous les envois de NidoFête aux invités.
+- **Liste des invités** : une ligne de totaux. Le groupe « Hôte » est proposé dans la fiche d'un foyer.
+
 ## 0.6.5
 
 - **Liste des invités** : un tableau à trier par colonne, avec le statut, le nombre de personnes dont enfants et un
