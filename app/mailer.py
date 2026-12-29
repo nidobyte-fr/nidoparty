@@ -97,7 +97,9 @@ def context(store, row):
     return house, event, questions
 
 
-def outdated(row, house, questions):
+def outdated(row, house, event, questions):
+    if not event["notify"]:
+        return "Envois désactivés pour cette fête"
     if row["kind"] == "rappel" and house["answer"]:
         return "Réponse reçue entre-temps, rappel non envoyé"
     if row["kind"] == "sondage" and not questions:
@@ -135,7 +137,7 @@ class Mailer(Worker):
         try:
             if not house["email"] or not ready(settings) or not settings["public_url"]:
                 raise MailError("Adresse mail ou réglages d'envoi manquants", server=False)
-            if late := outdated(row, house, questions):
+            if late := outdated(row, house, event, questions):
                 raise MailError(late, server=False)
             deliver(settings, build(settings, house["email"], *pages.mail(event, house, row["kind"], link(settings, house), questions)))
             checks.record(store, "mail", settings)

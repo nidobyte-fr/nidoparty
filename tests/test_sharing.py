@@ -55,6 +55,8 @@ def test_ce_que_voit_l_invite(host, guest, party, friends, add):
     assert "Partage des frais" not in guest.get(f"/i/{token}").text  # masqué par défaut
     event = host.get(f"/api/events/{party}").json()["event"]
     host.put(f"/api/events/{party}", json={k: event[k] for k in ("title", "day", "start", "stop")} | {"show_shares": True})
+    idle = host.post(f"/api/events/{party}/sharers", json={"name": "Hors partage", "household_id": ctx.store.one("SELECT id FROM households WHERE token=?", other)["id"]})
+    assert idle.status_code == 200  # participe, mais aucune dépense ne le concerne
     page = guest.get(f"/i/{token}").text
     assert "Vous devez <strong>50\u00a0€</strong> à Camille." in page and "Cadeau surprise" not in page and "Dominique" not in page
     assert "Partage des frais" not in guest.get(f"/i/{other}").text

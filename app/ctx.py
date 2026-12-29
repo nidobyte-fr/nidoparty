@@ -42,7 +42,7 @@ def close_all():
 def is_closed(event):
     """Les réponses ferment après la fête, ou après la date limite si l'organisateur l'a demandé."""
     today = date.today().isoformat()
-    return bool((event["day"] and today > event["day"]) or (event["close_after"] and event["deadline"] and today > event["deadline"]))
+    return bool((event["day"] and today > (event["end_day"] or event["day"])) or (event["close_after"] and event["deadline"] and today > event["deadline"]))
 
 
 def now():

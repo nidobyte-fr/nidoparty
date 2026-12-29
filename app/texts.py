@@ -76,7 +76,8 @@ EN = {
     "nous n'avons pas encore votre réponse pour {party}. Merci de nous dire{until} si vous serez là : {link}": "we have not had your reply yet for {party}. Please let us know{until} if you will be there: {link}",
     "nous préparons {title} et nous aimerions votre avis. Votez ici : {link}": "we are planning {title} and would like your opinion. Vote here: {link}",
     # Dates
-    "de {start} à {stop}": "from {start} to {stop}", "à partir de {start}": "from {start}",
+    "de {start} à {stop}": "from {start} to {stop}", "à partir de {start}": "from {start}", "jusqu'à {stop}": "until {stop}",
+    "du {start} au {stop}": "from {start} to {stop}", " à {time}": " at {time}",
 }
 
 

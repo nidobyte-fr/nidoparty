@@ -299,3 +299,10 @@ def test_nombre_en_liste(guest, add):
     _, token = add(adults=2, children=34)
     page = guest.get(f"/i/{token}").text
     assert '<select id="adults" name="adults">' in page and "<option selected>2</option>" in page and "<option selected>34</option>" in page
+
+
+def test_envois_desactives(host, guest, party, signup, shared):
+    shared()
+    event = host.get(f"/api/events/{party}").json()["event"]
+    host.put(f"/api/events/{party}", json={k: event[k] for k in ("title", "day", "start", "stop")} | {"notify": False})
+    assert "envoyé par" not in guest.get(f"/i/{signup()}").text and not queue()

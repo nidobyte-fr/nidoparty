@@ -35,16 +35,24 @@ def long_day(iso, lang="fr"):
     return f"{DAYS[d.weekday()]} {'1er' if d.day == 1 else d.day} {MONTHS[d.month - 1]} {d.year}"
 
 
+def _clock(time_, lang):
+    return time_ if lang == "en" else re.sub(r"h00$", "h", time_.replace(":", "h").removeprefix("0"))
+
+
 def hours(event, lang="fr"):
-    clock = lambda t: t if lang == "en" else re.sub(r"h00$", "h", t.replace(":", "h").removeprefix("0"))  # noqa: E731
+    clock = lambda t: _clock(t, lang)  # noqa: E731
     if not event["start"]:
-        return ""
+        return tr(lang, "jusqu'à {stop}", stop=clock(event["stop"])) if event["stop"] else ""
     if event["stop"]:
         return tr(lang, "de {start} à {stop}", start=clock(event["start"]), stop=clock(event["stop"]))
     return tr(lang, "à partir de {start}", start=clock(event["start"]))
 
 
 def when(event, lang="fr"):
+    """Date et heures, toutes facultatives : « vendredi 28 août 2099 à partir de 18h », « du vendredi ... à 18h au dimanche ... »."""
+    if event["day"] and event["end_day"]:
+        at = lambda day, time_: long_day(day, lang) + (tr(lang, " à {time}", time=_clock(time_, lang)) if time_ else "")  # noqa: E731
+        return tr(lang, "du {start} au {stop}", start=at(event["day"], event["start"]), stop=at(event["end_day"], event["stop"]))
     return " ".join(p for p in (long_day(event["day"], lang), hours(event, lang)) if p)
 
 
@@ -246,7 +254,7 @@ def invitation(event, house, closed=False, saved=False, error="", css="../style.
     v = values or {"answer": house["answer"], "adults": house["r_adults"] if house["answer"] in ("oui", "peutetre") else house["adults"],
                    "children": house["r_children"] if house["answer"] in ("oui", "peutetre") else house["children"], "diet": house["diet"],
                    "comment": house["comment"]}
-    calendar = f'<p><a class="button light" href="{escape(house["token"])}/fete.ics">{tr(lang, "Ajouter à mon agenda")}</a></p>' if event["day"] and event["start"] else ""
+    calendar = f'<p><a class="button light" href="{escape(house["token"])}/fete.ics">{tr(lang, "Ajouter à mon agenda")}</a></p>' if event["day"] else ""
     about = _words(event) + _facts(event, lang, pending and bool(event["place"]) and not event["join_place"]) + calendar
     head = f"""<header>{_switch(house["token"], lang) if switch else ""}<p>{tr(lang, "Invitation pour {name}", name=escape(house["name"]))}</p><h1>{escape(event["title"])}</h1></header>{_bar(event)}{f"<section>{about}</section>" if about else ""}"""
     if pending or fresh:
@@ -368,15 +376,21 @@ def _fold(line):
 
 
 def ics(event, house):
-    start = datetime.fromisoformat(f"{event['day']}T{event['start']}")
-    if event["stop"]:
-        stop = datetime.fromisoformat(f"{event['day']}T{event['stop']}")
-        stop += timedelta(days=stop <= start)  # une fête qui finit après minuit
-    else:
-        stop = start + timedelta(hours=4)
+    last = event["end_day"] or event["day"]
     utc = lambda d: d.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")  # noqa: E731  (heure locale du serveur, variable TZ)
+    next_day = datetime.fromisoformat(last) + timedelta(days=1)
+    if event["start"]:
+        start = datetime.fromisoformat(f"{event['day']}T{event['start']}")
+        if event["stop"]:
+            stop = datetime.fromisoformat(f"{last}T{event['stop']}")
+            stop += timedelta(days=stop <= start)  # une fête qui finit après minuit
+        else:
+            stop = next_day if event["end_day"] else start + timedelta(hours=4)
+        span = [f"DTSTART:{utc(start)}", f"DTEND:{utc(stop)}"]
+    else:  # sans heure de début, journées entières ; la date de fin est exclue (RFC 5545, 3.6.1)
+        span = [f"DTSTART;VALUE=DATE:{event['day'].replace('-', '')}", f"DTEND;VALUE=DATE:{next_day:%Y%m%d}"]
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Nidobyte//NidoFete//FR", "BEGIN:VEVENT", f"UID:fete-{event['id']}-{house['id']}-{int(event['created'])}@nidofete",
-             f"DTSTAMP:{utc(datetime.now())}", f"DTSTART:{utc(start)}", f"DTEND:{utc(stop)}", f"SUMMARY:{_ics(event['title'])}"]
+             f"DTSTAMP:{utc(datetime.now())}", *span, f"SUMMARY:{_ics(event['title'])}"]
     if event["place"]:
         lines.append(f"LOCATION:{_ics(event['place'])}")
     return "\r\n".join(map(_fold, lines + ["END:VEVENT", "END:VCALENDAR"])) + "\r\n"

@@ -161,6 +161,7 @@ URL = r"^(https?://[A-Za-z0-9.-]+(:\d{1,5})?(/[\w.~-]+)*/?)?$"
 class Event(BaseModel):
     title: text(120, 1)
     day: Day = ""
+    end_day: Day = ""
     start: Clock = ""
     stop: Clock = ""
     place: text(500) = ""
@@ -173,6 +174,7 @@ class Event(BaseModel):
     lang: Literal["fr", "en"] = "fr"
     budget: Cents = 0
     show_shares: bool = False
+    notify: bool = True
     ask: text(150) = ""
     sms_text: Annotated[text(500), AfterValidator(_with_link)] = ""
 
@@ -268,6 +270,7 @@ class Poll(BaseModel):
     kind: Literal["date", "lieu", "autre"] = "autre"
     multiple: bool = True
     show_results: bool = False
+    groups: list[text(60)] = Field([], max_length=100)
     options: list[Option] = Field(min_length=2, max_length=20)
 
     @model_validator(mode="after")
@@ -428,15 +431,29 @@ def _asked(event_id):
 
 
 # --- Fêtes --------------------------------------------------------------------
+def _dates(body):
+    if body.end_day and not body.day:
+        raise HTTPException(400, "Indiquez la date de début avant la date de fin")
+    if body.end_day and body.end_day < body.day:
+        raise HTTPException(400, "La fête finit avant de commencer : vérifiez les dates")
+    if body.end_day == body.day:
+        body.end_day = ""
+
+
 @app.post("/api/events")
 def add_event(body: Event):
+    _dates(body)
     return {"id": ctx.store.insert("events", **body.model_dump(), created=time.time())}
 
 
 @app.put("/api/events/{event_id}")
 def edit_event(event_id: int, body: Event):
     _event(event_id)
-    ctx.store.update("events", event_id, **body.model_dump())
+    _dates(body)
+    with ctx.store.tx():
+        ctx.store.update("events", event_id, **body.model_dump())
+        if not body.notify:  # ce qui attendait ne part plus
+            _drop_waiting(event_id)
     return {"ok": True}
 
 
@@ -633,6 +650,7 @@ def export_guests(event_id: int, lang: Literal["fr", "en"] = "fr"):
 def send_mails(event_id: int, body: Mails):
     event, settings, now, added = _event(event_id), ctx.store.settings(), time.time(), 0
     sms = body.channel == "sms"
+    _may_write(event)
     if not checks.passed(ctx.store, body.channel) or not settings["public_url"]:
         raise HTTPException(400, f"Complétez d'abord l'adresse publique et l'envoi de {'SMS' if sms else 'mails'} dans les réglages, avec un essai réussi")
     if ctx.is_closed(event):
@@ -661,8 +679,16 @@ def send_mails(event_id: int, body: Mails):
 @app.delete("/api/events/{event_id}/mails")
 def cancel_mails(event_id: int):
     _event(event_id)
-    n = ctx.store.run("DELETE FROM mails WHERE status='attente' AND household_id IN (SELECT id FROM households WHERE event_id=?)", event_id).rowcount
-    return {"cancelled": n}
+    return {"cancelled": _drop_waiting(event_id)}
+
+
+def _drop_waiting(event_id):
+    return ctx.store.run("DELETE FROM mails WHERE status='attente' AND household_id IN (SELECT id FROM households WHERE event_id=?)", event_id).rowcount
+
+
+def _may_write(event):
+    if not event["notify"]:
+        raise HTTPException(400, "Les envois aux invités sont désactivés pour cette fête")
 
 
 @app.post("/api/households/{house_id}/sent")
@@ -685,11 +711,13 @@ def _note(house_id, kind, channel):
 def mail_now(house_id: int, body: Letter):
     """Envoie tout de suite un mail à un seul foyer, avec le texte relu par l'organisateur."""
     house, settings = _row("households", house_id), ctx.store.settings()
+    event = _event(house["event_id"])
+    _may_write(event)
     if not checks.passed(ctx.store, "mail") or not settings["public_url"]:
         raise HTTPException(400, "Complétez d'abord l'adresse publique et l'envoi de mails dans les réglages, avec un essai réussi")
     if house["pending"] or not house["email"]:
         raise HTTPException(400, "Pas d'adresse mail pour ce foyer")
-    letter = pages.letter(_event(house["event_id"]), body.kind, body.text, mailer.link(settings, house))
+    letter = pages.letter(event, body.kind, body.text, mailer.link(settings, house))
     try:
         mailer.deliver(settings, mailer.build(settings, house["email"], *letter))
     except mailer.MailError as err:
@@ -772,9 +800,17 @@ def close_poll(poll_id: int, body: Closing):
                 raise HTTPException(404, "Choix introuvable")
             field = {"date": "day", "lieu": "place"}.get(poll["kind"])
             if field:
-                ctx.store.update("events", poll["event_id"], **{field: option["label"]})
+                more = _moved(_event(poll["event_id"]), option["label"]) if field == "day" else {}
+                ctx.store.update("events", poll["event_id"], **{field: option["label"]}, **more)
         ctx.store.update("polls", poll_id, closed=1, winner=body.option_id)
     return {"ok": True}
+
+
+def _moved(event, day):
+    """Une fête de plusieurs jours garde sa durée quand sa date change."""
+    if not event["end_day"]:
+        return {}
+    return {"end_day": (date.fromisoformat(day) + (date.fromisoformat(event["end_day"]) - date.fromisoformat(event["day"]))).isoformat()}
 
 
 @app.post("/api/polls/{poll_id}/reopen")

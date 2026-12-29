@@ -135,7 +135,7 @@ class Texter(Worker):
                 return self.IDLE
             house, event, questions = mailer.context(self.store, row)
             number = phones.normalize(house["phone"], settings["phone_prefix"])
-            error = mailer.outdated(row, house, questions) or ("Les réponses sont closes" if self.is_closed(event) else "")
+            error = mailer.outdated(row, house, event, questions) or ("Les réponses sont closes" if self.is_closed(event) else "")
             if not number.startswith(settings["phone_prefix"]):
                 error = "Pas de numéro de portable utilisable"
             if error:
