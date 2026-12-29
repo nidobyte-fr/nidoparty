@@ -359,10 +359,10 @@ def _money(lines, people):
 
 
 @app.get("/api/state")
-def state():
+def state(request: Request):
     s = ctx.store.settings()
     known = {flag: bool(s.pop(key)) for key, flag in SECRETS.items()}
-    return {"name": NAME, "version": VERSION, "addon": ADDON, "events": ctx.store.rows("SELECT id, title, day FROM events ORDER BY day='', day DESC, id DESC"),
+    return {"name": NAME, "version": VERSION, "addon": ADDON, "direct": not _ingress(request), "events": ctx.store.rows("SELECT id, title, day FROM events ORDER BY day='', day DESC, id DESC"),
             "settings": s | known, "sms": ctx.texter.status(), "free_error": ctx.store.get("free_error", ""), "mail_ready": mailer.ready(s) and bool(s["public_url"])}
 
 

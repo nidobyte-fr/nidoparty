@@ -186,7 +186,8 @@ l'accès direct ci-dessus, avec son mot de passe, derrière un proxy HTTPS. Ensu
 Le mot de passe est redemandé tous les 90 jours. Une connexion au serveur reste nécessaire : l'appli ne
 fonctionne pas hors ligne.
 
-La page ouverte depuis Home Assistant ne s'installe pas : elle dépend de la session de Home Assistant.
+Sans HTTPS, les réglages l'expliquent à la place du bouton. La page ouverte depuis Home Assistant ne
+s'installe pas et n'en parle pas : elle dépend de la session de Home Assistant.
 L'appli Home Assistant pour Android sait créer un raccourci vers une page, dans **Paramètres > Appli
 compagnon > Gérer les raccourcis**.
 

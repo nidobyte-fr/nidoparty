@@ -22,7 +22,7 @@ def test_acces_organisateur(anonymous):
     assert anonymous.get("/api/state").status_code == 401
     assert anonymous.post("/api/login", json={"password": "non"}).status_code == 401
     anonymous.post("/api/login", json={"password": "motdepasse-test"})
-    assert anonymous.get("/api/state").status_code == 200
+    assert anonymous.get("/api/state").json()["direct"] is True
     assert anonymous.post("/api/events", json={"title": "x"}, headers={"x-nidofete": "0"}).status_code == 403
 
 
@@ -47,7 +47,8 @@ def test_ingress_seulement_dans_home_assistant(anonymous, monkeypatch):
     monkeypatch.setattr(main, "ADDON", True)
     assert anonymous.get("/api/state", headers={"x-forwarded-for": main.INGRESS_PEER}).status_code == 401
     monkeypatch.setattr(main, "INGRESS_PEER", "testclient")
-    assert anonymous.get("/api/state").status_code == 200
+    seen = anonymous.get("/api/state")
+    assert seen.status_code == 200 and seen.json()["direct"] is False  # pas de proposition d'installer l'appli
     monkeypatch.setattr(main, "ADDON", False)  # en Docker, l'adresse d'Ingress ne prouve rien
     assert anonymous.get("/api/state").status_code == 401
 

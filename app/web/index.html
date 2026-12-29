@@ -141,8 +141,15 @@ language(); $("#lang").onclick = () => { language(lang === "en" ? "fr" : "en"); 
 system.addEventListener("change", () => theme()); $("#theme").onclick = () => theme(dark() ? "light" : "dark");
 // Accès direct en HTTPS : le navigateur propose d'installer la page comme une appli.
 let install = null;
-addEventListener("beforeinstallprompt", e => { e.preventDefault(); install = e; if (tab === "settings" && $("#s-app")) $("#s-app").hidden = false; });
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); install = e; appCard(); });
 addEventListener("appinstalled", () => { install = null; if ($("#s-app")) $("#s-app").hidden = true; });
+function appCard() {
+  const card = $("#s-app"); if (!card) return;
+  card.hidden = !S.direct || matchMedia("(display-mode:standalone)").matches; $("#s-install").hidden = !install;
+  $("#s-app .help").textContent = L(install ? "Ouvre cette page comme une appli, avec son icône sur l'écran d'accueil."
+    : !isSecureContext ? "Le navigateur n'installe une page que si son adresse est en https. Ouvrez celle-ci par votre proxy inverse, et le bouton Installer apparaîtra ici."
+    : "Passez par le menu du navigateur : Installer l'appli, ou sur iPhone, Partager puis Sur l'écran d'accueil.");
+}
 const version = v => $$(".version").forEach(x => x.textContent = "v" + v);
 
 function open(html) { dlg.innerHTML = html; $$("[data-close]", dlg).forEach(b => b.onclick = () => dlg.close()); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
@@ -457,7 +464,7 @@ function settings() {
       ${S.free_error ? `<p class="note err">${L("Dernière alerte non envoyée : {free_error}.", { free_error: esc(T(S.free_error)) })}</p>` : ""}<label class="check"><input type="checkbox" id="s-fon" ${s.free_alerts ? "checked" : ""}>${L("M'envoyer un SMS à chaque réponse")}</label><p class="help">${L("Les réponses proches sont regroupées, avec cinq minutes au moins entre deux SMS.")}</p>
       <div class="two">${field("s-fuser", "Identifiant Free Mobile", s.free_user, 'inputmode="numeric" maxlength="20" autocomplete="off"')}${field("s-fkey", "Clé d'identification", "", `type="password" autocomplete="new-password" maxlength="100" placeholder="${s.has_free_key ? L("Enregistrée, laissez vide pour la garder") : ""}"`)}</div></div>
     <p><button class="btn primary">${L("Enregistrer")}</button></p></form>
-    <div class="card" id="s-app" ${install ? "" : "hidden"}><h2>${L("Installer l'appli")}</h2><p class="help">${L("Ouvre cette page comme une appli, avec son icône sur l'écran d'accueil.")}</p><button class="btn" type="button" id="s-install">${L("Installer")}</button></div>
+    <div class="card" id="s-app"><h2>${L("Installer l'appli")}</h2><p class="help"></p><button class="btn" type="button" id="s-install">${L("Installer")}</button></div>
     <div class="card"><h2>${L("Essais")}</h2><p class="help">${L("Avec les réglages enregistrés.")}</p><form id="s-test"><div class="row" style="margin-top:10px"><input id="s-to" type="email" required class="grow" style="min-width:200px" aria-label="${L("Votre adresse mail")}" placeholder="${L("Votre adresse mail")}" value="${esc(s.from_email)}"><button class="btn">${L("Envoyer un mail d'essai")}</button></div></form>
       ${S.sms.ready ? `<form class="row" id="s-tsms" style="margin-top:10px"><input id="s-tnum" type="tel" required class="grow" style="min-width:200px" aria-label="${L("Votre numéro de portable")}" placeholder="${L("Votre numéro de portable")}"><button class="btn">${L("Envoyer un SMS d'essai")}</button></form>` : ""}${s.has_free_key ? `<p style="margin:10px 0 0"><button class="btn" id="s-tfree">${L("Envoyer une alerte Free d'essai")}</button></p>` : ""}</div>`;
   const gate = () => { const m = val("s-gmode"); $("#s-gate").hidden = !m; $("#s-gurl").hidden = !["local", "private"].includes(m); $("#s-gcloud").hidden = m !== "cloud"; $("#s-gurl .help").textContent = L(m === "private" ? "Adresse complète de l'API de votre serveur, en https, jusqu'à /3rdparty/v1." : "Affichée dans l'appli, partie Local Server. Donnez au téléphone une adresse fixe dans votre box."); };
@@ -467,7 +474,7 @@ function settings() {
   $("#s-sec").onchange = e => $("#s-port").value = { starttls: 587, ssl: 465, none: 25 }[e.target.value];
   $("form", view).onsubmit = e => { e.preventDefault(); busy($(".primary", view), async () => { await api("settings", "PUT", { public_url: val("s-url"), smtp_host: val("s-host"), smtp_port: +val("s-port"), smtp_security: val("s-sec"), smtp_user: val("s-user"), smtp_password: $("#s-pass").value || null, from_name: val("s-name"), from_email: val("s-from"),
     phone_prefix: val("s-prefix").replace(/\D/g, ""), sms_mode: val("s-gmode"), sms_url: val("s-gurl-v"), sms_user: val("s-guser"), sms_password: $("#s-gpass").value || null, sms_sim: +val("s-gsim"), sms_hour: +val("s-ghour"), sms_day: +val("s-gday"), sms_people: +val("s-gpeople"), sms_from: +val("s-gfrom"), sms_to: +val("s-gto"), free_alerts: $("#s-fon").checked, free_user: val("s-fuser"), free_key: $("#s-fkey").value || null }); await reload(); toast("Enregistré"); }); };
-  $("#s-install").onclick = () => install?.prompt();
+  appCard(); $("#s-install").onclick = () => install?.prompt();
   $("#s-test").onsubmit = e => { e.preventDefault(); busy($("#s-test .btn"), async () => { await api("settings/test", "POST", { to: val("s-to") }); toast("Mail d'essai envoyé"); }); };
 }
 api("health").then(h => version(h.version)).catch(() => {});  // visible aussi avant la connexion
