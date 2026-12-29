@@ -16,7 +16,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
-from . import NAME, VERSION, alerts, ctx, guests, mailer, pages, phones, polls, sharing, texter
+from . import NAME, VERSION, alerts, ctx, guests, mailer, pages, phones, polls, qr, sharing, texter
 from .store import SECRETS, new_token
 
 WEB = Path(__file__).parent / "web"
@@ -173,6 +173,7 @@ class Event(BaseModel):
     lang: Literal["fr", "en"] = "fr"
     budget: Cents = 0
     show_shares: bool = False
+    ask: text(150) = ""
     sms_text: Annotated[text(500), AfterValidator(_with_link)] = ""
 
 
@@ -454,6 +455,14 @@ def set_join(event_id: int, body: Join):
         token = _event(event_id)["join_token"]
         ctx.store.update("events", event_id, join_open=body.open, join_place=body.show_place, join_token=new_token() if body.renew or not token else token)
     return {"ok": True}
+
+
+@app.get("/api/events/{event_id}/join.png")
+def join_code(event_id: int):
+    link = mailer.join_link(ctx.store.settings(), _event(event_id))
+    if not link:
+        raise HTTPException(404, "Élément introuvable, rechargez la page")
+    return Response(qr.png(link), media_type="image/png")
 
 
 SAMPLE = {"id": 0, "token": "apercu", "name": "Famille Exemple", "adults": 2, "children": 1, "answer": "", "r_adults": 0, "r_children": 0, "diet": "", "comment": ""}

@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from datetime import date, datetime, timedelta, timezone
 from html import escape
+from urllib.parse import quote
 
 from .texts import tr
 
@@ -14,6 +15,7 @@ DAYS_EN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "
 MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 THEMES = {"nuit": "#3b3b98", "jardin": "#1f6b45", "corail": "#b0402b", "prune": "#7a2e6b"}
 ANSWERS = {"oui": "Oui, avec plaisir", "peutetre": "Peut-être", "non": "Non, pas cette fois"}
+DIETS = ["Végétarien", "Végan", "Sans porc", "Halal", "Casher", "Sans gluten", "Sans lactose", "Sans fruits à coque", "Sans arachide", "Sans fruits de mer"]
 CHANGE = "Pour un changement, contactez l'organisateur."
 NO_DATE = "La date n'est pas encore fixée. Donnez votre avis dans le sondage, vous répondrez ensuite."
 
@@ -100,11 +102,34 @@ def _share(share, lang):
 <p class="small">{tr(lang, "Votre part est de {owed}, vous avez avancé {paid}.", owed=euros(share["owed"], lang), paid=euros(share["paid"], lang))}</p></section>"""
 
 
+def split_diets(text):
+    """Régimes de la liste reconnus dans le texte enregistré, et le reste."""
+    known, rest = {d.casefold(): d for d in DIETS}, []
+    ticked = set()
+    for part in text.split(", "):
+        if part.casefold() in known:
+            ticked.add(known[part.casefold()])
+        elif part:
+            rest.append(part)
+    return ticked, ", ".join(rest)
+
+
+def join_diets(ticked, rest):
+    """Un seul texte, en français, pour l'organisateur et l'export."""
+    return ", ".join([d for d in DIETS if d in ticked] + ([rest] if rest else []))[:500]
+
+
+def _map(place, lang):
+    """Simple lien : rien n'est demandé au service de cartes tant que l'invité ne l'ouvre pas."""
+    query = quote(" ".join(place.split()), safe="")
+    return f'<a class="map" href="https://www.google.com/maps/search/?api=1&amp;query={query}" target="_blank" rel="noopener noreferrer">{tr(lang, "Voir sur la carte")}</a>'
+
+
 def _facts(event, lang, hidden=False):
     """Date et lieu. hidden : le lieu existe mais attend la validation de l'inscription."""
     date_, place = when(event, lang), tr(lang, "Communiqué quand votre inscription sera validée") if hidden else event["place"]
-    facts = "".join(f"<div><dt>{label}</dt><dd>{_lines(text)}</dd></div>" for label, text in (
-        (tr(lang, "Quand"), date_[:1].upper() + date_[1:]), (tr(lang, "Où"), place)) if text)
+    rows = ((tr(lang, "Quand"), date_[:1].upper() + date_[1:], ""), (tr(lang, "Où"), place, "" if hidden else _map(place, lang)))
+    facts = "".join(f"<div><dt>{label}</dt><dd>{_lines(text)}{more}</dd></div>" for label, text, more in rows if text)
     return f"<dl>{facts}</dl>" if facts else ""
 
 
@@ -129,14 +154,23 @@ def _og(event, lang):
     return f'<meta property="og:title" content="{escape(event["title"])}"><meta property="og:description" content="{escape(when(event, lang) or "Invitation")}">'
 
 
-def _reply(v, lang):
+def _ask(event, lang):
+    if event["ask"]:
+        return escape(event["ask"])
+    return tr(lang, "Un mot pour {name}", name=escape(event["host"])) if event["host"] else tr(lang, "Un mot pour l'organisateur")
+
+
+def _reply(event, v, lang):
     """Champs communs à l'inscription et à la réponse."""
     radios = "".join(f'<label class="choice"><input type="radio" name="answer" value="{k}" required{" checked" if v["answer"] == k else ""}><span>{tr(lang, t)}</span></label>'
                      for k, t in ANSWERS.items())
+    ticked, rest = split_diets(v["diet"])
+    diets = "".join(f'<label><input type="checkbox" name="regime" value="{d}"{" checked" if d in ticked else ""}><span>{tr(lang, d)}</span></label>' for d in DIETS)
     return f"""<fieldset><legend>{tr(lang, "Votre réponse")}</legend>{radios}</fieldset>
 <div class="counts">{_counter("adults", tr(lang, "Adultes"), v["adults"])}{_counter("children", tr(lang, "Enfants"), v["children"])}</div>
-<label for="diet">{tr(lang, "Régimes ou allergies")} <small>{tr(lang, "facultatif")}</small><textarea id="diet" name="diet" rows="2" maxlength="500">{escape(v["diet"])}</textarea></label>
-<label for="comment">{tr(lang, "Un mot pour l'organisateur")} <small>{tr(lang, "facultatif")}</small><textarea id="comment" name="comment" rows="3" maxlength="1000">{escape(v["comment"])}</textarea></label>"""
+<fieldset><legend>{tr(lang, "Régimes et allergies")} <small>{tr(lang, "facultatif")}</small></legend><div class="chips">{diets}</div></fieldset>
+<label for="diet">{tr(lang, "Autre allergie ou précision")} <small>{tr(lang, "par exemple pour qui")}</small><input id="diet" name="diet" type="text" maxlength="250" value="{escape(" ".join(rest.split()))}"></label>
+<label for="comment">{_ask(event, lang)} <small>{tr(lang, "facultatif")}</small><textarea id="comment" name="comment" rows="3" maxlength="1000">{escape(v["comment"])}</textarea></label>"""
 
 
 def asks_date_first(event, polls):
@@ -164,14 +198,14 @@ def join(event, lang="fr", closed=False, polls=(), known="", once="", error="", 
 <form method="post" action="{escape(token)}"><input type="hidden" name="once" value="{escape(once)}">
 <label for="name">{tr(lang, "Votre nom ou celui de votre foyer")}<input id="name" name="name" type="text" required maxlength="120" autocomplete="name" value="{escape(v["name"])}"></label>
 <label for="reach">{tr(lang, "Téléphone ou adresse mail")} <small>{tr(lang, "facultatif, pour que l'organisateur puisse vous joindre")}</small><input id="reach" name="reach" type="text" maxlength="200" value="{escape(v["reach"])}"></label>
-{"" if first else _reply(v, lang)}
+{"" if first else _reply(event, v, lang)}
 <button class="button">{tr(lang, "M'inscrire")}</button></form>{_contact(event, lang)}
 <p class="small">{tr(lang, "Une seule inscription par foyer suffit. Vos réponses servent uniquement à organiser cette fête.")}</p></section>"""
     return _document(event["title"], event["theme"], css, head + again + form, _og(event, lang), lang)
 
 
 def invitation(event, house, closed=False, saved=False, error="", css="../style.css", values=None, polls=(), share=None, poll_ok="", poll_ko="",
-               lang="fr", switch=False):
+               lang="fr", switch=False, code=False):
     pending = bool(house.get("pending"))
     v = values or {"answer": house["answer"], "adults": house["r_adults"] if house["answer"] in ("oui", "peutetre") else house["adults"],
                    "children": house["r_children"] if house["answer"] in ("oui", "peutetre") else house["children"], "diet": house["diet"],
@@ -192,11 +226,13 @@ def invitation(event, house, closed=False, saved=False, error="", css="../style.
         status = f'<p class="ok" role="status">{tr(lang, "Merci, votre réponse est enregistrée. Vous pouvez la modifier ici à tout moment.")}</p>' if saved else ""
         status += f'<p class="error" role="alert">{escape(tr(lang, error))}</p>' if error else ""
         form = f"""<section id="reponse"><h2>{tr(lang, "Serez-vous là ?")}</h2>{status}{_limit(event, lang)}
-<form method="post" action="{escape(house["token"])}">{_reply(v, lang)}
+<form method="post" action="{escape(house["token"])}">{_reply(event, v, lang)}
 <button class="button">{tr(lang, "Modifier ma réponse" if house["answer"] else "Envoyer ma réponse")}</button></form>{contact}
 <p class="small">{tr(lang, "Ce lien est personnel : ne le transférez pas. Vos réponses servent uniquement à organiser cette fête.")}</p></section>"""
     asks = "" if closed else "".join(_poll(p, house, lang, "ok" if poll_ok == f"s{p['id']}" else "ko" if poll_ko == f"s{p['id']}" else "") for p in polls)
-    return _document(event["title"], event["theme"], css, head + asks + form + (_share(share, lang) if share else ""), _og(event, lang), lang)
+    device = f"""<section><details><summary>{tr(lang, "Ouvrir cette page sur un autre appareil")}</summary><p>{tr(lang, "Photographiez ce code avec l'autre appareil. Il contient votre lien personnel : ne le partagez pas.")}</p>
+<img class="qr" src="{escape(house["token"])}/qr.png" alt="{tr(lang, "QR code de votre lien personnel")}" loading="lazy"></details></section>""" if code else ""
+    return _document(event["title"], event["theme"], css, head + asks + form + (_share(share, lang) if share else "") + device, _og(event, lang), lang)
 
 
 def subject(event, kind):
