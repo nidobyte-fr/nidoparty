@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.5
+
+- **Liste des invités** : un tableau à trier par colonne, avec le statut, le nombre de personnes dont enfants et un
+  signal pour les régimes. Sur téléphone, une liste condensée avec **Trier par**. Chaque foyer a un bouton pour
+  envoyer ou renvoyer son lien, et un pour le copier.
+- **Mail depuis une fiche** : il part directement de NidoFête si l'envoi de mails est vérifié. Avant, le bouton ne
+  faisait rien sur un appareil sans appli de mail.
+- **Envoi** : une seule fenêtre, qui dit ce que fait chaque moyen (WhatsApp, SMS, mail).
+- **Inscriptions** : la case **Valider moi-même chaque inscription**, cochée au départ, peut être décochée.
+- **Page des invités** : l'en-tête réduit reste en haut au défilement, et le message d'attente est plus clair.
+
 ## 0.6.4
 
 - **À savoir avant la mise à jour** : si vous aviez déjà réglé l'envoi automatique de mails ou de SMS, refaites un
