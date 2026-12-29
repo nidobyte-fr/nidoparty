@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- **Alertes Free Mobile** : les espaces copiés avec la clé sont ignorés, même pour une clé déjà enregistrée.
+  La clé est visible pendant la saisie, et les gestionnaires de mots de passe ne remplissent plus ce champ.
+
 ## 0.4.0
 
 - **Anglais** : toute la page de l'organisateur existe en français et en anglais, messages d'erreur compris.

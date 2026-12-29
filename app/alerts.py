@@ -26,7 +26,8 @@ def ready(settings):
 
 def send(settings, text):
     """Code HTTP de Free, 0 si le service est injoignable. L'adresse contient la clé : elle ne va jamais dans le journal."""
-    query = urllib.parse.urlencode({"user": settings["free_user"], "pass": settings["free_key"], "msg": text}, quote_via=urllib.parse.quote)
+    key = "".join(settings["free_key"].split())  # un copier-coller ajoute souvent un espace, que Free refuse
+    query = urllib.parse.urlencode({"user": settings["free_user"], "pass": key, "msg": text}, quote_via=urllib.parse.quote)
     try:
         with urllib.request.urlopen(f"{URL}?{query}", timeout=20) as answer:
             return answer.status

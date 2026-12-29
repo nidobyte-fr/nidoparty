@@ -250,7 +250,7 @@ def test_alerte_free(host, guest, party, add, phone, monkeypatch):
     yes = {"answer": "oui", "adults": "2", "children": "1"}
     guest.post(f"/i/{links[0]}", data=yes)
     assert not ctx.store.rows("SELECT * FROM alerts")  # option coupée par défaut
-    tune(free_alerts=True, free_user="123", free_key="cle&é")
+    tune(free_alerts=True, free_user="123", free_key=" cle&é\n")  # espaces d'un copier-coller
     phone.code = 200
     for token in links:
         guest.post(f"/i/{token}", data=yes)
