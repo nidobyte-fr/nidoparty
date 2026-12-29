@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.1
+
+- **Carte** : la page des invités ajoute un lien vers Google Maps sous l'adresse. Il reste masqué, comme le
+  lieu, tant qu'une inscription n'est pas validée.
+- **Mot ou question aux invités** : choisissez le titre du champ libre, par exemple « Une chanson pour la
+  soirée ? ». Vide, il devient « Un mot pour », suivi de votre signature.
+- **Régimes et allergies** à cocher d'un toucher, avec une ligne libre pour préciser. Ce bloc est replié tant que
+  l'invité n'a rien indiqué.
+- **QR codes** : celui du lien d'inscription, à imprimer ou à montrer, et celui de la page de chaque invité,
+  pour l'ouvrir sur un autre appareil.
+- L'onglet **Invitation** signale le lieu ou la description qui manquent. « Message aux invités » s'appelle
+  maintenant « Description de la fête ».
+
 ## 0.6.0
 
 - **Boutons en face de chaque foyer** : WhatsApp, SMS et Mail ouvrent votre appli avec le message prêt et le

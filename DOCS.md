@@ -52,6 +52,20 @@ personne qui a le lien. S'il circule trop, décochez **Inscriptions ouvertes** o
 
 Limites : 60 inscriptions par heure et 200 en attente de validation par fête.
 
+## Page des invités
+
+Elle montre ce que vous remplissez dans l'onglet **Invitation** : date, lieu, description de la fête,
+signature et contact. Un message rappelle ce qui manque.
+
+- **Lieu** : la page ajoute un lien « Voir sur la carte », qui ouvre Google Maps. Écrivez l'adresse complète.
+  Rien n'est envoyé à Google tant que l'invité ne touche pas ce lien.
+- **Mot ou question aux invités** : le titre du champ libre de leur réponse, par exemple « Une chanson pour la
+  soirée ? ». Vide, il devient « Un mot pour », suivi de votre signature.
+- **Régimes et allergies** : une liste à cocher, avec une ligne libre pour préciser. Le bloc est replié, et s'ouvre seul si l'invité a déjà indiqué quelque chose.
+- **QR codes** : celui du lien d'inscription, à imprimer ou à montrer, se trouve dans **Invités > Lien
+  d'inscription**. Au bas de sa page, chaque invité a aussi le sien pour l'ouvrir sur un autre appareil.
+  Ces images sont faites par NidoFête, sans service extérieur, et demandent l'adresse publique.
+
 ## Langues
 
 La page de l'organisateur suit la langue de l'appareil. Le bouton **FR/EN**, en haut, la change, et ce choix

@@ -13,7 +13,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as HttpError
 
-from . import ctx, guests, pages, polls, sharing, texts
+from . import ctx, guests, mailer, pages, polls, qr, sharing, texts
 
 WEB = Path(__file__).parent / "web"
 MAX_BODY = 32_768  # octets, bien au-dessus d'une réponse complète
@@ -23,7 +23,7 @@ MAX_PENDING = 200  # inscriptions à valider par fête
 HEADERS = {
     "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store",
     "X-Robots-Tag": "noindex, nofollow", "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-    "Content-Security-Policy": "default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"}
+    "Content-Security-Policy": "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"}
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 _posts: dict[int, list[float]] = {}
@@ -107,7 +107,8 @@ def _polls(event, house):
 
 def _page(event, house, lang, **more):
     share = sharing.for_household(sharing.load(ctx.store, event["id"]), house["id"]) if event["show_shares"] else None
-    return pages.invitation(event, house, closed=ctx.is_closed(event), polls=_polls(event, house), share=share, lang=lang, switch=True, **more)
+    return pages.invitation(event, house, closed=ctx.is_closed(event), polls=_polls(event, house), share=share, lang=lang, switch=True,
+                            code=bool(mailer.link(ctx.store.settings(), house)), **more)
 
 
 @app.get("/i/{token}/fete.ics")
@@ -116,6 +117,14 @@ def calendar(token: str):
     if not (event["day"] and event["start"]):
         raise HTTPException(404)
     return Response(pages.ics(event | ({"place": ""} if _hidden(event, house) else {}), house), media_type="text/calendar", headers={"Content-Disposition": 'attachment; filename="fete.ics"'})
+
+
+@app.get("/i/{token}/qr.png")
+def code(token: str):
+    link = mailer.link(ctx.store.settings(), _find(token)[0])
+    if not link:
+        raise HTTPException(404)
+    return Response(qr.png(link), media_type="image/png")
 
 
 async def _body(request):
@@ -148,7 +157,7 @@ def _form(house, raw):
 
 def _fields(raw):
     try:
-        return parse_qs(raw.decode(), max_num_fields=30)
+        return parse_qs(raw.decode(), max_num_fields=40)
     except ValueError:
         raise HTTPException(400) from None
 
@@ -191,7 +200,7 @@ def _check(fields):
             error = "Indiquez le nombre d'adultes et d'enfants, entre 0 et 50."
         elif not any(map(int, counts)):
             error = "Indiquez au moins une personne, ou répondez non."
-    values = {"answer": reply, "adults": counts[0][:3], "children": counts[1][:3], "diet": form.get("diet", "")[:500], "comment": form.get("comment", "")[:1000]}
+    values = {"answer": reply, "adults": counts[0][:3], "children": counts[1][:3], "diet": pages.join_diets(fields.get("regime", []), form.get("diet", "")), "comment": form.get("comment", "")[:1000]}
     if error:  # ces deux champs sont repris tels quels dans la page
         values |= {k: pages.escape(values[k]) for k in ("adults", "children")}
     return values, error
