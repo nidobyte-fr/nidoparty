@@ -30,7 +30,7 @@ def test_regimes_a_cocher(guest, add):
     guest.post(f"/i/{token}", data=YES | {"regime": ["Sans gluten", "Végétarien", "<inconnu>"], "diet": "Sam : sésame, kiwi"})
     assert ctx.store.one("SELECT diet FROM households WHERE id=?", house)["diet"] == "Végétarien, Sans gluten, Sam : sésame, kiwi"
     page = guest.get(f"/i/{token}").text
-    assert page.count('name="regime"') == len(pages.DIETS) and 'value="Sans gluten" checked' in page and 'value="Halal">' in page and 'value="Sam : sésame, kiwi"' in page
+    assert page.count('name="regime"') == len(pages.DIETS) and 'value="Sans gluten" checked' in page and 'value="Halal" aria-label="Halal">' in page and 'value="Sam : sésame, kiwi"' in page
     guest.post(f"/i/{token}", data=YES)
     assert ctx.store.one("SELECT diet FROM households WHERE id=?", house)["diet"] == ""
 

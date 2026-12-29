@@ -13,6 +13,7 @@ EN = {
     "La date n'est pas encore fixée. Donnez votre avis dans le sondage, vous répondrez ensuite.": "The date is not set yet. Vote in the poll first, you will reply later.",
     "Merci, votre réponse est enregistrée. Vous pouvez la modifier ici à tout moment.": "Thank you, your reply is saved. You can change it here at any time.",
     "Merci de répondre avant le {day}.": "Please reply by {day}.", "Adultes": "Adults", "Enfants": "Children",
+    "Je mange": "I eat", "Sans": "Without", "Porc": "Pork", "Gluten": "Gluten", "Lactose": "Lactose", "Arachide": "Peanuts", "Fruits à coque": "Nuts", "Fruits de mer": "Seafood",
     "Régimes et allergies": "Diets and allergies", "Autre allergie ou précision": "Other allergy or detail", "par exemple pour qui": "for example who it is for",
     "Végétarien": "Vegetarian", "Végan": "Vegan", "Sans porc": "No pork", "Halal": "Halal", "Casher": "Kosher", "Sans gluten": "Gluten-free", "Sans lactose": "Lactose-free", "Sans fruits à coque": "No tree nuts", "Sans arachide": "No peanuts", "Sans fruits de mer": "No seafood",
     "Voir sur la carte": "See on the map", "Un mot pour {name}": "A word for {name}",

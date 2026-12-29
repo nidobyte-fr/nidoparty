@@ -15,7 +15,13 @@ DAYS_EN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "
 MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 THEMES = {"nuit": "#3b3b98", "jardin": "#1f6b45", "corail": "#b0402b", "prune": "#7a2e6b"}
 ANSWERS = {"oui": "Oui, avec plaisir", "peutetre": "Peut-être", "non": "Non, pas cette fois"}
-DIETS = ["Végétarien", "Végan", "Sans porc", "Halal", "Casher", "Sans gluten", "Sans lactose", "Sans fruits à coque", "Sans arachide", "Sans fruits de mer"]
+# Texte enregistré : libellé court affiché sous le titre du groupe.
+DIET_GROUPS = {
+    "Je mange": {d: d for d in ("Végétarien", "Végan", "Halal", "Casher")},
+    "Sans": {"Sans porc": "Porc", "Sans gluten": "Gluten", "Sans lactose": "Lactose", "Sans arachide": "Arachide",
+             "Sans fruits à coque": "Fruits à coque", "Sans fruits de mer": "Fruits de mer"},
+}
+DIETS = [d for group in DIET_GROUPS.values() for d in group]
 CHANGE = "Pour un changement, contactez l'organisateur."
 NO_DATE = "La date n'est pas encore fixée. Donnez votre avis dans le sondage, vous répondrez ensuite."
 
@@ -165,11 +171,14 @@ def _reply(event, v, lang):
     radios = "".join(f'<label class="choice"><input type="radio" name="answer" value="{k}" required{" checked" if v["answer"] == k else ""}><span>{tr(lang, t)}</span></label>'
                      for k, t in ANSWERS.items())
     ticked, rest = split_diets(v["diet"])
-    diets = "".join(f'<label><input type="checkbox" name="regime" value="{d}"{" checked" if d in ticked else ""}><span>{tr(lang, d)}</span></label>' for d in DIETS)
+    diets = "".join(
+        f'<p class="group">{tr(lang, title)}</p><div class="chips">' + "".join(
+            f'<label><input type="checkbox" name="regime" value="{d}"{" checked" if d in ticked else ""} aria-label="{tr(lang, d)}"><span>{tr(lang, short)}</span></label>'
+            for d, short in group.items()) + "</div>" for title, group in DIET_GROUPS.items())
     return f"""<fieldset><legend>{tr(lang, "Votre réponse")}</legend>{radios}</fieldset>
 <div class="counts">{_counter("adults", tr(lang, "Adultes"), v["adults"])}{_counter("children", tr(lang, "Enfants"), v["children"])}</div>
-<fieldset><legend>{tr(lang, "Régimes et allergies")} <small>{tr(lang, "facultatif")}</small></legend><div class="chips">{diets}</div></fieldset>
-<label for="diet">{tr(lang, "Autre allergie ou précision")} <small>{tr(lang, "par exemple pour qui")}</small><input id="diet" name="diet" type="text" maxlength="250" value="{escape(" ".join(rest.split()))}"></label>
+<fieldset><legend>{tr(lang, "Régimes et allergies")} <small>{tr(lang, "facultatif")}</small></legend>{diets}
+<label class="more" for="diet">{tr(lang, "Autre allergie ou précision")} <small>{tr(lang, "par exemple pour qui")}</small><input id="diet" name="diet" type="text" maxlength="250" value="{escape(" ".join(rest.split()))}"></label></fieldset>
 <label for="comment">{_ask(event, lang)} <small>{tr(lang, "facultatif")}</small><textarea id="comment" name="comment" rows="3" maxlength="1000">{escape(v["comment"])}</textarea></label>"""
 
 
