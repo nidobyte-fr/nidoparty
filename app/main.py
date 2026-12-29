@@ -23,6 +23,8 @@ WEB = Path(__file__).parent / "web"
 INGRESS_PEER = "172.30.32.2"
 ADDON = bool(os.environ.get("SUPERVISOR_TOKEN"))
 PASSWORD = os.environ.get("NIDOFETE_PASSWORD", "")
+ICONS = {p.name for p in WEB.glob("icon*")}
+OPEN = {"/", "/api/login", "/api/health", "/api/style.css", "/api/texts.js", "/api/manifest.webmanifest"} | {f"/api/icon/{n}" for n in ICONS}
 MAX_CSV = 1_000_000
 REMIND_GAP = 3 * 86400  # pas deux rappels au même foyer en moins de trois jours
 
@@ -47,7 +49,7 @@ def _allowed(request: Request) -> bool:
 
 @app.middleware("http")
 async def guard(request: Request, call_next):
-    public = request.url.path in ("/", "/api/login", "/api/health", "/api/style.css", "/api/texts.js")
+    public = request.url.path in OPEN
     if not public and not _allowed(request):
         return JSONResponse({"detail": "Connexion nécessaire"}, 401)
     # Un formulaire d'un autre site ne peut pas ajouter cet en-tête.
@@ -57,7 +59,7 @@ async def guard(request: Request, call_next):
     response.headers.update({
         "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store",
         "Content-Security-Policy": "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; "
-                                   "img-src 'self' data:; frame-src 'self'; base-uri 'none'; form-action 'none'"})
+                                   "img-src 'self' data:; manifest-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'"})
     if not _ingress(request):
         response.headers["X-Frame-Options"] = "SAMEORIGIN"  # l'aperçu de l'invitation s'affiche dans la page
     return response
@@ -76,6 +78,18 @@ def style():
 @app.get("/api/texts.js")
 def translations():
     return FileResponse(WEB / "texts.js", media_type="text/javascript")
+
+
+@app.get("/api/manifest.webmanifest")
+def manifest():
+    return FileResponse(WEB / "manifest.webmanifest", media_type="application/manifest+json")
+
+
+@app.get("/api/icon/{name}")
+def icon(name: str):
+    if name not in ICONS:
+        raise HTTPException(404, "Élément introuvable, rechargez la page")
+    return FileResponse(WEB / name)
 
 
 @app.get("/api/health")

@@ -32,7 +32,8 @@ def test_essais_de_mot_de_passe_limites(anonymous):
 
 
 def test_toutes_les_routes_sont_gardees(anonymous):
-    open_paths = {"/", "/api/login", "/api/health", "/api/style.css", "/api/texts.js"}
+    open_paths = main.OPEN
+    assert len(open_paths) == 11
     seen = 0
     for route in main.app.routes:
         for method in route.methods - {"HEAD"}:

@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NidoFête</title>
+<link rel="manifest" href="api/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" href="api/icon/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="api/icon/icon-180.png">
+<meta name="theme-color" content="#f4f4f7">
 <style>
 :root { --bg:#f4f4f7; --card:#fff; --text:#1b1c26; --muted:#5d5f74; --line:#dfe0e9; --accent:#3f3fae; --on:#fff; --soft:#e9e9f8; --chip:#ededf3;
   --warn:#8a5200; --warnbg:#fdf0d8; --err:#b3261e; --errbg:#fbe5e3; --ok:#0c6b48; --okbg:#e0f2ea; font-size:15px; color-scheme:light dark; }
@@ -121,6 +125,7 @@ const system = matchMedia("(prefers-color-scheme:dark)"), root = document.docume
 const dark = () => (root.dataset.theme || (system.matches ? "dark" : "light")) === "dark";
 function theme(choice) {
   if (choice) { root.dataset.theme = choice; store("nidofete.theme", choice); }
+  $("meta[name=theme-color]").content = getComputedStyle(root).getPropertyValue("--bg").trim();
   const b = $("#theme"), label = L(dark() ? "Passer en mode jour" : "Passer en mode nuit"); b.title = label; b.setAttribute("aria-label", label);
   b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${dark() ? "M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" : "M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"}"/></svg>`;
 }
@@ -134,6 +139,10 @@ function language(choice) {
 if (["fr", "en"].includes(store("nidofete.lang"))) lang = store("nidofete.lang");
 language(); $("#lang").onclick = () => { language(lang === "en" ? "fr" : "en"); if (S) busy(null, reload); else if ($("#pw")) login(); };
 system.addEventListener("change", () => theme()); $("#theme").onclick = () => theme(dark() ? "light" : "dark");
+// Accès direct en HTTPS : le navigateur propose d'installer la page comme une appli.
+let install = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); install = e; if (tab === "settings" && $("#s-app")) $("#s-app").hidden = false; });
+addEventListener("appinstalled", () => { install = null; if ($("#s-app")) $("#s-app").hidden = true; });
 const version = v => $$(".version").forEach(x => x.textContent = "v" + v);
 
 function open(html) { dlg.innerHTML = html; $$("[data-close]", dlg).forEach(b => b.onclick = () => dlg.close()); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
@@ -433,7 +442,8 @@ function settings() {
       <div class="two">${field("s-host", "Serveur SMTP", s.smtp_host, 'maxlength="200" placeholder="smtp.exemple.fr"')}<div class="two keep">${pick("s-sec", "Sécurité", [["starttls", "STARTTLS"], ["ssl", "SSL/TLS"], ["none", "Aucune"]], s.smtp_security)}${field("s-port", "Port", s.smtp_port, 'type="number" min="1" max="65535" required')}</div></div>
       <div class="two">${field("s-user", "Identifiant", s.smtp_user, 'maxlength="200" autocomplete="off"')}${field("s-pass", "Mot de passe", "", `type="password" autocomplete="new-password" placeholder="${s.has_password ? L("Enregistré, laissez vide pour le garder") : ""}"`)}</div>
       <div class="two">${field("s-name", "Nom de l'expéditeur", s.from_name, 'maxlength="120"')}${field("s-from", "Adresse d'expédition", s.from_email, 'type="email" maxlength="200"')}</div></div>
-    ${smsPaused()}<div class="card"><h2>${L("Envoi automatique de SMS")}</h2><p class="help">${L("Un téléphone Android avec l'appli libre")} <a href="https://sms-gate.app" target="_blank" rel="noopener noreferrer">${L("SMS Gateway")}</a> ${L("envoie les SMS depuis votre ligne. Sans elle, les boutons SMS et WhatsApp de chaque foyer marchent déjà.")}</p>
+    ${smsPaused()}<div class="card"><h2>${L("Envoi automatique de SMS")}</h2><p class="help">${L("Facultatif. Pour envoyer vos messages un par un, il n'y a rien à installer ni à régler ici : ouvrez la fiche d'un foyer et utilisez les boutons WhatsApp ou SMS.")}</p>
+      <p class="help">${L("Pour que les SMS partent tout seuls, il faut un téléphone Android avec une carte SIM, toujours allumé, et l'appli libre {app}. Elle n'est pas sur le Play Store : son fichier APK se télécharge sur GitHub.", { app: `<a href="https://docs.sms-gate.app/installation/" target="_blank" rel="noopener noreferrer">SMS Gateway</a>` })}</p>
       ${pick("s-gmode", "Passerelle", [["", "Aucune"], ["local", "Téléphone sur le réseau local"], ["cloud", "Service en ligne sms-gate.app"], ["private", "Serveur privé"]], s.sms_mode)}
       <div id="s-gate"><div id="s-gurl">${field("s-gurl-v", "Adresse", s.sms_url, 'maxlength="200" placeholder="http://192.168.1.20:8080"', "<span></span>")}</div><p class="note" id="s-gcloud" style="margin:12px 0 0">${L("Les numéros et les messages passent par les serveurs de sms-gate.app. En réseau local, ils restent chez vous.")}</p>
       <div class="two">${field("s-guser", "Identifiant", s.sms_user, 'maxlength="200" autocomplete="off"', "Affiché dans l'appli, avec le mot de passe.")}${field("s-gpass", "Mot de passe", "", `type="password" autocomplete="new-password" placeholder="${s.has_sms_password ? L("Enregistré, laissez vide pour le garder") : ""}"`)}</div>
@@ -447,6 +457,7 @@ function settings() {
       ${S.free_error ? `<p class="note err">${L("Dernière alerte non envoyée : {free_error}.", { free_error: esc(T(S.free_error)) })}</p>` : ""}<label class="check"><input type="checkbox" id="s-fon" ${s.free_alerts ? "checked" : ""}>${L("M'envoyer un SMS à chaque réponse")}</label><p class="help">${L("Les réponses proches sont regroupées, avec cinq minutes au moins entre deux SMS.")}</p>
       <div class="two">${field("s-fuser", "Identifiant Free Mobile", s.free_user, 'inputmode="numeric" maxlength="20" autocomplete="off"')}${field("s-fkey", "Clé d'identification", "", `type="password" autocomplete="new-password" maxlength="100" placeholder="${s.has_free_key ? L("Enregistrée, laissez vide pour la garder") : ""}"`)}</div></div>
     <p><button class="btn primary">${L("Enregistrer")}</button></p></form>
+    <div class="card" id="s-app" ${install ? "" : "hidden"}><h2>${L("Installer l'appli")}</h2><p class="help">${L("Ouvre cette page comme une appli, avec son icône sur l'écran d'accueil.")}</p><button class="btn" type="button" id="s-install">${L("Installer")}</button></div>
     <div class="card"><h2>${L("Essais")}</h2><p class="help">${L("Avec les réglages enregistrés.")}</p><form id="s-test"><div class="row" style="margin-top:10px"><input id="s-to" type="email" required class="grow" style="min-width:200px" aria-label="${L("Votre adresse mail")}" placeholder="${L("Votre adresse mail")}" value="${esc(s.from_email)}"><button class="btn">${L("Envoyer un mail d'essai")}</button></div></form>
       ${S.sms.ready ? `<form class="row" id="s-tsms" style="margin-top:10px"><input id="s-tnum" type="tel" required class="grow" style="min-width:200px" aria-label="${L("Votre numéro de portable")}" placeholder="${L("Votre numéro de portable")}"><button class="btn">${L("Envoyer un SMS d'essai")}</button></form>` : ""}${s.has_free_key ? `<p style="margin:10px 0 0"><button class="btn" id="s-tfree">${L("Envoyer une alerte Free d'essai")}</button></p>` : ""}</div>`;
   const gate = () => { const m = val("s-gmode"); $("#s-gate").hidden = !m; $("#s-gurl").hidden = !["local", "private"].includes(m); $("#s-gcloud").hidden = m !== "cloud"; $("#s-gurl .help").textContent = L(m === "private" ? "Adresse complète de l'API de votre serveur, en https, jusqu'à /3rdparty/v1." : "Affichée dans l'appli, partie Local Server. Donnez au téléphone une adresse fixe dans votre box."); };
@@ -456,6 +467,7 @@ function settings() {
   $("#s-sec").onchange = e => $("#s-port").value = { starttls: 587, ssl: 465, none: 25 }[e.target.value];
   $("form", view).onsubmit = e => { e.preventDefault(); busy($(".primary", view), async () => { await api("settings", "PUT", { public_url: val("s-url"), smtp_host: val("s-host"), smtp_port: +val("s-port"), smtp_security: val("s-sec"), smtp_user: val("s-user"), smtp_password: $("#s-pass").value || null, from_name: val("s-name"), from_email: val("s-from"),
     phone_prefix: val("s-prefix").replace(/\D/g, ""), sms_mode: val("s-gmode"), sms_url: val("s-gurl-v"), sms_user: val("s-guser"), sms_password: $("#s-gpass").value || null, sms_sim: +val("s-gsim"), sms_hour: +val("s-ghour"), sms_day: +val("s-gday"), sms_people: +val("s-gpeople"), sms_from: +val("s-gfrom"), sms_to: +val("s-gto"), free_alerts: $("#s-fon").checked, free_user: val("s-fuser"), free_key: $("#s-fkey").value || null }); await reload(); toast("Enregistré"); }); };
+  $("#s-install").onclick = () => install?.prompt();
   $("#s-test").onsubmit = e => { e.preventDefault(); busy($("#s-test .btn"), async () => { await api("settings/test", "POST", { to: val("s-to") }); toast("Mail d'essai envoyé"); }); };
 }
 api("health").then(h => version(h.version)).catch(() => {});  // visible aussi avant la connexion

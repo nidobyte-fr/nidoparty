@@ -8,6 +8,9 @@
 - **Langue des invités** au choix pour chaque fête, dans l'onglet Invitation : elle sert aux mails, aux SMS
   et aux messages WhatsApp. Les fêtes existantes restent en français.
 - Import et export CSV avec des en-têtes en français ou en anglais.
+- **Installable comme une appli** sur téléphone et ordinateur, par l'accès direct en HTTPS avec
+  `admin_password`. Rien ne change dans Home Assistant.
+- Explication des SMS automatiques réécrite : ils sont facultatifs, les boutons WhatsApp et SMS suffisent.
 - Le lien vers GitHub passe en haut de la page, à côté des boutons de langue et jour/nuit.
 
 ## 0.3.0
