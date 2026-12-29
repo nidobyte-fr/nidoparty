@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1
+
+- **Alertes Free Mobile** : un espace, la suite de l'adresse (`&msg=...`) ou l'adresse entière collés avec la
+  clé sont ignorés, même pour une clé déjà enregistrée. La clé est visible pendant la saisie, et le champ
+  demande aux gestionnaires de mots de passe de ne pas le remplir.
+- Une clé ou un mot de passe enregistré s'affiche avec des points au lieu d'un champ vide.
+
 ## 0.4.0
 
 - **Anglais** : toute la page de l'organisateur existe en français et en anglais, messages d'erreur compris.

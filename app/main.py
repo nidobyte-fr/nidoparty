@@ -306,7 +306,7 @@ class Settings(BaseModel):
     sms_to: int = Field(20, ge=8, le=22)
     free_alerts: bool = False
     free_user: Annotated[text(20), StringConstraints(pattern=r"^\d*$")] = ""
-    free_key: str | None = Field(None, max_length=100)
+    free_key: str | None = Field(None, max_length=300)
 
 
 class Test(BaseModel):
