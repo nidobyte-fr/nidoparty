@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.4
+
+- **À savoir avant la mise à jour** : si vous aviez déjà réglé l'envoi automatique de mails ou de SMS, refaites un
+  essai dans **Réglages**. Il ne sert plus tant qu'un essai n'a pas réussi.
+- **Après l'inscription**, la personne voit l'adresse et le QR code de sa page. Son lien lui est aussi envoyé tout
+  seul, par mail ou par SMS selon ce qu'elle a donné, si cet envoi est vérifié.
+- **Réglages des envois** : des étapes, un bouton **Enregistrer et essayer** et un état visible (non réglé, à tester,
+  vérifié, en panne). Une panne est aussi signalée dans Invités.
+- **Nombre d'adultes et d'enfants** : des listes déroulantes sur la page des invités.
+
 ## 0.6.3
 
 - **Image de la fête** : une photo ou une illustration en bandeau, en haut de la page des invités et de la page
