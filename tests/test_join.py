@@ -26,7 +26,7 @@ def signup(guest, shared):
     def send(**more):
         r = guest.post(shared(), data=ME | more)
         assert r.status_code == 303, r.text
-        return re.fullmatch(r"\.\./i/([\w-]+)(\?ok=1)?#inscription", r.headers["location"])[1]
+        return re.fullmatch(r"\.\./i/([\w-]+)\?inscrit=1(&ok=1)?#inscription", r.headers["location"])[1]
     return send
 
 
@@ -39,7 +39,7 @@ def test_inscription_puis_validation(host, guest, party, signup, shared):
     assert "Inscrivez-vous" in page and "&lt;Camille&gt;" in page and "1 rue du Test" not in page
     token = signup()
     mine = guest.get(f"/i/{token}?ok=1").text
-    assert "Invitation pour Alex Martin" in mine and "doit encore la valider" in mine and "votre réponse est enregistrée" in mine
+    assert "Invitation pour Alex Martin" in mine and "sera bientôt confirmée" in mine and "votre réponse est enregistrée" in mine
     assert "1 rue du Test" not in mine and "LOCATION" not in guest.get(f"/i/{token}/fete.ics").text
     state = seen(host, party)
     (r,) = state["requests"]
@@ -52,7 +52,7 @@ def test_inscription_puis_validation(host, guest, party, signup, shared):
     state = seen(host, party)
     assert not state["requests"] and state["people"]["yes"] == 3 and state["households"][0]["adults"] == 2
     mine = guest.get(f"/i/{token}").text
-    assert "1 rue du Test" in mine and "doit encore" not in mine
+    assert "1 rue du Test" in mine and "noté" not in mine
 
 
 def test_rattachee_a_un_foyer_de_la_liste(host, guest, party, add, signup):
@@ -172,7 +172,7 @@ def test_messages_a_partager(host, party, shared, add):
 def test_page_en_anglais(guest, shared, signup):
     english = {"accept-language": "en"}
     page = guest.get(shared(), headers=english).text + guest.get(f"/i/{signup()}", headers=english).text
-    assert "Sign up" in page and "still has to approve" in page and not re.search(r"Votre|Inscri|réponse|Communiqué", page)
+    assert "Sign up" in page and "will be confirmed soon" in page and not re.search(r"Votre|Inscri|réponse|Communiqué", page)
 
 
 def queue():
@@ -235,6 +235,22 @@ def test_sms_de_confirmation_limites(guest, signup, monkeypatch):
     ctx.store.set("sms_paused", "Téléphone injoignable")
     token = signup(reach="06 12 34 56 81")
     assert len(queue()) == 3 and "envoyé par" not in guest.get(f"/i/{token}").text
+
+
+def test_sans_validation(host, guest, party, add, signup, shared):
+    add(name="Sam", phone="06 12 34 56 78")
+    shared(check=False)
+    link = shared(check=False)
+    assert "Communiqué après votre inscription" in guest.get(link).text
+    token = re.search(r"/i/([\w-]+)", guest.post(link, data=ME).headers["location"])[1]
+    state = seen(host, party)
+    assert not state["requests"] and state["people"]["yes"] == 3 and [h["name"] for h in state["households"]] == ["Alex Martin", "Sam"]
+    fresh, later = guest.get(f"/i/{token}?inscrit=1&ok=1").text, guest.get(f"/i/{token}").text
+    assert "Votre inscription est enregistrée" in fresh and 'class="url"' in fresh and "envoyé par mail" in fresh and "1 rue du Test" in fresh
+    assert 'class="url"' not in later and "1 rue du Test" in later
+    for who in ({"name": "sam", "reach": ""}, {"name": "Autre", "reach": "+33612345678"}, {"name": "Autre", "reach": "ALEX@exemple.fr"}):
+        guest.post(link, data=ME | who)  # déjà dans la liste : à valider, pour ne pas compter deux fois
+    assert len(seen(host, party)["requests"]) == 3 and len(seen(host, party)["households"]) == 2
 
 
 def test_lien_promis_malgre_le_rattachement(host, party, add, signup):

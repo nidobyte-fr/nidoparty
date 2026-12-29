@@ -20,6 +20,7 @@ MAX_BODY = 32_768  # octets, bien au-dessus d'une réponse complète
 MAX_POSTS = 20  # réponses par lien et par heure
 MAX_JOINS = 60  # inscriptions par fête et par heure
 MAX_PENDING = 200  # inscriptions à valider par fête
+MAX_HOUSES = 1000  # foyers par fête, au-delà desquels personne ne s'inscrit plus seul
 MAX_MAILS = 30  # mails de confirmation par jour, toutes fêtes confondues : le formulaire est public
 MAX_TEXTS = 20  # de même pour les SMS, en plus des limites de texter.py
 HEADERS = {
@@ -91,11 +92,11 @@ def _choose(token, lang):
 
 
 @app.get("/i/{token}")
-def show(request: Request, token: str, ok: str = "", ko: str = "", lang: str = ""):
+def show(request: Request, token: str, ok: str = "", ko: str = "", lang: str = "", inscrit: str = ""):
     house, event = _find(token)
     if lang in texts.LANGS:
         return _choose(token, lang)
-    return HTMLResponse(_page(event, house, _lang(request, event["lang"]), saved=ok == "1" and bool(house["answer"]), poll_ok=ok, poll_ko=ko))
+    return HTMLResponse(_page(event, house, _lang(request, event["lang"]), saved=ok == "1" and bool(house["answer"]), poll_ok=ok, poll_ko=ko, fresh=inscrit == "1"))
 
 
 def _photo(token, event):
@@ -136,11 +137,11 @@ def _polls(event, house):
     return [p for p in votes if p["kind"] != "lieu" or not _hidden(event, house)]
 
 
-def _page(event, house, lang, **more):
+def _page(event, house, lang, fresh=False, **more):
     share = sharing.for_household(sharing.load(ctx.store, event["id"]), house["id"]) if event["show_shares"] else None
     settings = ctx.store.settings()
     return pages.invitation(event, house, closed=ctx.is_closed(event), polls=_polls(event, house), share=share, lang=lang, switch=True,
-                            link=mailer.link(settings, house), sending=_sending(house),
+                            link=mailer.link(settings, house), sending=_sending(house) if fresh or house["pending"] else None, fresh=fresh,
                             photo=_photo(house["token"], event), site=_site("i"), **more)
 
 
@@ -293,11 +294,15 @@ def _join(token, raw, request):
         if sent and sent[:2] == (event["id"], name):
             return _welcome(event, sent[2], not first)
         recent = [t for t in _joins.get(event["id"], []) if time.time() - t < 3600]
-        if len(recent) >= MAX_JOINS or ctx.store.one("SELECT COUNT(*) n FROM households WHERE event_id=? AND pending=1", event["id"])["n"] >= MAX_PENDING:
+        houses = ctx.store.rows("SELECT id, name, email, phone, pending FROM households WHERE event_id=?", event["id"])
+        if len(recent) >= MAX_JOINS or sum(h["pending"] for h in houses) >= MAX_PENDING or len(houses) >= MAX_HOUSES:
             raise HTTPException(429)
         mail = bool(guests.EMAIL.match(reach))
+        who = {"name": name, "email": reach if mail else "", "phone": "" if mail else reach[:40]}
+        # Sans validation, une personne déjà dans la liste attend quand même : son foyer serait compté deux fois.
+        wait = event["join_check"] or guests.match(who, houses, ctx.store.settings()["phone_prefix"]) is not None
         size = {"adults": int(values["adults"]), "children": int(values["children"])} if values.get("answer") in ("oui", "peutetre") else {}
-        house_id = ctx.store.add_household(event["id"], name=name, email=reach if mail else "", phone="" if mail else reach[:40], pending=1, **size)
+        house_id = ctx.store.add_household(event["id"], pending=int(wait), **who, **size)
         if values:
             _save(house_id, values)
         personal = ctx.store.one("SELECT token FROM households WHERE id=?", house_id)["token"]
@@ -328,13 +333,13 @@ def _confirm(house_id, mail, reach):
 
 def _sending(house):
     """Envoi du lien personnel : (canal, déjà parti), ou rien s'il a échoué ou n'aura pas lieu."""
-    row = ctx.store.one("SELECT channel, status FROM mails WHERE household_id=? AND kind='inscription' ORDER BY id DESC", house["id"]) if house["pending"] else None
+    row = ctx.store.one("SELECT channel, status FROM mails WHERE household_id=? AND kind='inscription' ORDER BY id DESC", house["id"])
     if not row or row["status"] == "erreur" or row["status"] != "envoye" and not checks.working(ctx.store, row["channel"]):
         return None
     return row["channel"], row["status"] == "envoye"
 
 
 def _welcome(event, personal, answered):
-    response = RedirectResponse(f"../i/{personal}" + ("?ok=1" if answered else "") + "#inscription", 303)
+    response = RedirectResponse(f"../i/{personal}?inscrit=1" + ("&ok=1" if answered else "") + "#inscription", 303)
     response.set_cookie(f"fete{event['id']}", personal, max_age=31_536_000, httponly=True, samesite="lax")
     return response

@@ -74,9 +74,9 @@ ADDED = [("events", "show_shares", "INTEGER NOT NULL DEFAULT 0"), ("events", "sm
          ("events", "lang", "TEXT NOT NULL DEFAULT 'fr'"),
          ("events", "ask", "TEXT NOT NULL DEFAULT ''"), ("events", "picture", "TEXT NOT NULL DEFAULT ''"),
          ("events", "join_token", "TEXT NOT NULL DEFAULT ''"), ("events", "join_open", "INTEGER NOT NULL DEFAULT 0"),
-         ("events", "join_place", "INTEGER NOT NULL DEFAULT 0"), ("households", "pending", "INTEGER NOT NULL DEFAULT 0"),
+         ("events", "join_place", "INTEGER NOT NULL DEFAULT 0"), ("events", "join_check", "INTEGER NOT NULL DEFAULT 1"), ("households", "pending", "INTEGER NOT NULL DEFAULT 0"),
          ("mails", "channel", "TEXT NOT NULL DEFAULT 'mail'"), ("mails", "ref", "TEXT NOT NULL DEFAULT ''")]
-# ask : titre du champ libre de la réponse. join_* : lien commun d'inscription. pending : inscription que l'organisateur n'a pas encore validée.
+# ask : titre du champ libre de la réponse. join_* : lien commun d'inscription (join_check : l'organisateur valide chaque inscription). pending : inscription que l'organisateur n'a pas encore validée.
 # Montants en centimes. Réponse : '' (pas encore), oui, non, peutetre. Mails : attente, encours, envoye, erreur.
 # Canal d'un message : mail, sms (passerelle), ou whatsapp et telephone (envoyé à la main, noté par l'organisateur).
 SETTINGS = {"public_url": "", "smtp_host": "", "smtp_port": 587, "smtp_security": "starttls", "smtp_user": "", "smtp_password": "",
