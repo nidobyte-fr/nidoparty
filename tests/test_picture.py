@@ -52,6 +52,11 @@ def test_image_et_lien_commun(host, guest, party):
     assert guest.get(f"/e/{token}/photo.jpg").status_code == 404
 
 
+def test_illustration_proposee(host, party):
+    drawn = host.get("/api/illustration.jpg")
+    assert drawn.headers["content-type"] == "image/jpeg" and host.post(f"/api/events/{party}/picture", content=drawn.content).status_code == 200
+
+
 def test_image_refusee_ou_retiree(host, guest, party, add):
     _, token = add()
     assert host.post(f"/api/events/{party}/picture", content=b"GIF89a").status_code == 400

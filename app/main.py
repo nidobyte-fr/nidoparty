@@ -465,6 +465,12 @@ def join_code(event_id: int):
     return Response(qr.png(link), media_type="image/png")
 
 
+@app.get("/api/illustration.jpg")
+def illustration():
+    """Image proposée quand la fête n'en a pas."""
+    return FileResponse(WEB / "guirlandes.jpg", media_type="image/jpeg")
+
+
 @app.get("/api/events/{event_id}/picture.jpg")
 def show_picture(event_id: int):
     found = ctx.store.one("SELECT data FROM pictures WHERE event_id=?", event_id)

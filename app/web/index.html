@@ -546,13 +546,14 @@ async function shrink(file) {
 function pictureCard() {
   const e = E.event;
   return `<div class="card" id="e-pic"><h2>${L("Image de la fête")}</h2><p class="help">${L("Une photo ou une illustration, en bandeau en haut de la page des invités. Visible par toute personne qui a un lien.")}</p>
-    ${e.picture ? `<img src="api/events/${e.id}/picture.jpg?v=${e.picture}" alt="${L("Image de la fête")}" style="display:block;width:100%;max-width:340px;max-height:200px;object-fit:cover;border-radius:8px;margin-top:12px">` : ""}
-    <input type="file" id="p-file" accept="image/*" hidden><div class="row" style="margin-top:12px"><button type="button" class="btn ${e.picture ? "" : "primary"}" id="p-add">${L(e.picture ? "Changer l'image" : "Choisir une image")}</button>${e.picture ? `<button type="button" class="btn danger" id="p-del">${L("Retirer")}</button>` : ""}</div></div>`;
+    ${e.picture ? `<img src="api/events/${e.id}/picture.jpg?v=${e.picture}" alt="${L("Image de la fête")}" style="display:block;width:100%;max-width:340px;max-height:200px;object-fit:cover;border-radius:8px;margin-top:12px">` : `<button type="button" class="item" id="p-idea" style="margin-top:12px"><img src="api/illustration.jpg" alt="" style="display:block;width:100%;max-width:340px;border-radius:8px"><span class="btn" style="margin-top:8px">${L("Utiliser cette illustration")}</span></button>`}
+    <input type="file" id="p-file" accept="image/*" hidden><div class="row" style="margin-top:12px"><button type="button" class="btn ${e.picture ? "" : "primary"}" id="p-add">${L(e.picture ? "Changer l'image" : "Choisir mon image")}</button>${e.picture ? `<button type="button" class="btn danger" id="p-del">${L("Retirer")}</button>` : ""}</div></div>`;
 }
 function bindPicture() {
   const saved = () => { if (edited) throw new Error("Enregistrez d'abord vos changements"); }, path = `events/${E.event.id}/picture`;
   $("#p-add").onclick = e => busy(e.target, async () => { saved(); $("#p-file").click(); });
   $("#p-file").onchange = e => { const file = e.target.files[0]; e.target.value = ""; if (file) busy($("#p-add"), async () => { await api(path, "POST", await shrink(file)); await reload(); toast("Image enregistrée"); }); };
+  if ($("#p-idea")) $("#p-idea").onclick = () => busy($("#p-idea"), async () => { saved(); const r = await fetch("api/illustration.jpg"); if (!r.ok) throw new Error("Le serveur ne répond pas"); await api(path, "POST", await r.blob()); await reload(); toast("Image enregistrée"); });
   if ($("#p-del")) sure($("#p-del"), "Retirer l'image, confirmer", async () => { saved(); await api(path, "DELETE"); await reload(); toast("Image retirée"); });
 }
 function eventView() {
