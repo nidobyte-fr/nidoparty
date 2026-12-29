@@ -30,7 +30,7 @@ Chaque foyer a son lien, impossible à deviner. Qui a le lien peut voir et modif
 foyer, mais rien des autres. Un lien transféré par erreur se remplace dans la fiche du foyer : l'ancien
 cesse de marcher tout de suite.
 
-Envoyez-le avec les boutons en face de chaque foyer (voir plus bas).
+Dans **Invités**, chaque foyer a deux boutons : un pour l'envoyer ou le renvoyer (voir plus bas), et **Copier le lien**.
 
 Sur un téléphone, glissez le doigt vers la gauche ou la droite pour passer d'un onglet à l'autre.
 
@@ -51,7 +51,7 @@ cette page. Elle reçoit aussi son lien tout seul, sans le lieu, si vous avez r�
 Comme le formulaire est public, un même destinataire reçoit un message par jour au plus, avec 30 mails et 20 SMS par
 jour en tout. La page n'annonce l'envoi que s'il est prévu ou fait.
 
-L'inscription apparaît dans **Invités**, et ne compte ni dans les totaux ni dans les sondages avant votre accord :
+**Valider moi-même chaque inscription** est coché au départ, dans la fenêtre du lien d'inscription. L'inscription apparaît alors dans **Invités**, et ne compte ni dans les totaux ni dans les sondages avant votre accord :
 
 - **Valider** avec **Nouveau foyer** l'ajoute à la liste ;
 - **Valider** avec un foyer existant reporte la réponse sur ce foyer, et ses deux liens marchent ;
@@ -61,7 +61,12 @@ L'invité n'est pas prévenu de votre décision : sa page l'indique. Le lieu res
 sauf si vous cochez **Montrer le lieu avant la validation**. Le reste de l'invitation est visible par toute
 personne qui a le lien. S'il circule trop, décochez **Inscriptions ouvertes** ou remplacez-le.
 
-Limites : 60 inscriptions par heure et 200 en attente de validation par fête.
+Sans cette case, la personne rejoint tout de suite votre liste et voit le lieu : toute personne qui a le lien peut donc
+le voir en s'inscrivant. Si son nom, son mail ou son numéro est déjà dans votre liste, l'inscription reste à valider,
+pour ne pas compter le foyer deux fois.
+
+Limites : 60 inscriptions par heure et 200 en attente de validation par fête. Au-delà de 1000 foyers, le lien n'inscrit
+plus personne.
 
 ## Page des invités
 
@@ -89,19 +94,22 @@ Chaque invité voit sa page dans la langue de son appareil, en français ou en a
 le lien en haut de la page. Les mails, les SMS et les messages WhatsApp partent dans la **langue des invités**
 choisie dans l'onglet Invitation. Vos propres textes (titre, message, sondages) ne sont pas traduits.
 
-## WhatsApp, SMS et mail, à la main
+## Écrire à un foyer
 
-En face de chaque foyer, et dans sa fiche, **WhatsApp**, **SMS** et **Mail** ouvrent votre appli avec le
-destinataire et le message déjà remplis. Vous relisez, puis vous envoyez. Il suffit que l'adresse publique soit
-renseignée et que la fiche contienne un numéro de portable ou une adresse mail. **SMS** est grisé sur un
-ordinateur ; **WhatsApp** y ouvre WhatsApp Web ou l'appli installée.
+En face de chaque foyer, et dans sa fiche, un bouton ouvre la fenêtre d'envoi. Elle montre le message, à modifier si
+besoin, et une ligne par moyen d'envoi :
 
-Dans la liste, le message suit la situation : **Inviter**, **Relancer** ou **Demander son avis** sur un sondage.
-Les boutons disparaissent pendant trois jours après un envoi noté, pour un foyer « À voir » et quand il n'y a
-plus rien à demander. La fiche les garde toujours.
+- **WhatsApp** et **SMS** ouvrent votre appli avec le destinataire et le message déjà remplis. Vous relisez, puis
+  vous envoyez. SMS est grisé sur un ordinateur ; WhatsApp y ouvre WhatsApp Web ou l'appli installée.
+- **Mail** part tout de suite de NidoFête si les [mails automatiques](#mails-automatiques) sont vérifiés. Sinon, il
+  ouvre l'appli de mail de l'appareil. Si l'appareil n'en a pas, rien ne s'ouvre.
+- **Copier le message** et **Copier le lien** servent pour toute autre appli.
 
-NidoFête ne peut pas savoir si vous avez envoyé le message : au retour, touchez **Oui, le noter** pour
-que le foyer compte comme invité. Si l'appli ne s'ouvre pas, **Copier le texte** fait le même travail.
+Il faut l'adresse publique, et dans la fiche un numéro de portable ou une adresse mail. Le bouton suit la
+situation : **Inviter**, **Relancer**, **Demander son avis** sur un sondage, ou **Renvoyer**.
+
+NidoFête ne peut pas savoir si vous avez envoyé un message par WhatsApp ou SMS : au retour, touchez **Oui, le noter**
+pour que le foyer compte comme invité.
 
 Le texte se modifie avant chaque envoi. Pour le changer partout, remplissez **Message court** dans
 Invitation, avec `{nom}`, `{fete}`, `{date}` et `{lien}`.

@@ -6,7 +6,7 @@ from email import message_from_bytes, policy
 
 import pytest
 
-from app import ctx, mailer
+from app import ctx, mailer, pages
 from tests.conftest import MAIL, checked
 
 
@@ -138,3 +138,31 @@ def test_mail_de_sondage(host, guest, add, party, smtp, ready):
     guest.post(f"/i/{token}/sondage/{poll}", data={"choix": "0"})
     ctx.mailer.step()
     assert last(house)["status"] == "erreur" and len(smtp.seen) == 1  # a voté entre-temps
+
+
+def test_mail_a_un_seul_foyer(host, add, party, smtp, ready):
+    house, token = add(email="invite@exemple.fr", answer="oui")
+    link = f"https://fete.exemple.fr/i/{token}"
+    body = {"kind": "invitation", "text": f"Salut <Zoé> !\nC'est ici : {link}"}
+    assert host.post(f"/api/households/{house}/mail", json=body).status_code == 200
+    (seen,) = smtp.seen
+    assert last(house)["status"] == "envoye" and last(house)["channel"] == "mail" and ctx.store.one("SELECT invited FROM households")["invited"] > 0
+    assert host.post(f"/api/households/{house}/mail", json=body | {"text": " "}).status_code == 422
+    host.put("/api/settings", json=MAIL)  # réglages changés : un nouvel essai est demandé
+    assert host.post(f"/api/households/{house}/mail", json=body).status_code == 400 and len(smtp.seen) == 1
+
+
+def test_texte_relu_dans_le_mail():
+    event = {"title": "Fête", "theme": "nuit", "lang": "fr"}
+    subject, text, html = pages.letter(event, "invitation", "Salut <Zoé> !\nhttps://x.fr/i/a", "https://x.fr/i/a")
+    assert subject == "Invitation : Fête" and text.startswith("Salut <Zoé>") and "&lt;Zoé&gt;" in html and '<a href="https://x.fr/i/a"' in html
+
+
+def test_mail_a_un_seul_foyer_refuse(host, add, party, smtp, ready):
+    house, _ = add(email="invite@exemple.fr")
+    empty, _ = add(name="Sans adresse")
+    body = {"kind": "rappel", "text": "Bonjour"}
+    assert host.post(f"/api/households/{empty}/mail", json=body).status_code == 400
+    smtp.rcpt = "550 non"
+    assert host.post(f"/api/households/{house}/mail", json=body).status_code == 400
+    assert ctx.store.one("SELECT reminded FROM households WHERE id=?", house)["reminded"] == 0 and host.get("/api/state").json()["mail"]["state"] == "ok"

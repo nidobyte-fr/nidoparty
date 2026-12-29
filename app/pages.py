@@ -140,7 +140,7 @@ def _map(place, lang):
 
 def _facts(event, lang, hidden=False):
     """Date et lieu. hidden : le lieu existe mais attend la validation de l'inscription."""
-    date_, place = when(event, lang), tr(lang, "Communiqué quand votre inscription sera validée") if hidden else event["place"]
+    date_, place = when(event, lang), tr(lang, "Communiqué quand votre inscription sera confirmée" if event["join_check"] else "Communiqué après votre inscription") if hidden else event["place"]
     rows = ((tr(lang, "Quand"), date_[:1].upper() + date_[1:], ""), (tr(lang, "Où"), place, "" if hidden else _map(place, lang)))
     facts = "".join(f"<div><dt>{label}</dt><dd>{_lines(text)}{more}</dd></div>" for label, text, more in rows if text)
     return f"<dl>{facts}</dl>" if facts else ""
@@ -148,6 +148,11 @@ def _facts(event, lang, hidden=False):
 
 def _words(event):
     return (f'<p class="message">{_lines(event["message"])}</p>' if event["message"] else "") + (f'<p class="host">{escape(event["host"])}</p>' if event["host"] else "")
+
+
+def _bar(event):
+    """En-tête réduit, caché derrière le grand et découvert quand celui-ci défile."""
+    return f'<div class="mini" aria-hidden="true">{escape(event["title"])}</div>'
 
 
 def _switch(token, lang):
@@ -202,7 +207,7 @@ def join(event, lang="fr", closed=False, polls=(), known="", once="", error="", 
     """Page du lien commun : la personne s'inscrit et reçoit son lien personnel. known : lien de l'inscription déjà faite sur cet appareil."""
     token, v = event["join_token"], NEW | (values or {})
     about = _words(event) + _facts(event, lang, bool(event["place"]) and not event["join_place"])
-    head = f"""<header>{_switch(token, lang)}<p>{tr(lang, "Vous êtes invités")}</p><h1>{escape(event["title"])}</h1></header>{f"<section>{about}</section>" if about else ""}"""
+    head = f"""<header>{_switch(token, lang)}<p>{tr(lang, "Vous êtes invités")}</p><h1>{escape(event["title"])}</h1></header>{_bar(event)}{f"<section>{about}</section>" if about else ""}"""
     again = f"""<section><h2>{tr(lang, "Déjà inscrit sur cet appareil")}</h2><p><a class="button" href="../i/{escape(known)}">{tr(lang, "Voir ou modifier ma réponse")}</a></p>
 <p class="small">{tr(lang, "Pour inscrire quelqu'un d'autre, remplissez le formulaire ci-dessous.")}</p></section>""" if known and not closed else ""
     if closed:
@@ -236,16 +241,17 @@ def _keep(house, link, sending, lang):
 
 
 def invitation(event, house, closed=False, saved=False, error="", css="../style.css", values=None, polls=(), share=None, poll_ok="", poll_ko="",
-               lang="fr", switch=False, link="", sending=None, photo="", site=""):
+               lang="fr", switch=False, link="", sending=None, photo="", site="", fresh=False):
     pending = bool(house.get("pending"))
     v = values or {"answer": house["answer"], "adults": house["r_adults"] if house["answer"] in ("oui", "peutetre") else house["adults"],
                    "children": house["r_children"] if house["answer"] in ("oui", "peutetre") else house["children"], "diet": house["diet"],
                    "comment": house["comment"]}
     calendar = f'<p><a class="button light" href="{escape(house["token"])}/fete.ics">{tr(lang, "Ajouter à mon agenda")}</a></p>' if event["day"] and event["start"] else ""
     about = _words(event) + _facts(event, lang, pending and bool(event["place"]) and not event["join_place"]) + calendar
-    head = f"""<header>{_switch(house["token"], lang) if switch else ""}<p>{tr(lang, "Invitation pour {name}", name=escape(house["name"]))}</p><h1>{escape(event["title"])}</h1></header>{f"<section>{about}</section>" if about else ""}"""
-    if pending:
-        head += f"""<section id="inscription"><h2>{tr(lang, "Inscription reçue")}</h2><p>{tr(lang, "L'organisateur doit encore la valider.")}</p>{_keep(house, link, sending, lang)}</section>"""
+    head = f"""<header>{_switch(house["token"], lang) if switch else ""}<p>{tr(lang, "Invitation pour {name}", name=escape(house["name"]))}</p><h1>{escape(event["title"])}</h1></header>{_bar(event)}{f"<section>{about}</section>" if about else ""}"""
+    if pending or fresh:
+        state = "Votre inscription est enregistrée." if not pending else "{name} doit encore confirmer votre inscription. Revenez sur cette page pour voir la suite." if event["host"] else "Votre inscription sera bientôt confirmée. Revenez sur cette page pour voir la suite."
+        head += f"""<section id="inscription"><h2>{tr(lang, "C'est noté, merci !")}</h2><p>{tr(lang, state, name=escape(event["host"]))}</p>{_keep(house, link, sending, lang)}</section>"""
     contact = _contact(event, lang)
     if closed:
         given = f' {tr(lang, "Votre réponse :")} <strong>{tr(lang, ANSWERS[house["answer"]])}</strong>.' if house["answer"] else ""
@@ -261,12 +267,34 @@ def invitation(event, house, closed=False, saved=False, error="", css="../style.
 <p class="small">{tr(lang, "Ce lien est personnel : ne le transférez pas. Vos réponses servent uniquement à organiser cette fête.")}</p></section>"""
     asks = "" if closed else "".join(_poll(p, house, lang, "ok" if poll_ok == f"s{p['id']}" else "ko" if poll_ko == f"s{p['id']}" else "") for p in polls)
     device = f"""<section><details><summary>{tr(lang, "Ouvrir cette page sur un autre appareil")}</summary><p>{tr(lang, "Photographiez ce code avec l'autre appareil. Il contient votre lien personnel : ne le partagez pas.")}</p>
-<img class="qr" src="{escape(house["token"])}/qr.png" alt="{tr(lang, "QR code de votre lien personnel")}" loading="lazy"></details></section>""" if link and not pending else ""
+<img class="qr" src="{escape(house["token"])}/qr.png" alt="{tr(lang, "QR code de votre lien personnel")}" loading="lazy"></details></section>""" if link and not (pending or fresh) else ""
     return _document(event["title"], event["theme"], css, head + asks + form + (_share(share, lang) if share else "") + device, _og(event, lang, site and photo and site + photo), lang, photo)
 
 
 def subject(event, kind):
     return tr(event["lang"], {"rappel": "Rappel : {title}", "sondage": "Votre avis : {title}", "inscription": "Votre inscription : {title}"}.get(kind, "Invitation : {title}"), title=event["title"])
+
+
+def _color(event):
+    return THEMES.get(event["theme"], THEMES["nuit"])
+
+
+def _para(text, style=""):
+    return f'<p style="margin:0 0 16px;{style}">{_lines(text)}</p>' if text else ""
+
+
+def _frame(event, body):
+    """Mise en page d'un mail."""
+    return f"""<!DOCTYPE html><html lang="{event["lang"]}"><head><meta charset="utf-8"></head><body style="margin:0;padding:24px 12px;background:#f3f3f6;font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#20212b">
+<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden"><div style="background:{_color(event)};color:#fff;padding:26px 28px;font-size:24px;font-weight:bold">{escape(event["title"])}</div>
+<div style="padding:26px 28px">{body}</div></div></body></html>"""
+
+
+def letter(event, kind, text, link):
+    """Mail à un seul foyer, avec le texte relu par l'organisateur : (objet, texte, html)."""
+    shown = escape(link)
+    body = _para(text).replace(shown, f'<a href="{shown}" style="color:{_color(event)};overflow-wrap:anywhere">{shown}</a>') if link else _para(text)
+    return subject(event, kind), text + "\n", _frame(event, body)
 
 
 def mail(event, house, kind, link, questions=()):
@@ -287,13 +315,10 @@ def mail(event, house, kind, link, questions=()):
     date_ = when(event, lang)
     facts = [t for t in (date_[:1].upper() + date_[1:], place) if t]
     text = "\n\n".join(p for p in (hello, intro, event["title"] + "".join("\n" + f for f in facts), f"{ask}\n{link}", end, event["host"], private) if p) + "\n"
-    color = THEMES.get(event["theme"], THEMES["nuit"])
-    para = lambda t, style="": f'<p style="margin:0 0 16px;{style}">{_lines(t)}</p>' if t else ""  # noqa: E731
-    html = f"""<!DOCTYPE html><html lang="{lang}"><head><meta charset="utf-8"></head><body style="margin:0;padding:24px 12px;background:#f3f3f6;font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#20212b">
-<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden"><div style="background:{color};color:#fff;padding:26px 28px;font-size:24px;font-weight:bold">{escape(event["title"])}</div>
-<div style="padding:26px 28px">{para(hello)}{para(intro)}{para(chr(10).join(facts), "font-weight:bold")}{para(ask)}
-<p style="margin:0 0 20px"><a href="{escape(link)}" style="display:inline-block;background:{color};color:#fff;text-decoration:none;font-weight:bold;padding:13px 22px;border-radius:8px">{button}</a></p>
-{para(end)}{para(event["host"])}<p style="margin:0;color:#62647a;font-size:13px">{private}</p></div></div></body></html>"""
+    button = f'<p style="margin:0 0 20px"><a href="{escape(link)}" style="display:inline-block;background:{_color(event)};color:#fff;text-decoration:none;font-weight:bold;padding:13px 22px;border-radius:8px">{button}</a></p>'
+    html = _frame(event, f"""{_para(hello)}{_para(intro)}{_para(chr(10).join(facts), "font-weight:bold")}{_para(ask)}
+{button}
+{_para(end)}{_para(event["host"])}<p style="margin:0;color:#62647a;font-size:13px">{private}</p>""")
     return subject(event, kind), text, html
 
 

@@ -7,6 +7,8 @@ import io
 import re
 import unicodedata
 
+from . import phones
+
 MAX_ROWS = 2000
 EMAIL = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$")
 COLUMNS = {
@@ -37,6 +39,13 @@ class ImportFailed(Exception):
 def norm(text):
     text = unicodedata.normalize("NFKD", str(text)).encode("ascii", "ignore").decode().lower()
     return re.sub(r"\s+", " ", text).strip()
+
+
+def match(request, houses, prefix):
+    """Foyer de la liste qui semble être celui de l'inscription : même nom, même mail ou même numéro."""
+    name, email, number = norm(request["name"]), request["email"].lower(), phones.normalize(request["phone"], prefix)
+    return next((h["id"] for h in houses if (name and norm(h["name"]) == name) or (email and h["email"].lower() == email)
+                 or (number and phones.normalize(h["phone"], prefix) == number)), None)
 
 
 def decode(raw):

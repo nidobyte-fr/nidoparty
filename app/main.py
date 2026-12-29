@@ -196,7 +196,13 @@ class Household(BaseModel):
 class Join(BaseModel):
     open: bool
     show_place: bool = False
+    check: bool = True
     renew: bool = False
+
+
+class Letter(BaseModel):
+    kind: Literal["invitation", "rappel", "sondage"]
+    text: text(1000, 1)
 
 
 class Accept(BaseModel):
@@ -390,7 +396,7 @@ def show_event(event_id: int):
         del h["token"]
     houses.sort(key=lambda h: guests.norm(h["name"]))
     for r in requests:
-        r["match"] = _match(r, houses, settings["phone_prefix"])
+        r["match"] = guests.match(r, houses, settings["phone_prefix"])
         del r["token"]
     lines = ctx.store.rows("SELECT * FROM lines WHERE event_id=? ORDER BY id", event_id)
     pay = ctx.store.rows("SELECT p.* FROM payments p JOIN lines l ON l.id=p.line_id WHERE l.event_id=? ORDER BY p.due='', p.due, p.id", event_id)
@@ -413,13 +419,6 @@ def _texts(event, settings, house):
         sms = phones.simplify(text)
         texts[kind] = {"subject": pages.subject(event, kind), "text": text, "sms": sms, "parts": phones.parts(sms)}
     return {"number": number, "auto": bool(number) and number.startswith(settings["phone_prefix"]), "texts": texts}
-
-
-def _match(request, houses, prefix):
-    """Foyer de la liste qui semble être celui de l'inscription : même nom, même mail ou même numéro."""
-    name, number = guests.norm(request["name"]), phones.normalize(request["phone"], prefix)
-    return next((h["id"] for h in houses if (name and guests.norm(h["name"]) == name) or (request["email"] and h["email"].lower() == request["email"].lower())
-                 or (number and h["number"] == number)), None)
 
 
 def _asked(event_id):
@@ -453,7 +452,7 @@ def set_join(event_id: int, body: Join):
     """Ouvre ou ferme les inscriptions par le lien commun. renew : l'ancien lien cesse de marcher."""
     with ctx.store.lock:
         token = _event(event_id)["join_token"]
-        ctx.store.update("events", event_id, join_open=body.open, join_place=body.show_place, join_token=new_token() if body.renew or not token else token)
+        ctx.store.update("events", event_id, join_open=body.open, join_place=body.show_place, join_check=body.check, join_token=new_token() if body.renew or not token else token)
     return {"ok": True}
 
 
@@ -670,11 +669,35 @@ def cancel_mails(event_id: int):
 def note_sent(house_id: int, body: Sent):
     """Message envoyé à la main depuis le téléphone de l'organisateur, qui le signale."""
     _row("households", house_id)
+    _note(house_id, body.kind, body.channel)
+    return {"ok": True}
+
+
+def _note(house_id, kind, channel):
     now = time.time()
     with ctx.store.tx():
-        ctx.store.insert("mails", household_id=house_id, kind=body.kind, channel=body.channel, status="envoye", created=now, updated=now)
-        if body.kind != "sondage":
-            ctx.store.update("households", house_id, **{"reminded" if body.kind == "rappel" else "invited": now})
+        ctx.store.insert("mails", household_id=house_id, kind=kind, channel=channel, status="envoye", created=now, updated=now)
+        if kind != "sondage":
+            ctx.store.update("households", house_id, **{"reminded" if kind == "rappel" else "invited": now})
+
+
+@app.post("/api/households/{house_id}/mail")
+def mail_now(house_id: int, body: Letter):
+    """Envoie tout de suite un mail à un seul foyer, avec le texte relu par l'organisateur."""
+    house, settings = _row("households", house_id), ctx.store.settings()
+    if not checks.passed(ctx.store, "mail") or not settings["public_url"]:
+        raise HTTPException(400, "Complétez d'abord l'adresse publique et l'envoi de mails dans les réglages, avec un essai réussi")
+    if house["pending"] or not house["email"]:
+        raise HTTPException(400, "Pas d'adresse mail pour ce foyer")
+    letter = pages.letter(_event(house["event_id"]), body.kind, body.text, mailer.link(settings, house))
+    try:
+        mailer.deliver(settings, mailer.build(settings, house["email"], *letter))
+    except mailer.MailError as err:
+        if err.server:
+            checks.record(ctx.store, "mail", settings, str(err))
+        raise HTTPException(400, str(err)) from err
+    checks.record(ctx.store, "mail", settings)
+    _note(house_id, body.kind, "mail")
     return {"ok": True}
 
 

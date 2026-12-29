@@ -9,12 +9,12 @@
 <link rel="apple-touch-icon" href="api/icon/icon-180.png">
 <meta name="theme-color" content="#f4f4f7">
 <style>
-:root { --bg:#f4f4f7; --card:#fff; --text:#1b1c26; --muted:#5d5f74; --line:#dfe0e9; --accent:#3f3fae; --on:#fff; --soft:#e9e9f8; --chip:#ededf3;
+:root { --bg:#f4f4f7; --card:#fff; --text:#1b1c26; --muted:#5d5f74; --line:#dfe0e9; --accent:#3f3fae; --fill:#3f3fae; --on:#fff; --soft:#e9e9f8; --chip:#ededf3;
   --warn:#8a5200; --warnbg:#fdf0d8; --err:#b3261e; --errbg:#fbe5e3; --ok:#0c6b48; --okbg:#e0f2ea; font-size:15px; color-scheme:light dark; }
 /* Nuit : choix du bouton, sinon celui de l'appareil. */
-@media (prefers-color-scheme:dark) { :root:not([data-theme=light]) { --bg:#12131a; --card:#1b1d27; --text:#e6e7f0; --muted:#9c9fb5; --line:#2f3240; --accent:#a3a5ff; --on:#14153a;
+@media (prefers-color-scheme:dark) { :root:not([data-theme=light]) { --bg:#12131a; --card:#1b1d27; --text:#e6e7f0; --muted:#9c9fb5; --line:#2f3240; --accent:#a3a5ff; --fill:#5356cf; --on:#fff;
   --soft:#282a4a; --chip:#282b38; --warn:#ebb860; --warnbg:#35290f; --err:#ff8f86; --errbg:#3b1c1a; --ok:#6fd3a8; --okbg:#16322a; } }
-:root[data-theme=dark] { --bg:#12131a; --card:#1b1d27; --text:#e6e7f0; --muted:#9c9fb5; --line:#2f3240; --accent:#a3a5ff; --on:#14153a;
+:root[data-theme=dark] { --bg:#12131a; --card:#1b1d27; --text:#e6e7f0; --muted:#9c9fb5; --line:#2f3240; --accent:#a3a5ff; --fill:#5356cf; --on:#fff;
   --soft:#282a4a; --chip:#282b38; --warn:#ebb860; --warnbg:#35290f; --err:#ff8f86; --errbg:#3b1c1a; --ok:#6fd3a8; --okbg:#16322a; color-scheme:dark; } :root[data-theme=light] { color-scheme:light; }
 * { box-sizing:border-box; } [hidden] { display:none !important; }
 body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.45; }
@@ -22,11 +22,11 @@ button,input,select,textarea { font:inherit; color:inherit; }
 h1 { font-size:1.2rem; margin:0; } h2 { font-size:1.1rem; margin:0; } h3 { font-size:1rem; margin:0; overflow-wrap:anywhere; }
 main { max-width:1080px; margin:0 auto; padding:16px 16px 70px; }
 .top { display:flex; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap; } .muted { color:var(--muted); } .small { font-size:.87rem; }
-html { overscroll-behavior-x:none; } main { touch-action:pan-y pinch-zoom; min-height:100dvh; } nav { touch-action:auto; position:relative; display:flex; gap:2px; border-bottom:1px solid var(--line); margin-bottom:18px; overflow-x:auto; }
+html { overscroll-behavior-x:none; } main { touch-action:pan-y pinch-zoom; min-height:100dvh; } nav { touch-action:auto; position:sticky; top:0; z-index:5; background:var(--bg); display:flex; gap:2px; border-bottom:1px solid var(--line); margin-bottom:18px; overflow-x:auto; }
 nav button { border:0; background:none; padding:10px 13px; min-height:44px; color:var(--muted); font-weight:600; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap; }
 nav button[aria-selected=true] { color:var(--accent); border-color:var(--accent); }
-.btn { border:1px solid var(--line); background:var(--card); border-radius:8px; padding:7px 13px; min-height:40px; cursor:pointer; text-decoration:none; color:inherit; display:inline-flex; align-items:center; } .btn:hover { border-color:var(--accent); }
-.btn.primary { background:var(--accent); border-color:var(--accent); color:var(--on); font-weight:600; } .btn.danger { color:var(--err); } .btn:disabled { opacity:.55; cursor:default; }
+.btn { border:1px solid var(--line); background:var(--card); border-radius:8px; padding:7px 13px; min-height:40px; cursor:pointer; text-decoration:none; color:inherit; display:inline-flex; align-items:center; gap:7px; font-size:.95rem; } .btn:hover { border-color:var(--accent); }
+.btn.primary { background:var(--fill); border-color:var(--fill); color:var(--on); font-weight:600; } .btn.danger { color:var(--err); } .btn:disabled { opacity:.55; cursor:default; }
 .btn[aria-pressed=true] { background:var(--soft); border-color:var(--accent); color:var(--accent); font-weight:600; }
 :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:12px; }
@@ -57,6 +57,10 @@ summary { cursor:pointer; } summary h2 { display:inline; } details[open] > summa
 .btn.icon { padding:0; width:40px; justify-content:center; flex:none; } .btn.icon svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 #events { flex:1 1 200px; width:auto; min-width:0; } @media (min-width:700px) { #events { flex:0 1 auto; } .tools { order:1; } }
 #lang { font-size:.85rem; font-weight:600; } #gh svg { fill:currentColor; stroke:none; } .tools { display:flex; gap:6px; margin-left:auto; }
+.ic { width:17px; height:17px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.ways { border:1px solid var(--line); border-radius:10px; margin-top:14px; overflow:hidden; } .ways > * { display:flex; align-items:center; gap:13px; width:100%; min-height:58px; padding:9px 14px; border:0; border-top:1px solid var(--line); background:none; color:inherit; text-align:left; text-decoration:none; cursor:pointer; } .ways > :first-child { border-top:0; }
+.ways > :hover { background:var(--soft); } .ways > :disabled { background:none; cursor:default; } .ways > :disabled > * { opacity:.6; } .ways > :focus-visible { outline-offset:-2px; }
+.ways .ic { width:21px; height:21px; color:var(--accent); } .ways b { display:block; font-weight:600; } .ways small { display:block; color:var(--muted); font-size:.85rem; overflow-wrap:anywhere; } .ways .ic:last-child { width:16px; height:16px; margin-left:auto; color:var(--muted); }
 </style>
 </head>
 <body>
@@ -210,7 +214,7 @@ document.addEventListener("touchend", e => {
   if (!next) return;
   if (edited) return toast("Enregistrez d'abord vos changements");
   tab = next; busy(null, async () => {
-    await reload(); const top = $("#tabs").offsetTop; if (scrollY > top) scrollTo(0, top);
+    await reload(); const bar = $(".top"), top = bar.offsetTop + bar.offsetHeight + 10; if (scrollY > top) scrollTo(0, top);
     if (!matchMedia("(prefers-reduced-motion:reduce)").matches) view.animate([{ transform: `translateX(${x < 0 ? 40 : -40}px)`, opacity: .3 }, { transform: "none", opacity: 1 }], { duration: 180, easing: "ease-out" });
   });
 }, { passive: true });
@@ -256,7 +260,7 @@ function guests() {
   view.innerHTML = `${requestCard()}${linkCard()}<div class="row bar"><button class="btn primary" id="g-add">${L("Ajouter un foyer")}</button><button class="btn" id="g-import">${L("Importer")}</button><a class="btn" href="api/events/${E.event.id}/export.csv?lang=${lang}" download="${lang === "en" ? "guests" : "invites"}.csv">${L("Exporter")}</a></div>
     <div class="row bar"><input type="search" id="g-q" class="grow" style="min-width:180px" placeholder="${L("Chercher un nom ou un groupe")}" aria-label="${L("Chercher un invité")}" value="${esc(filter.q)}"><select id="g-answer" aria-label="${L("Filtrer par réponse")}" style="width:auto">${[["all", "Toutes les réponses"], ["", "Pas de réponse"], ["oui", "Oui"], ["peutetre", "Peut-être"], ["non", "Non"]].map(([k, t]) => `<option value="${k}" ${k === filter.answer ? "selected" : ""}>${L(t)}</option>`).join("")}</select></div>
     ${E.pending ? `<p class="note row"><span class="grow">${L("{n} en attente d'envoi. {note}", { n: plural(E.pending, "message"), note: esc(smsPending() ? S.sms.paused ? L("Les SMS sont arrêtés.") : T(S.sms.note) : "") })}</span><button class="btn end" id="g-cancel">${L("Annuler ceux qui restent")}</button></p>` : ""}
-    ${broken()}<div class="card"><div class="row" ${bulk() ? "" : "hidden"} style="padding-bottom:10px;border-bottom:1px solid var(--line)"><label class="check" style="margin:0"><input type="checkbox" id="g-all">${L("Tout choisir")}</label><span class="end row"><button class="btn" id="g-inv">${L("Envoyer l'invitation")}</button><button class="btn" id="g-rem">${L("Relancer")}</button></span></div><ul class="list" id="g-list"></ul></div>`;
+    ${broken()}<div class="card"><div class="row" ${bulk() ? "" : "hidden"} style="padding-bottom:10px;border-bottom:1px solid var(--line)"><label class="check" style="margin:0"><input type="checkbox" id="g-all">${L("Tout choisir")}</label><span class="end row"><button class="btn" id="g-inv">${L("Inviter plusieurs foyers")}</button><button class="btn" id="g-rem">${L("Relancer plusieurs foyers")}</button></span></div><ul class="list" id="g-list"></ul></div>`;
   $("#g-add").onclick = () => houseForm(); $("#g-import").onclick = importForm; bindRequests(); bindLink();
   $("#g-q").oninput = e => { filter.q = e.target.value; listGuests(); }; $("#g-answer").onchange = e => { filter.answer = e.target.value; listGuests(); };
   $("#g-all").onchange = e => { E.households.filter(matches).forEach(h => e.target.checked ? picked.add(h.id) : picked.delete(h.id)); listGuests(); };
@@ -268,16 +272,19 @@ function guests() {
 const smsPending = () => E.households.some(h => h.mail?.channel === "sms" && ["attente", "encours"].includes(h.mail.status));
 const smsPaused = () => S.sms.paused ? `<p class="note err row"><span class="grow">${L("Envoi des SMS arrêté : {reason}.", { reason: esc(T(S.sms.paused)) })}</span><button type="button" class="btn" data-resume>${L("Reprendre")}</button></p>` : "";
 const bindResume = () => $$("[data-resume]").forEach(b => b.onclick = () => busy(b, async () => { await api("sms/resume", "POST"); await reload(); toast("Envoi des SMS repris"); }));
-// Boutons de contact : l'appli s'ouvre avec le message prêt, l'envoi reste à la main.
-const ways = h => [...(h.number ? ["whatsapp", "telephone"] : []), ...(h.email ? ["mail"] : [])];
-// Un ordinateur n'envoie pas de SMS : le bouton reste visible, grisé. Un iPad se présente comme un Mac, avec un écran tactile.
+const ICONS = { whatsapp: "M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.6-4.3A8.5 8.5 0 1 1 20.5 11.5zM9 8.5c0 3.5 3 6.5 6.5 6.5", telephone: "M4 4.5h16v11.5H10l-4.5 4v-4H4zM8.500 10h.01M12 10h.01M15.500 10h.01", mail: "M3.500 5.500h17v13h-17zM4 6.500l8 6.500 8-6.500",
+  share: "M12 15V3.500M8 7l4-3.500L16 7M6 11H4.5v9.500h15V11H18", copy: "M9 9h11v11H9zM5.500 15H4V4h11v1.500", go: "M9 5l7 7-7 7", send: "M20.500 3.500L3 10.500l7 3 3 7zM10 13.500l4.5-4.5" };
+const icon = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg>`;
+// Un ordinateur n'envoie pas de SMS : la ligne reste visible, grisée. Un iPad se présente comme un Mac, avec un écran tactile.
 const PHONE = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-const smsName = () => lang === "en" ? "Text message" : "SMS", noSms = () => `<span title="${L("Depuis un téléphone seulement")}"><button type="button" class="btn" disabled>${smsName()}</button></span>`;
-const way = (k, css, more = "") => k === "telephone" && !PHONE ? noSms() : `<a class="${css}" data-way="${k}" ${more} ${k === "whatsapp" ? 'target="_blank" rel="noopener noreferrer"' : ""}>${k === "whatsapp" ? "WhatsApp" : k === "mail" ? L("Mail") : smsName()}</a>`;
+const smsName = () => lang === "en" ? "Text message" : "SMS";
+// Une ligne par moyen d'envoi, qui dit ce qu'elle fait. off : la raison pour laquelle elle ne sert pas.
+const wayRow = (k, title, text, { off = "", button = false, id = `w-${k}` } = {}) => { const inside = `${icon(k)}<span class="grow"><b>${L(title)}</b><small>${off ? L(off) : text}</small></span>${off ? "" : icon("go")}`;
+  return off || button ? `<button type="button" id="${id}" ${off ? "disabled" : ""}>${inside}</button>` : `<a id="${id}" ${k === "whatsapp" ? 'target="_blank" rel="noopener noreferrer"' : ""}>${inside}</a>`; };
 const wayLink = (h, k, kind, text) => { const t = encodeURIComponent(text); return k === "whatsapp" ? `https://wa.me/${h.number}?text=${t}` : k === "telephone" ? `sms:+${h.number}?&body=${t}`
   : `mailto:${encodeURIComponent(h.email).replace("%40", "@")}?subject=${encodeURIComponent(h.texts[kind].subject)}&body=${t}`; };
 const written = new Map();  // foyer : message ouvert dans une appli, à confirmer
-const CALLS = { invitation: "Inviter par", rappel: "Relancer par", sondage: "Demander son avis par" };
+const CALLS = { invitation: "Inviter", rappel: "Relancer", sondage: "Demander son avis" };
 // Message utile à ce foyer maintenant. Rien s'il a répondu à tout, s'il est « À voir » ou contacté il y a moins de trois jours.
 function nextKind(h) {
   if (E.event.closed || h.invite === "avoir" || !h.texts.invitation || ["attente", "encours"].includes(h.mail?.status)) return "";
@@ -285,20 +292,24 @@ function nextKind(h) {
   const dateFirst = !E.event.day && E.polls.some(p => !p.closed && p.kind === "date");
   return !h.answer && !h.invited ? "invitation" : h.to_vote && (h.answer || dateFirst) ? "sondage" : !h.answer && !dateFirst ? "rappel" : "";
 }
+const noteSent = async id => { await api(`households/${id}/sent`, "POST", written.get(id)); written.delete(id); await reload(); toast("Envoi noté"); };
 function contactRow(h) {
   const w = written.get(h.id);
   if (w) return `<span class="row"><span class="small">${L("Message envoyé par {by} ?", { by: L(CHANNELS[w.channel]) })}</span><button class="btn" data-sent="${h.id}">${L("Oui, le noter")}</button><button class="btn" data-unsent="${h.id}">${L("Non")}</button></span>`;
-  const kind = nextKind(h), list = ways(h);
-  return kind && list.length ? `<span class="row"><span class="muted small">${L(CALLS[kind])}</span>${list.map(k => way(k, "btn", `data-h="${h.id}" href="${esc(wayLink(h, k, kind, h.texts[kind].text))}" aria-label="${esc(`${L(CALLS[kind])} ${k === "whatsapp" ? "WhatsApp" : k === "mail" ? L("Mail") : "SMS"}${colon()}${h.name}`)}"`)).join("")}</span>` : "";
+  if (!h.link) return "";
+  const label = L(CALLS[nextKind(h)] || (h.invited || h.answer ? "Renvoyer" : "Envoyer"));
+  return `<span class="row"><button class="btn" data-send="${h.id}" aria-label="${esc(label + colon() + h.name)}">${icon("send")}${label}</button><button class="btn" data-copy="${h.id}" aria-label="${esc(L("Copier le lien") + colon() + h.name)}">${icon("copy")}${L("Copier le lien")}</button></span>`;
 }
 function listGuests() {
   const rows = E.households.filter(matches);
   $("#g-list").innerHTML = rows.map(h => { const came = ["oui", "peutetre"].includes(h.answer), more = came && h.r_adults + h.r_children > h.adults + h.children;
     return `<li><input type="checkbox" ${bulk() ? "" : "hidden"} data-pick="${h.id}" aria-label="${L("Choisir {name}", { name: esc(h.name) })}" ${picked.has(h.id) ? "checked" : ""}><button class="item grow" data-id="${h.id}"><b>${esc(h.name)}</b>${h.grp ? ` <span class="muted">${esc(h.grp)}</span>` : ""}<br><span class="muted small">${came ? people(h.r_adults, h.r_children) : people(h.adults, h.children) + (h.answer ? "" : ` (${L("estimation")})`)}${h.diet ? ", " + esc(dietText(h.diet)) : ""}</span></button>
       <span class="row">${h.invite === "avoir" ? tag(["À voir", "warn"]) : ""}${more ? tag(["Plus que prévu", "warn"]) : ""}${mailTag(h)}${tag(ANSWERS[h.answer])}</span>${contactRow(h)}</li>`; }).join("") || `<li class="muted">${L("Aucun invité ne correspond.")}</li>`;
-  $$("[data-way]", view).forEach(a => a.onclick = () => { const h = E.households.find(h => h.id == a.dataset.h); written.set(h.id, { kind: nextKind(h), channel: a.dataset.way }); setTimeout(listGuests, 300); });
+  const house = id => E.households.find(h => h.id == id);
+  $$("[data-send]", view).forEach(b => b.onclick = () => sendSheet(house(b.dataset.send)));
+  $$("[data-copy]", view).forEach(b => b.onclick = () => busy(b, () => copy(house(b.dataset.copy).link)));
   $$("[data-unsent]", view).forEach(b => b.onclick = () => { written.delete(+b.dataset.unsent); listGuests(); });
-  $$("[data-sent]", view).forEach(b => b.onclick = () => busy(b, async () => { const id = +b.dataset.sent; await api(`households/${id}/sent`, "POST", written.get(id)); written.delete(id); await reload(); toast("Envoi noté"); }));
+  $$("[data-sent]", view).forEach(b => b.onclick = () => busy(b, () => noteSent(+b.dataset.sent)));
   $$("[data-id]", view).forEach(b => b.onclick = () => houseForm(E.households.find(h => h.id == b.dataset.id)));
   $$("[data-pick]", view).forEach(b => b.onchange = () => b.checked ? picked.add(+b.dataset.pick) : picked.delete(+b.dataset.pick));
 }
@@ -316,32 +327,33 @@ function bindRequests() {
 }
 // Un seul lien pour toute la fête, à partager dans un groupe : chacun s'inscrit lui-même. Carte des onglets Invités et Invitation.
 function linkCard() {
-  const on = !!E.event.join_open, url = !!S.settings.public_url, ready = on && E.join.link && !E.event.closed;
-  const text = ready ? "Le même lien pour tout le monde : chacun s'inscrit, puis vous validez." : !url ? "Un seul lien et son QR code, à partager dans un groupe. Renseignez d'abord l'adresse publique dans les réglages." : on ? "Les réponses sont closes pour cette fête" : "Un seul lien et son QR code, à partager dans un groupe : chacun s'inscrit, puis vous validez.";
+  const on = !!E.event.join_open, check = !!E.event.join_check, url = !!S.settings.public_url, ready = on && E.join.link && !E.event.closed;
+  const text = ready ? check ? "Le même lien pour tout le monde : chacun s'inscrit, puis vous validez." : "Le même lien pour tout le monde : chacun s'inscrit et rejoint votre liste." : !url ? "Un seul lien et son QR code, à partager dans un groupe. Renseignez d'abord l'adresse publique dans les réglages." : on ? "Les réponses sont closes pour cette fête" : "Un seul lien et son QR code, à partager dans un groupe : chacun s'inscrit lui-même.";
   return `<div class="card row" id="g-link" style="flex-wrap:nowrap;gap:14px">${ready ? `<button type="button" class="item" data-l="open" style="width:auto;flex:none" aria-label="${L("Agrandir le QR code")}"><img src="api/events/${E.event.id}/join.png" alt="" style="width:96px;display:block;border-radius:8px"></button>` : ""}
-    <div class="grow"><h2>${L("Lien d'inscription et QR code")}</h2><p class="help">${L(text)}</p><div class="row" style="margin-top:10px">${ready ? `<button type="button" class="btn primary" data-l="open">${L("Partager")}</button><button type="button" class="btn" data-l="copy">${L("Copier le lien")}</button>` : !url ? `<button type="button" class="btn primary" data-l="settings">${L("Ouvrir les réglages")}</button>` : on ? `<button type="button" class="btn" data-l="open">${L("Voir")}</button>` : `<button type="button" class="btn primary" data-l="create">${L("Créer le lien")}</button>`}</div></div></div>`;
+    <div class="grow"><h2>${L("Lien d'inscription et QR code")}</h2><p class="help">${L(text)}</p><div class="row" style="margin-top:10px">${ready ? `<button type="button" class="btn primary" data-l="open">${icon("share")}${L("Partager")}</button><button type="button" class="btn" data-l="copy">${icon("copy")}${L("Copier le lien")}</button>` : !url ? `<button type="button" class="btn primary" data-l="settings">${L("Ouvrir les réglages")}</button>` : on ? `<button type="button" class="btn" data-l="open">${L("Voir")}</button>` : `<button type="button" class="btn primary" data-l="create">${L("Créer le lien")}</button>`}</div></div></div>`;
 }
 function bindLink() {
   $$("#g-link [data-l]").forEach(b => b.onclick = () => busy(b, async () => {
     if (b.dataset.l === "copy") return copy(E.join.link);
     if (edited) throw new Error("Enregistrez d'abord vos changements");
     if (b.dataset.l === "settings") return show("settings");
-    if (b.dataset.l === "create") { await api(`events/${E.event.id}/join`, "POST", { open: true, show_place: !!E.event.join_place }); await reload(); }
+    if (b.dataset.l === "create") { await api(`events/${E.event.id}/join`, "POST", { open: true, show_place: !!E.event.join_place, check: !!E.event.join_check }); await reload(); }
     joinForm();
   }));
 }
 function joinForm() {
-  const j = E.join, on = !!E.event.join_open, place = !!E.event.join_place, kinds = Object.keys(j.texts);
-  open(`<div class="dlg"><h2>${L("Lien d'inscription")}</h2><p>${L("Un même lien pour tout le monde, à partager dans un groupe WhatsApp, un SMS groupé ou ailleurs. Chaque personne s'inscrit, puis vous validez.")}</p>
+  const j = E.join, on = !!E.event.join_open, place = !!E.event.join_place, check = !!E.event.join_check, kinds = Object.keys(j.texts);
+  open(`<div class="dlg"><h2>${L("Lien d'inscription")}</h2><p>${L("Un même lien pour tout le monde, à partager dans un groupe WhatsApp, un SMS groupé ou ailleurs. Chaque personne s'inscrit elle-même.")}</p>
     <label class="check"><input type="checkbox" id="j-on" ${on ? "checked" : ""}>${L("Inscriptions ouvertes")}</label>
+    <label class="check"><input type="checkbox" id="j-check" ${check ? "checked" : ""}>${L("Valider moi-même chaque inscription")}</label><p class="help">${L("Sans cette case, la personne rejoint tout de suite votre liste et voit le lieu. Seule exception : si son nom, son mail ou son numéro est déjà dans votre liste, vous validez, pour éviter un doublon.")}</p>
     <label class="check"><input type="checkbox" id="j-place" ${place ? "checked" : ""}>${L("Montrer le lieu avant la validation")}</label><p class="help">${L("Le lien peut circuler. Sans cette case, le lieu n'apparaît qu'aux personnes que vous avez validées. Vérifiez aussi que la description de la fête ne le donne pas.")}</p>
     ${!on ? "" : E.event.closed ? `<p class="note" style="margin-top:14px">${L("Les réponses sont closes pour cette fête")}</p>` : !j.link ? `<p class="note" style="margin-top:14px">${L("Le lien apparaîtra ici une fois l'adresse publique renseignée dans les réglages.")}</p>` : `<div class="quote" style="margin-top:14px">${kinds.length > 1 ? pick("j-kind", "Message à partager", [["invitation", "Invitation"], ["relance", "Relance avec le nombre de oui"]], "invitation") : ""}${area("j-msg", "Texte", j.texts.invitation, 4, 1000)}
-      <div class="row" style="margin-top:10px">${navigator.share ? `<button type="button" class="btn primary" id="j-share">${L("Partager")}</button>` : ""}<a class="btn" id="j-wa" target="_blank" rel="noopener noreferrer">WhatsApp</a>${PHONE ? `<a class="btn" id="j-sms">${smsName()}</a>` : noSms()}<a class="btn" id="j-mail">${L("Mail")}</a><button type="button" class="btn" id="j-text">${L("Copier le texte")}</button><button type="button" class="btn" id="j-copy">${L("Copier le lien seul")}</button></div>
-      <p class="help">${L("Votre appli s'ouvre avec le message prêt : choisissez-y le groupe ou les destinataires.")}</p></div>
+      <div class="ways">${navigator.share ? wayRow("share", "Choisir une appli", L("Ouvre le menu de partage de cet appareil"), { button: true, id: "j-share" }) : ""}${wayRow("whatsapp", "WhatsApp", L("Choisissez ensuite le groupe ou les contacts"), { id: "j-wa" })}${wayRow("telephone", smsName(), L("Choisissez ensuite les destinataires"), { id: "j-sms", off: PHONE ? "" : "Depuis un téléphone seulement" })}${wayRow("mail", "Mail", L("Ouvre l'appli de mail de cet appareil"), { id: "j-mail" })}</div>
+      <div class="row" style="margin-top:10px"><button type="button" class="btn" id="j-text">${icon("copy")}${L("Copier le message")}</button><button type="button" class="btn" id="j-copy">${icon("copy")}${L("Copier le lien")}</button></div></div>
     <div class="row" style="margin-top:14px"><img src="api/events/${E.event.id}/join.png" alt="${L("QR code du lien d'inscription")}" style="width:132px;border-radius:8px"><div class="grow" style="min-width:170px"><p class="help" style="margin-top:0">${L("QR code de ce lien, à imprimer ou à montrer : on s'inscrit en le photographiant.")}</p><a class="btn" href="api/events/${E.event.id}/join.png" download="inscription.png">${L("Télécharger le QR code")}</a></div></div>
     <p><button type="button" class="btn" id="j-renew">${L("Remplacer ce lien")}</button></p>`}</div><div class="foot"><button class="btn" data-close>${L("Fermer")}</button></div>`);
-  const save = more => api(`events/${E.event.id}/join`, "POST", { open: $("#j-on").checked, show_place: $("#j-place").checked, ...more }).then(reload).then(joinForm);
-  $("#j-on").onchange = $("#j-place").onchange = e => busy(e.target, () => save({}).catch(err => { e.target.checked = !e.target.checked; throw err; }));
+  const save = more => api(`events/${E.event.id}/join`, "POST", { open: $("#j-on").checked, show_place: $("#j-place").checked, check: $("#j-check").checked, ...more }).then(reload).then(joinForm);
+  $("#j-on").onchange = $("#j-place").onchange = $("#j-check").onchange = e => busy(e.target, () => save({}).catch(err => { e.target.checked = !e.target.checked; throw err; }));
   if (!$("#j-msg")) return;
   const text = () => $("#j-msg").value, links = () => { const t = encodeURIComponent(text()); $("#j-wa").href = `https://wa.me/?text=${t}`; if (PHONE) $("#j-sms").href = `sms:?&body=${t}`; $("#j-mail").href = `mailto:?subject=${encodeURIComponent(E.event.title)}&body=${t}`; };
   links(); $("#j-msg").oninput = links; if ($("#j-kind")) $("#j-kind").onchange = e => { $("#j-msg").value = j.texts[e.target.value]; links(); };
@@ -353,9 +365,7 @@ function houseForm(h) {
   const isNew = !h; h ||= { name: "", grp: "", adults: 1, children: 0, email: "", phone: "", notes: "", invite: "oui", answer: "", r_adults: 0, r_children: 0, diet: "", answered: 0 };
   const groups = [...new Set([...["Famille", "Amis", "Collègues", "Voisins"].map(x => L(x)), ...E.households.map(x => x.grp).filter(Boolean)])];
   open(`<form><div class="dlg"><h2>${isNew ? L("Ajouter un foyer") : esc(h.name)}</h2>
-    ${isNew ? "" : h.link ? `<div class="quote" style="margin-top:12px"><div class="two">${pick("h-kind", "Message à envoyer", [["invitation", "Invitation"], ["rappel", "Rappel"], ...(h.to_vote ? [["sondage", "Avis sur les sondages"]] : [])], h.invited && !h.answer ? "rappel" : "invitation")}</div>${area("h-msg", "Texte", "", 6, 1000)}
-      <div class="row" style="margin-top:10px">${ways(h).map(k => way(k, "btn primary")).join("")}<button type="button" class="btn" id="h-text">${L("Copier le texte")}</button><button type="button" class="btn" id="h-copy">${L("Copier le lien seul")}</button></div>
-      <p class="help">${h.number ? L("Votre appli s'ouvre avec le message prêt pour le +{number}. Rien ne part sans vous.", { number: esc(h.number) }) : h.phone ? L("Numéro de portable non reconnu : corrigez-le puis enregistrez pour envoyer par WhatsApp ou SMS.") : L("Enregistrez un numéro de portable pour envoyer par WhatsApp ou SMS.")}</p><p class="note row" id="h-sent" hidden><span class="grow"></span><button type="button" class="btn">${L("Oui, le noter")}</button></p></div>` : `<p class="help">${L("Le lien personnel apparaîtra ici une fois l'adresse publique renseignée dans les réglages.")}</p>`}
+    ${isNew ? "" : h.link ? `<div class="quote" style="padding:12px 14px;margin-top:12px"><h3>${L("Lien personnel")}</h3><p class="help">${L("Il mène à l'invitation et à la réponse de ce foyer.")}</p><div class="row" style="margin-top:10px"><button type="button" class="btn primary" id="h-send">${icon("send")}${L(h.invited || h.answer ? "Renvoyer" : "Envoyer")}</button><button type="button" class="btn" id="h-copy">${icon("copy")}${L("Copier le lien")}</button><button type="button" class="btn" id="h-renew">${L("Remplacer le lien")}</button></div></div>` : `<p class="help">${L("Le lien personnel apparaîtra ici une fois l'adresse publique renseignée dans les réglages.")}</p>`}
     ${field("h-name", "Personne ou foyer", h.name, 'required maxlength="120"', "Ce nom apparaît sur l'invitation.")}
     <div class="two">${field("h-grp", "Groupe", h.grp, 'maxlength="60" list="h-groups"')}${pick("h-invite", "Invitation", [["oui", "Sûr"], ["avoir", "À voir"]], h.invite)}</div><datalist id="h-groups">${groups.map(g => `<option value="${esc(g)}">`).join("")}</datalist>
     <div class="two keep">${field("h-adults", "Adultes estimés", h.adults, 'type="number" min="0" max="50" required')}${field("h-children", "Enfants estimés", h.children, 'type="number" min="0" max="50" required')}</div>
@@ -363,28 +373,45 @@ function houseForm(h) {
     ${pick("h-answer", "Réponse", Object.entries(ANSWERS).map(([k, v]) => [k, v[0]]), h.answer)}${h.answered ? `<p class="help">${L(h.answered_by === "invite" ? "Donnée par l'invité le {day}." : "Notée par vous le {day}.", { day: stamp(h.answered) })}</p>` : ""}
     <div class="two keep" id="h-came">${field("h-ra", "Adultes présents", h.r_adults, 'type="number" min="0" max="50"')}${field("h-rc", "Enfants présents", h.r_children, 'type="number" min="0" max="50"')}</div>
     ${area("h-diet", "Régimes et allergies", h.diet, 2, 500, "L'invité voit ce texte sur sa page et peut le corriger.")}${h.comment ? `<p class="help">${L("Message de l'invité :")}</p><p style="white-space:pre-line;overflow-wrap:anywhere;margin:4px 0">${esc(h.comment)}</p>` : ""}
-    ${area("h-notes", "Notes", h.notes, 2, 1000, "Visibles par vous seul.")}
-    ${isNew ? "" : `<p><button type="button" class="btn" id="h-renew">${L("Remplacer le lien personnel")}</button></p>`}</div>
+    ${area("h-notes", "Notes", h.notes, 2, 1000, "Visibles par vous seul.")}</div>
     <div class="foot">${isNew ? "" : `<button type="button" class="btn danger" id="h-del" style="margin-right:auto">${L("Supprimer")}</button>`}<button type="button" class="btn" data-close>${L("Annuler")}</button><button class="btn primary">${L("Enregistrer")}</button></div></form>`);
   const came = () => $("#h-came").hidden = !["oui", "peutetre"].includes(val("h-answer")); came();
   $("#h-answer").onchange = () => { came(); if (!$("#h-came").hidden && !+val("h-ra") && !+val("h-rc")) { $("#h-ra").value = val("h-adults"); $("#h-rc").value = val("h-children"); } };
   if (!isNew) {
-    if (h.link) { $("#h-copy").onclick = e => busy(e.target, () => copy(h.link)); $("#h-text").onclick = e => busy(e.target, () => copy($("#h-msg").value)); bindDirect(h); }
-    sure($("#h-renew"), "L'ancien lien ne marchera plus, confirmer", async () => { await api(`households/${h.id}/link`, "POST"); dlg.close(); await reload(); toast("Nouveau lien créé, à renvoyer à l'invité"); });
+    if (h.link) {
+      let changed = false; $("form", dlg).oninput = () => changed = true;
+      const saved = () => { if (changed) throw new Error("Enregistrez d'abord vos changements"); };
+      $("#h-copy").onclick = e => busy(e.currentTarget, () => copy(h.link)); $("#h-send").onclick = e => busy(e.currentTarget, async () => { saved(); sendSheet(h); });
+      sure($("#h-renew"), "L'ancien lien ne marchera plus, confirmer", async () => { saved(); await api(`households/${h.id}/link`, "POST"); await reload(); sendSheet(E.households.find(x => x.id === h.id)); toast("Nouveau lien créé, à renvoyer à l'invité"); });
+    }
     sure($("#h-del"), "Confirmer la suppression", async () => { await api(`households/${h.id}`, "DELETE"); picked.delete(h.id); dlg.close(); await reload(); toast("Foyer supprimé"); });
   }
   $("form", dlg).onsubmit = e => { e.preventDefault(); busy($(".primary", dlg), async () => {
     const body = { name: val("h-name"), grp: val("h-grp"), invite: val("h-invite"), adults: count("h-adults"), children: count("h-children"), email: val("h-email"), phone: val("h-phone"), answer: val("h-answer"), r_adults: count("h-ra"), r_children: count("h-rc"), diet: val("h-diet"), notes: val("h-notes"), answered: h.answered };
     await api(isNew ? `events/${E.event.id}/households` : `households/${h.id}`, isNew ? "POST" : "PUT", body); dlg.close(); await reload(); toast("Enregistré"); }); };
 }
-// Ouvre l'appli du téléphone avec le message prêt. L'envoi se fait hors de NidoFête : c'est à l'organisateur de le confirmer.
-function bindDirect(h) {
-  const at = $$("[data-way]", dlg), links = () => at.forEach(a => a.href = wayLink(h, a.dataset.way, val("h-kind"), $("#h-msg").value));
-  const fill = () => { $("#h-msg").value = h.texts[val("h-kind")].text; links(); }; fill();
-  $("#h-kind").onchange = fill; $("#h-msg").oninput = links;
-  const ask = channel => { const note = $("#h-sent"), kind = val("h-kind"); note.hidden = false; $("span", note).textContent = L("Message envoyé par {by} ?", { by: CHANNELS[channel] });
-    $("button", note).onclick = e => busy(e.target, async () => { await api(`households/${h.id}/sent`, "POST", { kind, channel }); written.delete(h.id); dlg.close(); await reload(); toast("Envoi noté"); }); };
-  at.forEach(a => a.addEventListener("click", () => ask(a.dataset.way)));
+// Envoi à un seul foyer. WhatsApp et SMS s'ouvrent avec le message prêt : c'est à l'organisateur de confirmer l'envoi. Le mail part d'ici si son envoi est vérifié.
+function sendSheet(h) {
+  const kinds = [["invitation", "Invitation"], ...(h.answer ? [] : [["rappel", "Rappel"]]), ...(h.to_vote ? [["sondage", "Avis sur les sondages"]] : [])];
+  const noNumber = h.number ? "" : h.phone ? "Numéro de portable non reconnu dans la fiche" : "Pas de portable dans la fiche", to = `+${esc(h.number)}`, direct = S.mail_ready;
+  open(`<div class="dlg"><h2>${L("Envoyer à {name}", { name: esc(h.name) })}</h2><p class="note row" id="w-ask" style="margin:12px 0 0" hidden><span class="grow"></span><button type="button" class="btn">${L("Oui, le noter")}</button></p>
+    ${kinds.length > 1 ? pick("w-kind", "Message", kinds, nextKind(h) || (h.invited && !h.answer ? "rappel" : "invitation")) : ""}${area("w-msg", "Texte", "", 5, 1000)}
+    <div class="ways">${wayRow("whatsapp", "WhatsApp", L("Ouvre WhatsApp avec ce message, pour le {to}", { to }), { off: noNumber })}${wayRow("telephone", smsName(), L("Ouvre l'appli SMS avec ce message, pour le {to}", { to }), { off: noNumber || (PHONE ? "" : "Depuis un téléphone seulement") })}${wayRow("mail", "Mail", L(direct ? "Part tout de suite à {to}" : "Ouvre l'appli de mail de cet appareil, pour {to}", { to: esc(h.email) }), { off: h.email ? "" : "Pas d'adresse mail dans la fiche", button: direct })}</div>
+    ${h.email && !direct ? `<p class="help">${L("Rien ne s'ouvre avec Mail ? Cet appareil n'a pas d'appli de mail. Réglez l'envoi de mails dans les Réglages : le message partira d'ici.")}</p>` : ""}
+    <div class="row" style="margin-top:12px"><button type="button" class="btn" id="w-text">${icon("copy")}${L("Copier le message")}</button><button type="button" class="btn" id="w-copy">${icon("copy")}${L("Copier le lien")}</button></div></div><div class="foot"><button type="button" class="btn" data-close>${L("Fermer")}</button></div>`);
+  const kind = () => $("#w-kind")?.value || kinds[0][0], text = () => $("#w-msg").value, apps = $$(".ways a", dlg), way = a => a.id.slice(2);
+  const links = () => apps.forEach(a => a.href = wayLink(h, way(a), kind(), text())), fill = () => { $("#w-msg").value = h.texts[kind()].text; links(); }; fill();
+  if ($("#w-kind")) $("#w-kind").onchange = fill;
+  $("#w-msg").oninput = links; $("#w-text").onclick = e => busy(e.currentTarget, () => copy(text())); $("#w-copy").onclick = e => busy(e.currentTarget, () => copy(h.link));
+  apps.forEach(a => a.addEventListener("click", () => {
+    written.set(h.id, { kind: kind(), channel: way(a) }); const ask = $("#w-ask"); ask.hidden = false;
+    $("span", ask).textContent = L("Message envoyé par {by} ?", { by: L(CHANNELS[way(a)]) }); $("button", ask).onclick = e => busy(e.target, async () => { await noteSent(h.id); dlg.close(); });
+    if ($("#g-list")) setTimeout(listGuests, 300);
+  }));
+  if (direct && h.email) $("#w-mail").onclick = e => busy(e.currentTarget, async () => {
+    if (!text().trim()) throw new Error("Écrivez d'abord un message");
+    try { await api(`households/${h.id}/mail`, "POST", { kind: kind(), text: text() }); } catch (err) { await reload(); throw err; }
+    dlg.close(); await reload(); toast("Mail envoyé"); });
 }
 function importForm() {
   let file = null;
