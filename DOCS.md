@@ -32,12 +32,14 @@ cesse de marcher tout de suite.
 
 Envoyez-le avec les boutons en face de chaque foyer (voir plus bas).
 
+Sur un téléphone, glissez le doigt vers la gauche ou la droite pour passer d'un onglet à l'autre.
+
 ## Lien d'inscription
 
 Un même lien pour toute la fête, à partager dans un groupe : ne publiez jamais un lien personnel dans un
-groupe, chacun pourrait modifier la réponse de ce foyer. Dans **Invités > Lien d'inscription**, cochez
-**Inscriptions ouvertes**, puis choisissez **Partager**, **WhatsApp**, **SMS** ou **Mail**, ou copiez le texte.
-**Partager** n'apparaît que si le navigateur le permet, en HTTPS.
+groupe, chacun pourrait modifier la réponse de ce foyer. En haut des onglets **Invités** et
+**Invitation**, la carte **Lien d'inscription et QR code** le crée, puis le montre avec son QR code. Touchez
+**Partager** pour l'envoyer par WhatsApp, SMS ou mail, ou pour copier le texte.
 
 Chaque personne indique son nom et sa réponse, et arrive sur sa page personnelle. L'inscription apparaît
 dans **Invités**, et ne compte ni dans les totaux ni dans les sondages avant votre accord :
@@ -62,8 +64,8 @@ signature et contact. Un message rappelle ce qui manque.
 - **Mot ou question aux invités** : le titre du champ libre de leur réponse, par exemple « Une chanson pour la
   soirée ? ». Vide, il devient « Un mot pour », suivi de votre signature.
 - **Régimes et allergies** : une liste à cocher, avec une ligne libre pour préciser. Le bloc est replié, et s'ouvre seul si l'invité a déjà indiqué quelque chose.
-- **QR codes** : celui du lien d'inscription, à imprimer ou à montrer, se trouve dans **Invités > Lien
-  d'inscription**. Au bas de sa page, chaque invité a aussi le sien pour l'ouvrir sur un autre appareil.
+- **QR codes** : celui du lien d'inscription, à imprimer ou à montrer, se trouve en haut des onglets
+  **Invités** et **Invitation**. Au bas de sa page, chaque invité a aussi le sien pour l'ouvrir sur un autre appareil.
   Ces images sont faites par NidoFête, sans service extérieur, et demandent l'adresse publique.
 
 ## Langues
