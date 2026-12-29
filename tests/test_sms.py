@@ -250,7 +250,7 @@ def test_alerte_free(host, guest, party, add, phone, monkeypatch):
     yes = {"answer": "oui", "adults": "2", "children": "1"}
     guest.post(f"/i/{links[0]}", data=yes)
     assert not ctx.store.rows("SELECT * FROM alerts")  # option coupée par défaut
-    tune(free_alerts=True, free_user="123", free_key="cle&é")
+    tune(free_alerts=True, free_user="123", free_key=" cle&é\n")  # espaces d'un copier-coller
     phone.code = 200
     for token in links:
         guest.post(f"/i/{token}", data=yes)
@@ -268,6 +268,11 @@ def test_alerte_free(host, guest, party, add, phone, monkeypatch):
     assert not ctx.store.rows("SELECT * FROM alerts") and "non activée" in host.get("/api/state").json()["free_error"]
     phone.code = 200
     assert host.post("/api/settings/test-free").status_code == 200 and host.get("/api/state").json()["free_error"] == ""
+
+
+@pytest.mark.parametrize("pasted", ["AbC123", " AbC123\n", "AbC123&msg=%40%40TEXT%40%40", "pass=AbC123&msg=x", "https://smsapi.free-mobile.fr/sendmsg?user=1&pass=AbC123&msg=x"])
+def test_cle_free_collee_avec_autre_chose(pasted):
+    assert alerts.clean(pasted) == "AbC123"
 
 
 def test_base_plus_ancienne(tmp_path):
