@@ -235,6 +235,10 @@ Les en-têtes et les réponses en anglais marchent aussi (Name, Adults, Answer, 
 
 Un nom déjà dans la liste n'est pas repris.
 
+## Résumé
+
+L'onglet s'ouvre sur **À faire** : inscriptions à valider, foyers à inviter ou sans réponse, prestations à réserver, paiements en retard ou dans les 30 jours. Un clic mène au bon onglet. Suivent les réponses, les groupes, les régimes, le budget, les prestations, les sondages en cours et le partage des frais. Une rubrique vide ne s'affiche pas.
+
 ## Nombre d'invités et budget
 
 Un foyer compte pour sa réponse s'il en a donné une, sinon pour l'estimation. Les « non » ne comptent
