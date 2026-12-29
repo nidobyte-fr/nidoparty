@@ -12,10 +12,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import ctx, main, public  # noqa: E402
+from app import checks, ctx, main, public  # noqa: E402
 
 MAIL = {"public_url": "https://fete.exemple.fr/", "smtp_host": "smtp.exemple.fr", "smtp_port": 587, "smtp_security": "starttls", "smtp_user": "moi",
         "smtp_password": "secret-smtp", "from_name": "Camille", "from_email": "camille@exemple.fr"}
+
+
+def checked(channel):
+    """Comme après un essai réussi avec les réglages actuels."""
+    checks.record(ctx.store, channel, ctx.store.settings())
 
 
 @pytest.fixture

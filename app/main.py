@@ -16,7 +16,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
-from . import NAME, VERSION, alerts, ctx, guests, mailer, pages, phones, picture, polls, qr, sharing, texter
+from . import NAME, VERSION, alerts, checks, ctx, guests, mailer, pages, phones, picture, polls, qr, sharing, texter
 from .store import SECRETS, new_token
 
 WEB = Path(__file__).parent / "web"
@@ -374,7 +374,7 @@ def state(request: Request):
     s = ctx.store.settings()
     known = {flag: bool(s.pop(key)) for key, flag in SECRETS.items()}
     return {"name": NAME, "version": VERSION, "addon": ADDON, "direct": not _ingress(request), "events": ctx.store.rows("SELECT id, title, day FROM events ORDER BY day='', day DESC, id DESC"),
-            "settings": s | known, "sms": ctx.texter.status(), "free_error": ctx.store.get("free_error", ""), "mail_ready": mailer.ready(s) and bool(s["public_url"])}
+            "settings": s | known, "sms": ctx.texter.status(), "free_error": ctx.store.get("free_error", ""), "mail": checks.state(ctx.store, "mail"), "mail_ready": checks.working(ctx.store, "mail")}
 
 
 @app.get("/api/events/{event_id}")
@@ -581,6 +581,7 @@ def accept_request(house_id: int, body: Accept):
         given["diet"] = new["diet"] or old["diet"]  # ce que l'organisateur avait noté reste
         ctx.store.update("households", old["id"], email=old["email"] or new["email"], phone=old["phone"] or new["phone"], **given)
         polls.move(ctx.store, house_id, old["id"])
+        ctx.store.run("UPDATE OR IGNORE mails SET household_id=? WHERE household_id=?", old["id"], house_id)  # le lien promis part quand même
         ctx.store.run("DELETE FROM households WHERE id=?", house_id)
         ctx.store.insert("aliases", token=new["token"], household_id=old["id"])
     return {"id": old["id"]}
@@ -633,8 +634,8 @@ def export_guests(event_id: int, lang: Literal["fr", "en"] = "fr"):
 def send_mails(event_id: int, body: Mails):
     event, settings, now, added = _event(event_id), ctx.store.settings(), time.time(), 0
     sms = body.channel == "sms"
-    if not (texter if sms else mailer).ready(settings) or not settings["public_url"]:
-        raise HTTPException(400, f"Complétez d'abord l'adresse publique et l'envoi de {'SMS' if sms else 'mails'} dans les réglages")
+    if not checks.passed(ctx.store, body.channel) or not settings["public_url"]:
+        raise HTTPException(400, f"Complétez d'abord l'adresse publique et l'envoi de {'SMS' if sms else 'mails'} dans les réglages, avec un essai réussi")
     if ctx.is_closed(event):
         raise HTTPException(400, "Les réponses sont closes pour cette fête")
     votes, asked = polls.load(ctx.store, event_id, open_only=True), _asked(event_id)
@@ -855,6 +856,9 @@ def save_settings(body: Settings):
         raise HTTPException(400, "Alertes Free : renseignez l'identifiant et la clé")
     ctx.store.set("settings", data)
     ctx.store.set("free_error", "")
+    for channel in checks.WATCHED:
+        if not checks.same(channel, old, data):
+            checks.forget(ctx.store, channel)
     return {"ok": True}
 
 
@@ -888,7 +892,11 @@ def test_mail(body: Test):
     try:
         mailer.deliver(settings, mailer.build(settings, body.to, f"Essai de {NAME}", f"L'envoi de mails fonctionne.\n\n{NAME}\n"))
     except mailer.MailError as err:
+        if err.server:
+            checks.record(ctx.store, "mail", settings, str(err))
         raise HTTPException(400, str(err)) from err
+    checks.record(ctx.store, "mail", settings)
+    ctx.mailer.wake.set()
     return {"ok": True}
 
 

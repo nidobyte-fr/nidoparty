@@ -7,7 +7,7 @@ from email import message_from_bytes, policy
 import pytest
 
 from app import ctx, mailer
-from tests.conftest import MAIL
+from tests.conftest import MAIL, checked
 
 
 class Handler(socketserver.StreamRequestHandler):
@@ -47,6 +47,7 @@ def smtp():
 def ready(host, smtp):
     body = MAIL | {"smtp_host": "127.0.0.1", "smtp_port": smtp.server_address[1], "smtp_security": "none", "smtp_user": ""}
     assert host.put("/api/settings", json=body).status_code == 200
+    checked("mail")
 
 
 def send(host, party, kind, *ids):

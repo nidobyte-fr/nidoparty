@@ -221,24 +221,22 @@ def join(event, lang="fr", closed=False, polls=(), known="", once="", error="", 
     return _document(event["title"], event["theme"], css, head + again + form, _og(event, lang, site and photo and site + photo), lang, photo)
 
 
-def _keep(event, house, link, number, mailed, lang):
-    """Lien personnel à garder, juste après l'inscription : adresse, QR code et envoi à soi-même, depuis le téléphone de l'invité."""
+def _keep(house, link, sending, lang):
+    """Lien personnel à garder, juste après l'inscription : adresse, QR code et envoi éventuel, sending = (canal, déjà parti)."""
     if not link:
         return f'<p>{tr(lang, "Gardez l'adresse de cette page : c'est votre lien personnel, pour voir ou modifier votre réponse.")}</p>'
-    title = tr(lang, "Mon lien pour {title}", title=event["title"])
-    text, email = quote(f"{title} : {link}", safe=""), house["email"]
-    ways = {"WhatsApp": f"https://wa.me/?text={text}", "SMS": f"sms:{'+' + number if number else ''}?&body={text}",
-            "Mail": f"mailto:{quote(email, safe='@')}?subject={quote(title, safe='')}&body={text}"}
-    fits = ("Mail",) if email else ("WhatsApp", "SMS") if number else tuple(ways)  # selon les coordonnées données
-    buttons = "".join(f'<a class="button light" href="{escape(ways[k])}"{" target=_blank rel=noopener" if k == "WhatsApp" else ""}>{tr(lang, "Mail") if k == "Mail" else k}</a>' for k in fits)
-    sent = f'<p class="ok">{tr(lang, "Ce lien vous est aussi envoyé par mail, à {email}.", email=escape(email))}</p>' if mailed else ""
-    return f"""<h3>{tr(lang, "Gardez votre lien personnel")}</h3><p>{tr(lang, "Il sert à voir ou modifier votre réponse. Ne le partagez pas. Pour le copier, appuyez longtemps dessus.")}</p>
-<p class="url">{escape(link)}</p>{sent}<p class="send"><span>{tr(lang, "Me l'envoyer par")}</span>{buttons}</p>
+    sent = ""
+    if sending:
+        by, done = sending
+        text = "Ce lien vous a été envoyé par {by}, à {to}." if done else "Ce lien va aussi vous être envoyé par {by}, à {to}."
+        sent = f'<p class="ok">{tr(lang, text, by="SMS" if by == "sms" else tr(lang, "mail"), to=escape(house["phone" if by == "sms" else "email"]))}</p>'
+    return f"""<h3>{tr(lang, "Gardez votre lien personnel")}</h3>{sent}<p>{tr(lang, "Il sert à voir ou modifier votre réponse. Ne le partagez pas. Pour le copier, appuyez longtemps dessus.")}</p>
+<p class="url">{escape(link)}</p>
 <img class="qr" src="{escape(house["token"])}/qr.png" alt="{tr(lang, "QR code de votre lien personnel")}"><p class="small">{tr(lang, "Photographiez ce code avec un autre appareil pour y ouvrir votre page.")}</p>"""
 
 
 def invitation(event, house, closed=False, saved=False, error="", css="../style.css", values=None, polls=(), share=None, poll_ok="", poll_ko="",
-               lang="fr", switch=False, link="", number="", mailed=False, photo="", site=""):
+               lang="fr", switch=False, link="", sending=None, photo="", site=""):
     pending = bool(house.get("pending"))
     v = values or {"answer": house["answer"], "adults": house["r_adults"] if house["answer"] in ("oui", "peutetre") else house["adults"],
                    "children": house["r_children"] if house["answer"] in ("oui", "peutetre") else house["children"], "diet": house["diet"],
@@ -247,7 +245,7 @@ def invitation(event, house, closed=False, saved=False, error="", css="../style.
     about = _words(event) + _facts(event, lang, pending and bool(event["place"]) and not event["join_place"]) + calendar
     head = f"""<header>{_switch(house["token"], lang) if switch else ""}<p>{tr(lang, "Invitation pour {name}", name=escape(house["name"]))}</p><h1>{escape(event["title"])}</h1></header>{f"<section>{about}</section>" if about else ""}"""
     if pending:
-        head += f"""<section id="inscription"><h2>{tr(lang, "Inscription reçue")}</h2><p>{tr(lang, "L'organisateur doit encore la valider.")}</p>{_keep(event, house, link, number, mailed, lang)}</section>"""
+        head += f"""<section id="inscription"><h2>{tr(lang, "Inscription reçue")}</h2><p>{tr(lang, "L'organisateur doit encore la valider.")}</p>{_keep(house, link, sending, lang)}</section>"""
     contact = _contact(event, lang)
     if closed:
         given = f' {tr(lang, "Votre réponse :")} <strong>{tr(lang, ANSWERS[house["answer"]])}</strong>.' if house["answer"] else ""
@@ -310,6 +308,8 @@ def short(event, house, kind, link):
     if kind == "invitation" and event["sms_text"]:
         words = {"nom": house["name"], "fete": event["title"], "date": date_, "lien": link}
         return re.sub(r"\{(nom|fete|date|lien)\}", lambda m: words[m[1]], event["sms_text"])
+    if kind == "inscription":  # numéro saisi par un inconnu : aucun texte de sa part
+        return tr(lang, "Inscription reçue : {title}. Votre lien personnel, à garder : {link}", title=event["title"], link=link)
     party = event["title"] + (f", {date_}" if date_ else "")
     text = {"invitation": "voici votre invitation : {party}. Dites-nous{until} si vous serez là : {link}",
             "rappel": "nous n'avons pas encore votre réponse pour {party}. Merci de nous dire{until} si vous serez là : {link}",
