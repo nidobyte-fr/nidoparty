@@ -10,7 +10,7 @@ import time
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
 
-from . import pages, polls
+from . import checks, pages, polls
 from .worker import Worker
 
 PAUSE = float(os.environ.get("NIDOFETE_MAIL_PAUSE", "4"))  # secondes entre deux mails, pour ne pas passer pour un expéditeur de masse
@@ -18,9 +18,9 @@ RETRIES = (60, 600)
 
 
 class MailError(Exception):
-    def __init__(self, text, retry=False):
+    def __init__(self, text, retry=False, server=True):
         super().__init__(text)
-        self.retry = retry
+        self.retry, self.server = retry, server  # server : l'envoi lui-même est en cause, pas un destinataire
 
 
 def link(settings, house):
@@ -32,7 +32,7 @@ def join_link(settings, event):
 
 
 def ready(settings):
-    return bool(settings["smtp_host"] and settings["from_email"])
+    return checks.filled(settings, "mail")
 
 
 def build(settings, to, subject, text, html=None):
@@ -77,7 +77,7 @@ def deliver(settings, msg):
             smtp.send_message(msg)
         except smtplib.SMTPRecipientsRefused as err:
             code = max(c for c, _ in err.recipients.values())
-            raise MailError("Adresse refusée par le serveur de mail" if code >= 500 else "Adresse refusée pour le moment", retry=code < 500) from err
+            raise MailError("Adresse refusée par le serveur de mail" if code >= 500 else "Adresse refusée pour le moment", retry=code < 500, server=False) from err
         except smtplib.SMTPResponseException as err:
             raise MailError(f"Mail refusé par le serveur (code {err.smtp_code})", retry=400 <= err.smtp_code < 500) from err
         except (OSError, smtplib.SMTPException, ValueError) as err:
@@ -108,7 +108,7 @@ def outdated(row, house, questions):
 def finish(store, row, status, message="", later=0):
     with store.lock:
         store.update("mails", row["id"], status=status, message=message, next_try=later, tries=row["tries"] + 1, updated=time.time())
-        if status == "envoye" and row["kind"] != "sondage":
+        if status == "envoye" and row["kind"] not in ("sondage", "inscription"):
             store.update("households", row["household_id"], **{"reminded" if row["kind"] == "rappel" else "invited": time.time()})
 
 
@@ -134,12 +134,15 @@ class Mailer(Worker):
         status, message, later = "envoye", "", 0
         try:
             if not house["email"] or not ready(settings) or not settings["public_url"]:
-                raise MailError("Adresse mail ou réglages d'envoi manquants")
+                raise MailError("Adresse mail ou réglages d'envoi manquants", server=False)
             if late := outdated(row, house, questions):
-                raise MailError(late)
+                raise MailError(late, server=False)
             deliver(settings, build(settings, house["email"], *pages.mail(event, house, row["kind"], link(settings, house), questions)))
+            checks.record(store, "mail", settings)
         except MailError as err:
             status, message = "erreur", str(err)
+            if err.server:
+                checks.record(store, "mail", settings, message)
             if err.retry and row["tries"] < len(RETRIES):
                 status, later = "attente", time.time() + RETRIES[row["tries"]]
             logging.warning("Mail %s : %s", row["id"], err)  # sans nom ni adresse

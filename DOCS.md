@@ -41,8 +41,17 @@ groupe, chacun pourrait modifier la réponse de ce foyer. En haut des onglets **
 **Invitation**, la carte **Lien d'inscription et QR code** le crée, puis le montre avec son QR code. Touchez
 **Partager** pour l'envoyer par WhatsApp, SMS ou mail, ou pour copier le texte.
 
-Chaque personne indique son nom et sa réponse, et arrive sur sa page personnelle. L'inscription apparaît
-dans **Invités**, et ne compte ni dans les totaux ni dans les sondages avant votre accord :
+Chaque personne indique son nom et sa réponse, et arrive sur sa page personnelle, avec l'adresse et le QR code de
+cette page. Elle reçoit aussi son lien tout seul, sans le lieu, si vous avez réglé l'envoi :
+
+- par mail si elle a donné une adresse et que les [mails automatiques](#mails-automatiques) sont vérifiés ;
+- par SMS si elle a donné un portable et que les [SMS automatiques](#sms-automatiques) sont vérifiés, dans leurs
+  limites et leurs heures d'envoi.
+
+Comme le formulaire est public, un même destinataire reçoit un message par jour au plus, avec 30 mails et 20 SMS par
+jour en tout. La page n'annonce l'envoi que s'il est prévu ou fait.
+
+L'inscription apparaît dans **Invités**, et ne compte ni dans les totaux ni dans les sondages avant votre accord :
 
 - **Valider** avec **Nouveau foyer** l'ajoute à la liste ;
 - **Valider** avec un foyer existant reporte la réponse sur ce foyer, et ses deux liens marchent ;
@@ -97,9 +106,25 @@ que le foyer compte comme invité. Si l'appli ne s'ouvre pas, **Copier le texte*
 Le texte se modifie avant chaque envoi. Pour le changer partout, remplissez **Message court** dans
 Invitation, avec `{nom}`, `{fete}`, `{date}` et `{lien}`.
 
+## Vérification des envois automatiques
+
+Mails et SMS automatiques sont facultatifs. Dans **Réglages**, chacun a ses étapes et se termine par **Enregistrer et
+essayer**. Rien ne part tout seul tant que cet essai n'a pas réussi :
+
+| État | Sens |
+|---|---|
+| Non réglé | Rien n'est rempli |
+| À tester | Rempli ou modifié depuis le dernier essai |
+| Vérifié | Le dernier envoi a réussi avec ces réglages |
+| En panne | Le dernier envoi a échoué, avec la raison. Aussi signalé dans **Invités** |
+
+Un mail est réussi quand votre serveur l'accepte : regardez s'il n'est pas arrivé dans les indésirables. Un SMS est
+réussi quand le téléphone confirme son départ.
+
 ## Mails automatiques
 
-Facultatif, pour écrire à tous les foyers en une fois. Réglez **Réglages > Envoi automatique de mails**. Les mails
+Pour envoyer son lien à chaque personne qui s'inscrit, et écrire à tous les foyers en une fois. Réglez
+**Réglages > Envoi automatique de mails**. Les mails
 partent de votre propre messagerie, un toutes les quelques secondes. Votre fournisseur peut
 limiter le nombre d'envois par jour : vérifiez avant une longue liste.
 
@@ -108,7 +133,7 @@ limiter le nombre d'envois par jour : vérifiez avant une longue liste.
 - **Relancer** : aux foyers cochés ou déjà invités, seulement s'ils n'ont pas répondu et n'ont rien
   reçu depuis trois jours.
 
-Rien ne part sans confirmation, et aucun rappel n'est automatique. Un envoi coupé en route n'est pas
+Hormis le lien envoyé après une inscription, rien ne part sans confirmation, et aucun rappel n'est automatique. Un envoi coupé en route n'est pas
 refait tout seul, pour ne pas écrire deux fois à la même personne.
 
 ## SMS automatiques
@@ -122,7 +147,7 @@ boutons en face de chaque foyer suffisent pour écrire à la main.
    l'installation. Puis activez **Local Server** et démarrez-la.
 2. Dans **Réglages > Envoi automatique de SMS**, choisissez **Téléphone sur le réseau local**, puis
    recopiez l'adresse (port 8080), l'identifiant et le mot de passe affichés dans l'appli.
-3. Enregistrez, envoyez un SMS d'essai à votre propre numéro, puis essayez avec un seul foyer.
+3. Saisissez votre propre numéro et touchez **Enregistrer et essayer**, puis essayez avec un seul foyer.
 
 Donnez au téléphone une adresse fixe dans votre box et retirez l'appli de l'économie de batterie. La
 liaison avec le téléphone n'est pas chiffrée : gardez-la sur votre réseau. Le service en ligne

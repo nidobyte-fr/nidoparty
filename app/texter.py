@@ -16,13 +16,14 @@ import urllib.error
 import urllib.request
 from datetime import datetime
 
-from . import NAME, mailer, pages, phones
+from . import NAME, checks, mailer, pages, phones
 from .worker import Worker
 
 PAUSE = float(os.environ.get("NIDOFETE_SMS_PAUSE", "45"))  # secondes au moins entre deux SMS, plus un délai au hasard
 CLOUD = "https://api.sms-gate.app/3rdparty/v1"
 MONTH = 30 * 86400
 GIVE_UP = 9000  # sans nouvelle du téléphone après ce délai, l'envoi est déclaré incertain
+TEST_WAIT = 30  # secondes laissées au téléphone pour confirmer le SMS d'essai
 MAX_TROUBLE = 3  # échecs de suite avant l'arrêt des envois
 
 
@@ -36,7 +37,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def ready(settings):
-    return bool(settings["sms_mode"] and settings["sms_user"] and settings["sms_password"] and (settings["sms_mode"] == "cloud" or settings["sms_url"]))
+    return checks.filled(settings, "sms")
 
 
 def call(settings, method, path, body=None):
@@ -116,7 +117,7 @@ class Texter(Worker):
 
     def status(self):
         settings = self.store.settings()
-        return {"ready": ready(settings), "paused": self.store.get("sms_paused", ""), "note": self.note, "used": self._used()}
+        return checks.state(self.store, "sms") | {"ready": checks.passed(self.store, "sms"), "paused": self.store.get("sms_paused", ""), "note": self.note, "used": self._used()}
 
     # --- Envoi ---
     def turn(self):
@@ -185,6 +186,7 @@ class Texter(Worker):
         state = str(data.get("state", ""))
         if code == 200 and state in ("Sent", "Delivered"):
             mailer.finish(self.store, row, "envoye")
+            checks.record(self.store, "sms", settings)
             self.store.set("sms_trouble", 0)
             self.note = ""
             return 0
@@ -208,19 +210,34 @@ class Texter(Worker):
         return 5 if code == 200 and time.time() - row["updated"] < 60 else self.IDLE
 
     def test(self, settings, number):
-        """SMS d'essai vers l'organisateur ; renvoie une erreur en clair, ou rien."""
-        text, ref = f"Essai de {NAME} : l'envoi de SMS fonctionne.", secrets.token_hex(12)
-        text = phones.simplify(text)
+        """SMS d'essai vers l'organisateur ; renvoie une erreur en clair, ou rien si le téléphone a confirmé l'envoi."""
         with self.store.lock:
             if note := self.limit(settings, number, 1):
                 return note
-            self._log(ref, number, 1)
+        error = self._try(settings, number)
+        checks.record(self.store, "sms", settings, error)
+        if not error:
+            self.resume()
+        return error
+
+    def _try(self, settings, number):
+        text, ref = phones.simplify(f"Essai de {NAME} : l'envoi de SMS fonctionne."), secrets.token_hex(12)
+        self._log(ref, number, 1)
         try:
-            code, _ = call(settings, "POST", "/messages", payload(settings, ref, number, text, 600))
+            code, _ = call(settings, "POST", "/messages", payload(settings, ref, number, text, 60))
+            if code not in (200, 201, 202):
+                self._unlog(ref)
+                return {401: "Identifiant ou mot de passe refusé par la passerelle SMS", 403: "Identifiant ou mot de passe refusé par la passerelle SMS",
+                        404: "Adresse de la passerelle SMS incorrecte"}.get(code, f"La passerelle SMS a refusé le message (code {code})")
+            end = time.time() + TEST_WAIT
+            while True:
+                state = str(call(settings, "GET", f"/messages/{ref}")[1].get("state", ""))
+                if state in ("Sent", "Delivered"):
+                    return ""
+                if state in ("Failed", "Cancelled", "Cancelling"):
+                    return "Le téléphone n'a pas pu envoyer le SMS : vérifiez sa carte SIM et son réseau"
+                if time.time() > end:
+                    return "Le téléphone n'a pas confirmé l'envoi : vérifiez que l'appli est démarrée et qu'il a du réseau"
+                time.sleep(2)
         except Unreachable:
             return "Passerelle SMS injoignable : vérifiez son adresse et que l'appli est démarrée"
-        if code in (200, 201, 202):
-            return ""
-        self._unlog(ref)
-        return {401: "Identifiant ou mot de passe refusé par la passerelle SMS", 403: "Identifiant ou mot de passe refusé par la passerelle SMS",
-                404: "Adresse de la passerelle SMS incorrecte"}.get(code, f"La passerelle SMS a refusé le message (code {code})")

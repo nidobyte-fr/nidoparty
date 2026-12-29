@@ -13,13 +13,15 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as HttpError
 
-from . import ctx, guests, mailer, pages, polls, qr, sharing, texts
+from . import checks, ctx, guests, mailer, pages, phones, polls, qr, sharing, texts
 
 WEB = Path(__file__).parent / "web"
 MAX_BODY = 32_768  # octets, bien au-dessus d'une réponse complète
 MAX_POSTS = 20  # réponses par lien et par heure
 MAX_JOINS = 60  # inscriptions par fête et par heure
 MAX_PENDING = 200  # inscriptions à valider par fête
+MAX_MAILS = 30  # mails de confirmation par jour, toutes fêtes confondues : le formulaire est public
+MAX_TEXTS = 20  # de même pour les SMS, en plus des limites de texter.py
 HEADERS = {
     "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store",
     "X-Robots-Tag": "noindex, nofollow", "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
@@ -136,8 +138,9 @@ def _polls(event, house):
 
 def _page(event, house, lang, **more):
     share = sharing.for_household(sharing.load(ctx.store, event["id"]), house["id"]) if event["show_shares"] else None
+    settings = ctx.store.settings()
     return pages.invitation(event, house, closed=ctx.is_closed(event), polls=_polls(event, house), share=share, lang=lang, switch=True,
-                            code=bool(mailer.link(ctx.store.settings(), house)),
+                            link=mailer.link(settings, house), sending=_sending(house),
                             photo=_photo(house["token"], event), site=_site("i"), **more)
 
 
@@ -298,12 +301,37 @@ def _join(token, raw, request):
         if values:
             _save(house_id, values)
         personal = ctx.store.one("SELECT token FROM households WHERE id=?", house_id)["token"]
+        _confirm(house_id, mail, reach)
         _joins[event["id"]] = recent + [time.time()]
         if TOKEN.fullmatch(once):
             _once[once] = (event["id"], name, personal)
             while len(_once) > 500:
                 del _once[next(iter(_once))]
     return _welcome(event, personal, not first)
+
+
+def _confirm(house_id, mail, reach):
+    """Envoie son lien à la personne inscrite, si l'envoi a été vérifié : un message par destinataire et par jour, et un plafond en tout."""
+    settings, now = ctx.store.settings(), time.time()
+    number = phones.normalize(reach, settings["phone_prefix"])
+    if not checks.working(ctx.store, "mail" if mail else "sms") or not mail and not number.startswith(settings["phone_prefix"]):
+        return
+    if not mail and ctx.texter.limit(settings, number, 1):
+        return
+    recent = ctx.store.rows("SELECT m.channel, h.email, h.phone FROM mails m JOIN households h ON h.id=m.household_id WHERE m.kind='inscription' AND m.created>?", now - 86400)
+    known = [r["email"].casefold() if mail else phones.normalize(r["phone"], settings["phone_prefix"]) for r in recent if (r["channel"] == "mail") == mail]
+    if len(known) >= (MAX_MAILS if mail else MAX_TEXTS) or (reach.casefold() if mail else number) in known:
+        return
+    ctx.store.insert("mails", household_id=house_id, kind="inscription", channel="mail" if mail else "sms", status="attente", created=now, updated=now)
+    (ctx.mailer if mail else ctx.texter).wake.set()
+
+
+def _sending(house):
+    """Envoi du lien personnel : (canal, déjà parti), ou rien s'il a échoué ou n'aura pas lieu."""
+    row = ctx.store.one("SELECT channel, status FROM mails WHERE household_id=? AND kind='inscription' ORDER BY id DESC", house["id"]) if house["pending"] else None
+    if not row or row["status"] == "erreur" or row["status"] != "envoye" and not checks.working(ctx.store, row["channel"]):
+        return None
+    return row["channel"], row["status"] == "envoye"
 
 
 def _welcome(event, personal, answered):

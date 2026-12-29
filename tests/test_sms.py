@@ -12,7 +12,7 @@ import pytest
 
 from app import alerts, ctx, phones, texter
 from app.store import SCHEMA, Store
-from tests.conftest import MAIL
+from tests.conftest import MAIL, checked
 
 
 class Phone(BaseHTTPRequestHandler):
@@ -66,6 +66,7 @@ def ready(host, phone, monkeypatch):
     ctx.texter.gap = 0
     ctx.store.set("settings", {"public_url": "https://fete.exemple.fr", "sms_mode": "local", "sms_url": phone.url, "sms_user": "sms", "sms_password": "secret",
                                "sms_from": 0, "sms_to": 24})
+    checked("sms")
 
 
 def tune(**more):

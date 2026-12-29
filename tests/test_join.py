@@ -4,8 +4,8 @@ import re
 
 import pytest
 
-from app import ctx, public
-from tests.conftest import MAIL
+from app import ctx, mailer, public, texter
+from tests.conftest import MAIL, checked
 
 ME = {"name": "Alex  Martin", "reach": "alex@exemple.fr", "answer": "oui", "adults": "2", "children": "1", "diet": "Végétarien", "comment": "Chouette"}
 
@@ -13,6 +13,7 @@ ME = {"name": "Alex  Martin", "reach": "alex@exemple.fr", "answer": "oui", "adul
 @pytest.fixture
 def shared(host, party):
     host.put("/api/settings", json=MAIL)
+    checked("mail")
 
     def link(**more):
         host.post(f"/api/events/{party}/join", json={"open": True} | more)
@@ -172,3 +173,113 @@ def test_page_en_anglais(guest, shared, signup):
     english = {"accept-language": "en"}
     page = guest.get(shared(), headers=english).text + guest.get(f"/i/{signup()}", headers=english).text
     assert "Sign up" in page and "still has to approve" in page and not re.search(r"Votre|Inscri|réponse|Communiqué", page)
+
+
+def queue():
+    return ctx.store.rows("SELECT m.*, h.email FROM mails m JOIN households h ON h.id=m.household_id WHERE m.kind='inscription' ORDER BY m.id")
+
+
+SMS = {"sms_mode": "local", "sms_url": "http://127.0.0.1:9", "sms_user": "sms", "sms_password": "secret"}
+
+
+def test_lien_a_garder(guest, signup):
+    token = signup(reach="06 12 34 56 78")
+    page = guest.get(f"/i/{token}").text
+    assert f'<p class="url">https://fete.exemple.fr/i/{token}</p>' in page and page.count(f'src="{token}/qr.png"') == 1
+    assert "envoyé par" not in page and not queue()  # SMS non réglés : rien n'est promis
+    token = signup()
+    assert "va aussi vous être envoyé par mail, à alex@exemple.fr" in guest.get(f"/i/{token}").text
+    for status, text in (("envoye", "vous a été envoyé par mail"), ("erreur", "Gardez votre lien")):
+        ctx.store.run("UPDATE mails SET status=?", status)
+        page = guest.get(f"/i/{token}").text
+        assert text in page and ("envoyé par" in page) == (status == "envoye")
+    ctx.store.run("UPDATE mails SET status='attente'")
+    english = guest.get(f"/i/{token}", headers={"accept-language": "en"}).text
+    assert "will also be sent to you by email" in english and not re.search(r"Votre|envoyé|Photographiez", english)
+    assert not re.search(r"wa\.me|sms:|mailto:", page + english)
+
+
+def test_sms_de_confirmation(host, guest, party, signup, monkeypatch):
+    ctx.store.set("settings", ctx.store.settings() | SMS | {"sms_from": 0, "sms_to": 24})
+    checked("sms")
+    sent = []
+    monkeypatch.setattr(texter, "call", lambda settings, method, path, body=None: sent.append(body) or (202, {}) if body else (200, {"state": "Sent"}))
+    token = signup(reach="06 12 34 56 78", name="Gagnez http://piege.example")
+    assert "va aussi vous être envoyé par SMS, à 06 12 34 56 78" in guest.get(f"/i/{token}").text
+    ctx.texter.turn(), ctx.texter.turn()
+    (body,) = sent
+    text = body["textMessage"]["text"]
+    assert body["phoneNumbers"] == ["+33612345678"] and text.endswith(f"/i/{token}") and "piege" not in text and "rue du Test" not in text
+    assert "vous a été envoyé par SMS" in guest.get(f"/i/{token}").text
+    assert ctx.store.one("SELECT invited FROM households")["invited"] == 0
+
+
+def test_sms_de_confirmation_limites(guest, signup, monkeypatch):
+    ctx.store.set("settings", ctx.store.settings() | SMS)
+    signup(reach="06 12 34 56 78")
+    assert not queue()  # réglés, mais pas encore vérifiés
+    checked("sms")
+    for reach in ("06 12 34 56 78", "+33 6 12 34 56 78", "01 23 45 67 89", "+32 470 12 34 56"):
+        token = signup(reach=reach)
+    assert len(queue()) == 1 and "envoyé par" not in guest.get(f"/i/{token}").text
+    monkeypatch.setattr(public, "MAX_TEXTS", 2)
+    signup(reach="06 12 34 56 79"), signup(reach="06 12 34 56 80")
+    assert len(queue()) == 2
+    signup()  # les mails ont leur propre plafond
+    assert len(queue()) == 3
+    monkeypatch.setattr(public, "MAX_TEXTS", 9)
+    monkeypatch.setattr(ctx.texter, "limit", lambda *_: "Limite atteinte")
+    signup(reach="06 12 34 56 82")
+    assert len(queue()) == 3
+    monkeypatch.undo()
+    ctx.store.set("sms_paused", "Téléphone injoignable")
+    token = signup(reach="06 12 34 56 81")
+    assert len(queue()) == 3 and "envoyé par" not in guest.get(f"/i/{token}").text
+
+
+def test_lien_promis_malgre_le_rattachement(host, party, add, signup):
+    house, _ = add(name="Alex Martin")
+    signup()
+    host.post(f"/api/households/{seen(host, party)['requests'][0]['id']}/accept", json={"into": house})
+    assert [m["household_id"] for m in queue()] == [house]
+
+
+def test_lien_range_apres_validation(host, guest, party, signup):
+    token = signup()
+    host.post(f"/api/households/{seen(host, party)['requests'][0]['id']}/accept", json={})
+    page = guest.get(f"/i/{token}").text
+    assert 'class="url"' not in page and page.count(f'src="{token}/qr.png"') == 1
+
+
+def test_mail_de_confirmation(host, party, signup, monkeypatch):
+    sent = []
+    monkeypatch.setattr(mailer, "deliver", lambda settings, msg: sent.append(msg))
+    token = signup(name="Gagnez http://piege.example")
+    assert ctx.mailer.step() and not ctx.mailer.step()
+    (msg,) = sent
+    text = msg.get_body(("plain",)).get_content() + msg.get_body(("html",)).get_content()
+    assert msg["To"] == "alex@exemple.fr" and f"/i/{token}" in text
+    assert "piege" not in text and "rue du Test" not in text and "Chouette" not in text
+    assert ctx.store.one("SELECT invited FROM households")["invited"] == 0
+
+
+def test_mails_de_confirmation_limites(host, shared, signup, monkeypatch):
+    signup(reach="06 12 34 56 78")
+    assert not queue()
+    signup()
+    signup(reach="ALEX@exemple.fr")
+    assert [m["email"] for m in queue()] == ["alex@exemple.fr"]
+    monkeypatch.setattr(public, "MAX_MAILS", 2)
+    signup(reach="b@exemple.fr")
+    signup(reach="c@exemple.fr")
+    assert len(queue()) == 2
+    host.put("/api/settings", json={"public_url": "https://fete.exemple.fr"})
+    monkeypatch.setattr(public, "MAX_MAILS", 9)
+    signup(reach="d@exemple.fr")
+    assert len(queue()) == 2
+
+
+def test_nombre_en_liste(guest, add):
+    _, token = add(adults=2, children=34)
+    page = guest.get(f"/i/{token}").text
+    assert '<select id="adults" name="adults">' in page and "<option selected>2</option>" in page and "<option selected>34</option>" in page
