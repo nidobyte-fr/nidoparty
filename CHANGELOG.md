@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0
+
+- **Lien d'inscription** : un même lien pour toute la fête, à partager dans un groupe WhatsApp, un SMS groupé,
+  un mail ou ailleurs. Chaque personne s'y inscrit, puis reçoit son lien personnel pour modifier sa réponse.
+- **Validation** : une inscription ne compte qu'après votre accord. Elle devient un nouveau foyer, ou complète
+  un foyer déjà dans votre liste.
+- Le lieu reste masqué jusqu'à la validation, sauf si vous choisissez de le montrer.
+- Fermé par défaut : ouvrez-le dans **Invités > Lien d'inscription**. Les liens personnels ne changent pas.
+
 ## 0.4.1
 
 - **Alertes Free Mobile** : un espace, la suite de l'adresse (`&msg=...`) ou l'adresse entière collés avec la

@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS households (
   comment TEXT NOT NULL DEFAULT '', answered REAL NOT NULL DEFAULT 0, answered_by TEXT NOT NULL DEFAULT '',
   invited REAL NOT NULL DEFAULT 0, reminded REAL NOT NULL DEFAULT 0, created REAL NOT NULL);
 CREATE INDEX IF NOT EXISTS households_event ON households(event_id);
+-- Lien reçu à l'inscription, gardé quand l'inscription est rattachée à un foyer déjà dans la liste.
+CREATE TABLE IF NOT EXISTS aliases (token TEXT PRIMARY KEY, household_id INTEGER NOT NULL REFERENCES households(id) ON DELETE CASCADE);
 CREATE TABLE IF NOT EXISTS mails (
   id INTEGER PRIMARY KEY, household_id INTEGER NOT NULL REFERENCES households(id) ON DELETE CASCADE, kind TEXT NOT NULL, status TEXT NOT NULL,
   tries INTEGER NOT NULL DEFAULT 0, next_try REAL NOT NULL DEFAULT 0, message TEXT NOT NULL DEFAULT '', created REAL NOT NULL, updated REAL NOT NULL);
@@ -68,7 +70,10 @@ CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 # Colonnes ajoutées après la première version : (table, colonne, définition).
 ADDED = [("events", "show_shares", "INTEGER NOT NULL DEFAULT 0"), ("events", "sms_text", "TEXT NOT NULL DEFAULT ''"),
          ("events", "lang", "TEXT NOT NULL DEFAULT 'fr'"),
+         ("events", "join_token", "TEXT NOT NULL DEFAULT ''"), ("events", "join_open", "INTEGER NOT NULL DEFAULT 0"),
+         ("events", "join_place", "INTEGER NOT NULL DEFAULT 0"), ("households", "pending", "INTEGER NOT NULL DEFAULT 0"),
          ("mails", "channel", "TEXT NOT NULL DEFAULT 'mail'"), ("mails", "ref", "TEXT NOT NULL DEFAULT ''")]
+# join_* : lien commun d'inscription. pending : inscription que l'organisateur n'a pas encore validée.
 # Montants en centimes. Réponse : '' (pas encore), oui, non, peutetre. Mails : attente, encours, envoye, erreur.
 # Canal d'un message : mail, sms (passerelle), ou whatsapp et telephone (envoyé à la main, noté par l'organisateur).
 SETTINGS = {"public_url": "", "smtp_host": "", "smtp_port": 587, "smtp_security": "starttls", "smtp_user": "", "smtp_password": "",
