@@ -159,6 +159,7 @@ const EN = {
   "Un même lien pour tout le monde, à partager dans un groupe WhatsApp, un SMS groupé ou ailleurs. Chaque personne s'inscrit elle-même.": "One link for everyone, to share in a WhatsApp group, a group text or anywhere else. Each person signs up themselves.",
   "Valider moi-même chaque inscription": "Approve each sign-up myself",
   "Sans cette case, la personne rejoint tout de suite votre liste et voit le lieu. Seule exception : si son nom, son mail ou son numéro est déjà dans votre liste, vous validez, pour éviter un doublon.": "Unless this is ticked, the person joins your list right away and sees the place. One exception: if their name, email or number is already on your list, you approve them, to avoid a duplicate.",
+  "dont {n}": "including {n}", "Régime": "Diet",
 };
 const EN_SERVER = [
   [/^Fichier trop long : (\d+) lignes au plus$/, "File too long: $1 rows at most"],
