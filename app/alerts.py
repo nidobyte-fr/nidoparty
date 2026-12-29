@@ -5,6 +5,7 @@ from __future__ import annotations
 import http.client
 import logging
 import os
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -24,10 +25,17 @@ def ready(settings):
     return bool(settings["free_user"] and settings["free_key"])
 
 
+def clean(key):
+    """La clé seule, même collée avec des espaces, la suite de l'adresse d'exemple de Free ou l'adresse entière."""
+    key = "".join(key.split())
+    if found := re.search(r"(?:^|[?&])pass=([^&]*)", key):
+        key = urllib.parse.unquote(found[1])
+    return re.sub(r"&(?:msg|user)=.*", "", key)
+
+
 def send(settings, text):
     """Code HTTP de Free, 0 si le service est injoignable. L'adresse contient la clé : elle ne va jamais dans le journal."""
-    key = "".join(settings["free_key"].split())  # un copier-coller ajoute souvent un espace, que Free refuse
-    query = urllib.parse.urlencode({"user": settings["free_user"], "pass": key, "msg": text}, quote_via=urllib.parse.quote)
+    query = urllib.parse.urlencode({"user": settings["free_user"], "pass": clean(settings["free_key"]), "msg": text}, quote_via=urllib.parse.quote)
     try:
         with urllib.request.urlopen(f"{URL}?{query}", timeout=20) as answer:
             return answer.status

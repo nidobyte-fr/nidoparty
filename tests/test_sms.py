@@ -270,6 +270,11 @@ def test_alerte_free(host, guest, party, add, phone, monkeypatch):
     assert host.post("/api/settings/test-free").status_code == 200 and host.get("/api/state").json()["free_error"] == ""
 
 
+@pytest.mark.parametrize("pasted", ["AbC123", " AbC123\n", "AbC123&msg=%40%40TEXT%40%40", "pass=AbC123&msg=x", "https://smsapi.free-mobile.fr/sendmsg?user=1&pass=AbC123&msg=x"])
+def test_cle_free_collee_avec_autre_chose(pasted):
+    assert alerts.clean(pasted) == "AbC123"
+
+
 def test_base_plus_ancienne(tmp_path):
     """Une base 0.2.1, sans canal ni identifiant de SMS, est complétée à l'ouverture."""
     db = sqlite3.connect(tmp_path / "vieux.db")
