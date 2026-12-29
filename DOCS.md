@@ -5,8 +5,8 @@
 1. Ouvrez **NidoFête** dans le panneau latéral et créez votre fête.
 2. Dans **Invitation**, complétez la date, le lieu et le message, puis **Voir la page des invités**.
 3. Dans **Invités**, ajoutez les foyers un par un, ou importez un fichier CSV.
-4. Dans **Réglages**, renseignez l'adresse publique et l'envoi de mails (voir plus bas).
-5. Envoyez-vous un mail d'essai, puis essayez avec un foyer à votre propre adresse avant d'inviter tout le monde.
+4. Dans **Réglages**, renseignez l'adresse publique (voir plus bas).
+5. Essayez avec un foyer à votre propre numéro ou adresse avant d'inviter tout le monde.
 
 ## Rendre les invitations accessibles
 
@@ -30,7 +30,7 @@ Chaque foyer a son lien, impossible à deviner. Qui a le lien peut voir et modif
 foyer, mais rien des autres. Un lien transféré par erreur se remplace dans la fiche du foyer : l'ancien
 cesse de marcher tout de suite.
 
-Sans adresse mail, envoyez le lien par WhatsApp ou SMS (voir plus bas).
+Envoyez-le avec les boutons en face de chaque foyer (voir plus bas).
 
 ## Lien d'inscription
 
@@ -61,9 +61,27 @@ Chaque invité voit sa page dans la langue de son appareil, en français ou en a
 le lien en haut de la page. Les mails, les SMS et les messages WhatsApp partent dans la **langue des invités**
 choisie dans l'onglet Invitation. Vos propres textes (titre, message, sondages) ne sont pas traduits.
 
-## Mails
+## WhatsApp, SMS et mail, à la main
 
-Les mails partent de votre propre messagerie, un toutes les quelques secondes. Votre fournisseur peut
+En face de chaque foyer, et dans sa fiche, **WhatsApp**, **SMS** et **Mail** ouvrent votre appli avec le
+destinataire et le message déjà remplis. Vous relisez, puis vous envoyez. Il suffit que l'adresse publique soit
+renseignée et que la fiche contienne un numéro de portable ou une adresse mail. **SMS** est grisé sur un
+ordinateur ; **WhatsApp** y ouvre WhatsApp Web ou l'appli installée.
+
+Dans la liste, le message suit la situation : **Inviter**, **Relancer** ou **Demander son avis** sur un sondage.
+Les boutons disparaissent pendant trois jours après un envoi noté, pour un foyer « À voir » et quand il n'y a
+plus rien à demander. La fiche les garde toujours.
+
+NidoFête ne peut pas savoir si vous avez envoyé le message : au retour, touchez **Oui, le noter** pour
+que le foyer compte comme invité. Si l'appli ne s'ouvre pas, **Copier le texte** fait le même travail.
+
+Le texte se modifie avant chaque envoi. Pour le changer partout, remplissez **Message court** dans
+Invitation, avec `{nom}`, `{fete}`, `{date}` et `{lien}`.
+
+## Mails automatiques
+
+Facultatif, pour écrire à tous les foyers en une fois. Réglez **Réglages > Envoi automatique de mails**. Les mails
+partent de votre propre messagerie, un toutes les quelques secondes. Votre fournisseur peut
 limiter le nombre d'envois par jour : vérifiez avant une longue liste.
 
 - **Envoyer l'invitation** : aux foyers cochés, sinon aux foyers « Sûr » pas encore invités.
@@ -74,23 +92,11 @@ limiter le nombre d'envois par jour : vérifiez avant une longue liste.
 Rien ne part sans confirmation, et aucun rappel n'est automatique. Un envoi coupé en route n'est pas
 refait tout seul, pour ne pas écrire deux fois à la même personne.
 
-## WhatsApp et SMS, à la main
-
-Dans la fiche d'un foyer, **WhatsApp** et **SMS** ouvrent l'appli de votre téléphone avec le numéro et le
-message déjà remplis. Vous relisez, puis vous envoyez. Ces boutons marchent sans réglage, dès que
-l'adresse publique est renseignée et que la fiche contient un numéro de portable.
-
-NidoFête ne peut pas savoir si vous avez envoyé le message : au retour, touchez **Oui, le noter** pour
-que le foyer compte comme invité. Si l'appli ne s'ouvre pas, **Copier le texte** fait le même travail.
-
-Le texte se modifie avant chaque envoi. Pour le changer partout, remplissez **Message court** dans
-Invitation, avec `{nom}`, `{fete}`, `{date}` et `{lien}`.
-
 ## SMS automatiques
 
 Il faut un téléphone Android avec une carte SIM et l'appli libre
 [SMS Gateway](https://github.com/capcom6/android-sms-gateway). Les SMS partent de votre ligne. Sans cela, les
-boutons WhatsApp et SMS de chaque foyer suffisent pour écrire à la main.
+boutons en face de chaque foyer suffisent pour écrire à la main.
 
 1. Téléchargez le fichier APK depuis GitHub (l'appli n'est pas sur le Play Store) et installez-le selon la
    [notice](https://docs.sms-gate.app/installation/). Android peut afficher un avertissement ou bloquer

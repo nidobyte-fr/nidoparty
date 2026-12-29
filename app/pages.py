@@ -199,10 +199,13 @@ def invitation(event, house, closed=False, saved=False, error="", css="../style.
     return _document(event["title"], event["theme"], css, head + asks + form + (_share(share, lang) if share else ""), _og(event, lang), lang)
 
 
+def subject(event, kind):
+    return tr(event["lang"], {"rappel": "Rappel : {title}", "sondage": "Votre avis : {title}"}.get(kind, "Invitation : {title}"), title=event["title"])
+
+
 def mail(event, house, kind, link, questions=()):
     """Renvoie (objet, texte, html), dans la langue choisie pour la fête."""
     lang, remind, poll = event["lang"], kind == "rappel", kind == "sondage"
-    subject = tr(lang, "Rappel : {title}" if remind else "Votre avis : {title}" if poll else "Invitation : {title}", title=event["title"])
     intro = tr(lang, "Nous n'avons pas encore votre réponse, et elle nous aide à tout préparer.") if remind else event["message"] or tr(lang, "Vous avez une invitation !")
     ask = tr(lang, "Merci de nous dire{until} si vous serez là :", until=_until(event))
     if poll:
@@ -221,7 +224,7 @@ def mail(event, house, kind, link, questions=()):
 <div style="padding:26px 28px">{para(hello)}{para(intro)}{para(chr(10).join(facts), "font-weight:bold")}{para(ask)}
 <p style="margin:0 0 20px"><a href="{escape(link)}" style="display:inline-block;background:{color};color:#fff;text-decoration:none;font-weight:bold;padding:13px 22px;border-radius:8px">{button}</a></p>
 {para(end)}{para(event["host"])}<p style="margin:0;color:#62647a;font-size:13px">{private}</p></div></div></body></html>"""
-    return subject, text, html
+    return subject(event, kind), text, html
 
 
 def _until(event):

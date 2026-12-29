@@ -49,6 +49,7 @@ iframe { width:100%; height:62vh; border:1px solid var(--line); border-radius:8p
 .pay { display:grid; grid-template-columns:1.3fr 1fr 1.2fr 1.2fr auto; gap:8px; align-items:end; padding:10px 0; border-top:1px solid var(--line); } .pay label { font-size:.82rem; color:var(--muted); }
 .gauge { height:7px; border-radius:4px; background:var(--chip); overflow:hidden; margin-top:6px; } .gauge i { display:block; height:100%; background:var(--accent); }
 .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; } .quote { border:1px solid var(--line); border-radius:8px; padding:2px 12px 12px; margin-top:10px; } .quote:has([data-q=chosen]:checked) { border-color:var(--accent); background:var(--soft); }
+summary { cursor:pointer; } summary h2 { display:inline; } details[open] > summary { margin-bottom:6px; }
 .opt { display:flex; gap:8px; margin-top:8px; }
 #toast { position:fixed; inset:auto auto 24px 50%; transform:translateX(-50%); background:var(--text); color:var(--bg); padding:10px 16px; border-radius:8px; z-index:30; width:max-content; max-width:calc(100vw - 32px); margin:0; border:0; }
 @media (max-width:640px) { .two { grid-template-columns:1fr; } .two.keep { grid-template-columns:1fr 1fr; } .pay { grid-template-columns:1fr 1fr; } .list > li { flex-wrap:wrap; } }
@@ -228,7 +229,7 @@ function guests() {
   view.innerHTML = `${requestCard()}<div class="row bar"><button class="btn primary" id="g-add">${L("Ajouter un foyer")}</button><button class="btn" id="g-join">${L("Lien d'inscription")}</button><button class="btn" id="g-import">${L("Importer")}</button><a class="btn" href="api/events/${E.event.id}/export.csv?lang=${lang}" download="${lang === "en" ? "guests" : "invites"}.csv">${L("Exporter")}</a></div>
     <div class="row bar"><input type="search" id="g-q" class="grow" style="min-width:180px" placeholder="${L("Chercher un nom ou un groupe")}" aria-label="${L("Chercher un invité")}" value="${esc(filter.q)}"><select id="g-answer" aria-label="${L("Filtrer par réponse")}" style="width:auto">${[["all", "Toutes les réponses"], ["", "Pas de réponse"], ["oui", "Oui"], ["peutetre", "Peut-être"], ["non", "Non"]].map(([k, t]) => `<option value="${k}" ${k === filter.answer ? "selected" : ""}>${L(t)}</option>`).join("")}</select></div>
     ${E.pending ? `<p class="note row"><span class="grow">${L("{n} en attente d'envoi. {note}", { n: plural(E.pending, "message"), note: esc(smsPending() ? S.sms.paused ? L("Les SMS sont arrêtés.") : T(S.sms.note) : "") })}</span><button class="btn end" id="g-cancel">${L("Annuler ceux qui restent")}</button></p>` : ""}
-    ${smsPaused()}<div class="card"><div class="row" style="padding-bottom:10px;border-bottom:1px solid var(--line)"><label class="check" style="margin:0"><input type="checkbox" id="g-all">${L("Tout choisir")}</label><span class="end row"><button class="btn" id="g-inv">${L("Envoyer l'invitation")}</button><button class="btn" id="g-rem">${L("Relancer")}</button></span></div><ul class="list" id="g-list"></ul></div>`;
+    ${smsPaused()}<div class="card"><div class="row" ${bulk() ? "" : "hidden"} style="padding-bottom:10px;border-bottom:1px solid var(--line)"><label class="check" style="margin:0"><input type="checkbox" id="g-all">${L("Tout choisir")}</label><span class="end row"><button class="btn" id="g-inv">${L("Envoyer l'invitation")}</button><button class="btn" id="g-rem">${L("Relancer")}</button></span></div><ul class="list" id="g-list"></ul></div>`;
   $("#g-add").onclick = () => houseForm(); $("#g-import").onclick = importForm; $("#g-join").onclick = () => joinForm(); bindRequests();
   $("#g-q").oninput = e => { filter.q = e.target.value; listGuests(); }; $("#g-answer").onchange = e => { filter.answer = e.target.value; listGuests(); };
   $("#g-all").onchange = e => { E.households.filter(matches).forEach(h => e.target.checked ? picked.add(h.id) : picked.delete(h.id)); listGuests(); };
@@ -240,11 +241,37 @@ function guests() {
 const smsPending = () => E.households.some(h => h.mail?.channel === "sms" && ["attente", "encours"].includes(h.mail.status));
 const smsPaused = () => S.sms.paused ? `<p class="note err row"><span class="grow">${L("Envoi des SMS arrêté : {reason}.", { reason: esc(T(S.sms.paused)) })}</span><button type="button" class="btn" data-resume>${L("Reprendre")}</button></p>` : "";
 const bindResume = () => $$("[data-resume]").forEach(b => b.onclick = () => busy(b, async () => { await api("sms/resume", "POST"); await reload(); toast("Envoi des SMS repris"); }));
+// Boutons de contact : l'appli s'ouvre avec le message prêt, l'envoi reste à la main.
+const ways = h => [...(h.number ? ["whatsapp", "telephone"] : []), ...(h.email ? ["mail"] : [])];
+// Un ordinateur n'envoie pas de SMS : le bouton reste visible, grisé. Un iPad se présente comme un Mac, avec un écran tactile.
+const PHONE = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const smsName = () => lang === "en" ? "Text message" : "SMS", noSms = () => `<span title="${L("Depuis un téléphone seulement")}"><button type="button" class="btn" disabled>${smsName()}</button></span>`;
+const way = (k, css, more = "") => k === "telephone" && !PHONE ? noSms() : `<a class="${css}" data-way="${k}" ${more} ${k === "whatsapp" ? 'target="_blank" rel="noopener noreferrer"' : ""}>${k === "whatsapp" ? "WhatsApp" : k === "mail" ? L("Mail") : smsName()}</a>`;
+const wayLink = (h, k, kind, text) => { const t = encodeURIComponent(text); return k === "whatsapp" ? `https://wa.me/${h.number}?text=${t}` : k === "telephone" ? `sms:+${h.number}?&body=${t}`
+  : `mailto:${encodeURIComponent(h.email).replace("%40", "@")}?subject=${encodeURIComponent(h.texts[kind].subject)}&body=${t}`; };
+const written = new Map();  // foyer : message ouvert dans une appli, à confirmer
+const CALLS = { invitation: "Inviter par", rappel: "Relancer par", sondage: "Demander son avis par" };
+// Message utile à ce foyer maintenant. Rien s'il a répondu à tout, s'il est « À voir » ou contacté il y a moins de trois jours.
+function nextKind(h) {
+  if (E.event.closed || h.invite === "avoir" || !h.texts.invitation || ["attente", "encours"].includes(h.mail?.status)) return "";
+  if (Math.max(h.invited, h.reminded, h.asked) > Date.now() / 1000 - 3 * 86400) return "";
+  const dateFirst = !E.event.day && E.polls.some(p => !p.closed && p.kind === "date");
+  return !h.answer && !h.invited ? "invitation" : h.to_vote && (h.answer || dateFirst) ? "sondage" : !h.answer && !dateFirst ? "rappel" : "";
+}
+function contactRow(h) {
+  const w = written.get(h.id);
+  if (w) return `<span class="row"><span class="small">${L("Message envoyé par {by} ?", { by: L(CHANNELS[w.channel]) })}</span><button class="btn" data-sent="${h.id}">${L("Oui, le noter")}</button><button class="btn" data-unsent="${h.id}">${L("Non")}</button></span>`;
+  const kind = nextKind(h), list = ways(h);
+  return kind && list.length ? `<span class="row"><span class="muted small">${L(CALLS[kind])}</span>${list.map(k => way(k, "btn", `data-h="${h.id}" href="${esc(wayLink(h, k, kind, h.texts[kind].text))}" aria-label="${esc(`${L(CALLS[kind])} ${k === "whatsapp" ? "WhatsApp" : k === "mail" ? L("Mail") : "SMS"}${colon()}${h.name}`)}"`)).join("")}</span>` : "";
+}
 function listGuests() {
   const rows = E.households.filter(matches);
   $("#g-list").innerHTML = rows.map(h => { const came = ["oui", "peutetre"].includes(h.answer), more = came && h.r_adults + h.r_children > h.adults + h.children;
-    return `<li><input type="checkbox" data-pick="${h.id}" aria-label="${L("Choisir {name}", { name: esc(h.name) })}" ${picked.has(h.id) ? "checked" : ""}><button class="item grow" data-id="${h.id}"><b>${esc(h.name)}</b>${h.grp ? ` <span class="muted">${esc(h.grp)}</span>` : ""}<br><span class="muted small">${came ? people(h.r_adults, h.r_children) : people(h.adults, h.children) + (h.answer ? "" : ` (${L("estimation")})`)}${h.diet ? ", " + esc(h.diet) : ""}</span></button>
-      <span class="row">${h.invite === "avoir" ? tag(["À voir", "warn"]) : ""}${more ? tag(["Plus que prévu", "warn"]) : ""}${mailTag(h)}${tag(ANSWERS[h.answer])}</span></li>`; }).join("") || `<li class="muted">${L("Aucun invité ne correspond.")}</li>`;
+    return `<li><input type="checkbox" ${bulk() ? "" : "hidden"} data-pick="${h.id}" aria-label="${L("Choisir {name}", { name: esc(h.name) })}" ${picked.has(h.id) ? "checked" : ""}><button class="item grow" data-id="${h.id}"><b>${esc(h.name)}</b>${h.grp ? ` <span class="muted">${esc(h.grp)}</span>` : ""}<br><span class="muted small">${came ? people(h.r_adults, h.r_children) : people(h.adults, h.children) + (h.answer ? "" : ` (${L("estimation")})`)}${h.diet ? ", " + esc(h.diet) : ""}</span></button>
+      <span class="row">${h.invite === "avoir" ? tag(["À voir", "warn"]) : ""}${more ? tag(["Plus que prévu", "warn"]) : ""}${mailTag(h)}${tag(ANSWERS[h.answer])}</span>${contactRow(h)}</li>`; }).join("") || `<li class="muted">${L("Aucun invité ne correspond.")}</li>`;
+  $$("[data-way]", view).forEach(a => a.onclick = () => { const h = E.households.find(h => h.id == a.dataset.h); written.set(h.id, { kind: nextKind(h), channel: a.dataset.way }); setTimeout(listGuests, 300); });
+  $$("[data-unsent]", view).forEach(b => b.onclick = () => { written.delete(+b.dataset.unsent); listGuests(); });
+  $$("[data-sent]", view).forEach(b => b.onclick = () => busy(b, async () => { const id = +b.dataset.sent; await api(`households/${id}/sent`, "POST", written.get(id)); written.delete(id); await reload(); toast("Envoi noté"); }));
   $$("[data-id]", view).forEach(b => b.onclick = () => houseForm(E.households.find(h => h.id == b.dataset.id)));
   $$("[data-pick]", view).forEach(b => b.onchange = () => b.checked ? picked.add(+b.dataset.pick) : picked.delete(+b.dataset.pick));
 }
@@ -267,13 +294,13 @@ function joinForm() {
     <label class="check"><input type="checkbox" id="j-on" ${on ? "checked" : ""}>${L("Inscriptions ouvertes")}</label>
     <label class="check"><input type="checkbox" id="j-place" ${place ? "checked" : ""}>${L("Montrer le lieu avant la validation")}</label><p class="help">${L("Le lien peut circuler. Sans cette case, le lieu n'apparaît qu'aux personnes que vous avez validées. Vérifiez aussi que votre message aux invités ne le donne pas.")}</p>
     ${!on ? "" : E.event.closed ? `<p class="note" style="margin-top:14px">${L("Les réponses sont closes pour cette fête")}</p>` : !j.link ? `<p class="note" style="margin-top:14px">${L("Le lien apparaîtra ici une fois l'adresse publique renseignée dans les réglages.")}</p>` : `<div class="quote" style="margin-top:14px">${kinds.length > 1 ? pick("j-kind", "Message à partager", [["invitation", "Invitation"], ["relance", "Relance avec le nombre de oui"]], "invitation") : ""}${area("j-msg", "Texte", j.texts.invitation, 4, 1000)}
-      <div class="row" style="margin-top:10px">${navigator.share ? `<button type="button" class="btn primary" id="j-share">${L("Partager")}</button>` : ""}<a class="btn" id="j-wa" target="_blank" rel="noopener noreferrer">WhatsApp</a><a class="btn" id="j-sms">${lang === "en" ? "Text message" : "SMS"}</a><a class="btn" id="j-mail">${L("Mail")}</a><button type="button" class="btn" id="j-text">${L("Copier le texte")}</button><button type="button" class="btn" id="j-copy">${L("Copier le lien seul")}</button></div>
+      <div class="row" style="margin-top:10px">${navigator.share ? `<button type="button" class="btn primary" id="j-share">${L("Partager")}</button>` : ""}<a class="btn" id="j-wa" target="_blank" rel="noopener noreferrer">WhatsApp</a>${PHONE ? `<a class="btn" id="j-sms">${smsName()}</a>` : noSms()}<a class="btn" id="j-mail">${L("Mail")}</a><button type="button" class="btn" id="j-text">${L("Copier le texte")}</button><button type="button" class="btn" id="j-copy">${L("Copier le lien seul")}</button></div>
       <p class="help">${L("Votre appli s'ouvre avec le message prêt : choisissez-y le groupe ou les destinataires.")}</p></div>
     <p><button type="button" class="btn" id="j-renew">${L("Remplacer ce lien")}</button></p>`}</div><div class="foot"><button class="btn" data-close>${L("Fermer")}</button></div>`);
   const save = more => api(`events/${E.event.id}/join`, "POST", { open: $("#j-on").checked, show_place: $("#j-place").checked, ...more }).then(reload).then(joinForm);
   $("#j-on").onchange = $("#j-place").onchange = e => busy(e.target, () => save({}).catch(err => { e.target.checked = !e.target.checked; throw err; }));
   if (!$("#j-msg")) return;
-  const text = () => $("#j-msg").value, links = () => { const t = encodeURIComponent(text()); $("#j-wa").href = `https://wa.me/?text=${t}`; $("#j-sms").href = `sms:?&body=${t}`; $("#j-mail").href = `mailto:?subject=${encodeURIComponent(E.event.title)}&body=${t}`; };
+  const text = () => $("#j-msg").value, links = () => { const t = encodeURIComponent(text()); $("#j-wa").href = `https://wa.me/?text=${t}`; if (PHONE) $("#j-sms").href = `sms:?&body=${t}`; $("#j-mail").href = `mailto:?subject=${encodeURIComponent(E.event.title)}&body=${t}`; };
   links(); $("#j-msg").oninput = links; if ($("#j-kind")) $("#j-kind").onchange = e => { $("#j-msg").value = j.texts[e.target.value]; links(); };
   $("#j-text").onclick = e => busy(e.target, () => copy(text())); $("#j-copy").onclick = e => busy(e.target, () => copy(j.link));
   if ($("#j-share")) $("#j-share").onclick = () => navigator.share({ text: text() }).catch(err => { if (err.name !== "AbortError") toast("Partage refusé par le navigateur : copiez le texte"); });
@@ -284,7 +311,7 @@ function houseForm(h) {
   const groups = [...new Set([...["Famille", "Amis", "Collègues", "Voisins"].map(x => L(x)), ...E.households.map(x => x.grp).filter(Boolean)])];
   open(`<form><div class="dlg"><h2>${isNew ? L("Ajouter un foyer") : esc(h.name)}</h2>
     ${isNew ? "" : h.link ? `<div class="quote" style="margin-top:12px"><div class="two">${pick("h-kind", "Message à envoyer", [["invitation", "Invitation"], ["rappel", "Rappel"], ...(h.to_vote ? [["sondage", "Avis sur les sondages"]] : [])], h.invited && !h.answer ? "rappel" : "invitation")}</div>${area("h-msg", "Texte", "", 6, 1000)}
-      <div class="row" style="margin-top:10px">${h.number ? `<a class="btn primary" id="h-wa" target="_blank" rel="noopener noreferrer">${L("WhatsApp")}</a><a class="btn primary" id="h-sms">${lang === "en" ? "Text message" : "SMS"}</a>` : ""}<button type="button" class="btn" id="h-text">${L("Copier le texte")}</button><button type="button" class="btn" id="h-copy">${L("Copier le lien seul")}</button></div>
+      <div class="row" style="margin-top:10px">${ways(h).map(k => way(k, "btn primary")).join("")}<button type="button" class="btn" id="h-text">${L("Copier le texte")}</button><button type="button" class="btn" id="h-copy">${L("Copier le lien seul")}</button></div>
       <p class="help">${h.number ? L("Votre appli s'ouvre avec le message prêt pour le +{number}. Rien ne part sans vous.", { number: esc(h.number) }) : h.phone ? L("Numéro de portable non reconnu : corrigez-le puis enregistrez pour envoyer par WhatsApp ou SMS.") : L("Enregistrez un numéro de portable pour envoyer par WhatsApp ou SMS.")}</p><p class="note row" id="h-sent" hidden><span class="grow"></span><button type="button" class="btn">${L("Oui, le noter")}</button></p></div>` : `<p class="help">${L("Le lien personnel apparaîtra ici une fois l'adresse publique renseignée dans les réglages.")}</p>`}
     ${field("h-name", "Personne ou foyer", h.name, 'required maxlength="120"', "Ce nom apparaît sur l'invitation.")}
     <div class="two">${field("h-grp", "Groupe", h.grp, 'maxlength="60" list="h-groups"')}${pick("h-invite", "Invitation", [["oui", "Sûr"], ["avoir", "À voir"]], h.invite)}</div><datalist id="h-groups">${groups.map(g => `<option value="${esc(g)}">`).join("")}</datalist>
@@ -309,12 +336,12 @@ function houseForm(h) {
 }
 // Ouvre l'appli du téléphone avec le message prêt. L'envoi se fait hors de NidoFête : c'est à l'organisateur de le confirmer.
 function bindDirect(h) {
-  const links = () => { if (!h.number) return; const t = encodeURIComponent($("#h-msg").value); $("#h-wa").href = `https://wa.me/${h.number}?text=${t}`; $("#h-sms").href = `sms:+${h.number}?&body=${t}`; };
+  const at = $$("[data-way]", dlg), links = () => at.forEach(a => a.href = wayLink(h, a.dataset.way, val("h-kind"), $("#h-msg").value));
   const fill = () => { $("#h-msg").value = h.texts[val("h-kind")].text; links(); }; fill();
-  $("#h-kind").onchange = fill; $("#h-msg").oninput = links; if (!h.number) return;
+  $("#h-kind").onchange = fill; $("#h-msg").oninput = links;
   const ask = channel => { const note = $("#h-sent"), kind = val("h-kind"); note.hidden = false; $("span", note).textContent = L("Message envoyé par {by} ?", { by: CHANNELS[channel] });
-    $("button", note).onclick = e => busy(e.target, async () => { await api(`households/${h.id}/sent`, "POST", { kind, channel }); dlg.close(); await reload(); toast("Envoi noté"); }); };
-  $("#h-wa").addEventListener("click", () => ask("whatsapp")); $("#h-sms").addEventListener("click", () => ask("telephone"));
+    $("button", note).onclick = e => busy(e.target, async () => { await api(`households/${h.id}/sent`, "POST", { kind, channel }); written.delete(h.id); dlg.close(); await reload(); toast("Envoi noté"); }); };
+  at.forEach(a => a.addEventListener("click", () => ask(a.dataset.way)));
 }
 function importForm() {
   let file = null;
@@ -325,9 +352,11 @@ function importForm() {
     catch (err) { $("#i-out").innerHTML = `<p class="note err">${esc(err.message)}</p>`; } };
   $("#i-go").onclick = e => busy(e.target, async () => { const r = await call(false); dlg.close(); await reload(); toast(plural(r.added, "foyer ajouté", "foyers ajoutés")); });
 }
+const bulk = () => S.mail_ready || (S.sms.ready && S.settings.public_url);  // un envoi automatique est réglé
 function sendForm(kind, channel) {
   const ways = [S.mail_ready && "mail", S.sms.ready && S.settings.public_url && "sms"].filter(Boolean);
-  if (!ways.length) { tab = "settings"; show(); return toast("Renseignez d'abord l'adresse publique, puis l'envoi de mails ou de SMS"); }
+  if (!S.settings.public_url) { show("settings"); return toast("Renseignez d'abord l'adresse publique dans les réglages"); }
+  if (!ways.length) { show("guests"); return toast("Écrivez à chaque foyer avec les boutons en face de son nom"); }
   channel = ways.includes(channel) ? channel : ways[0];
   const sms = channel === "sms", some = n => sms ? L(n === 1 ? "1 SMS" : "{n} SMS", { n }) : plural(n, "mail"), conf = S.settings;
   const remind = kind === "rappel", poll = kind === "sondage", recent = Date.now() / 1000 - 3 * 86400, chosen = poll ? [] : E.households.filter(h => picked.has(h.id));
@@ -480,12 +509,13 @@ function eventView() {
 function settings() {
   const s = S.settings;
   view.innerHTML = `<form><div class="card"><h2>${L("Accès des invités")}</h2>${field("s-url", "Adresse publique", s.public_url, 'type="url" maxlength="200" placeholder="https://fete.exemple.fr"', "L'adresse qui mène au port des invités (8098) depuis Internet. Elle sert à fabriquer les liens personnels. N'exposez pas la page de l'organisateur (8099).")}
-      ${s.public_url.startsWith("http:") ? `<p class="note" style="margin:12px 0 0">${L("Cette adresse n'est pas chiffrée. Utilisez https avant d'envoyer des invitations.")}</p>` : ""}</div>
-    <div class="card"><h2>${L("Envoi de mails")}</h2><p class="help">${L("Les identifiants SMTP de votre messagerie. Certains fournisseurs, dont Gmail, demandent un mot de passe d'application.")}</p>
+      ${s.public_url.startsWith("http:") ? `<p class="note" style="margin:12px 0 0">${L("Cette adresse n'est pas chiffrée. Utilisez https avant d'envoyer des invitations.")}</p>` : ""}
+      ${field("s-prefix", "Indicatif de votre pays", s.phone_prefix, 'inputmode="numeric" maxlength="3" required', "33 pour la France. Sert aux numéros qui commencent par 0. L'envoi automatique n'écrit pas aux numéros d'un autre pays.")}</div>
+    <details class="card" ${s.smtp_host ? "open" : ""}><summary><h2>${L("Envoi automatique de mails")}</h2> ${tag(["Facultatif", ""])}</summary><p class="help">${L("Pour écrire à vos invités, il n'y a rien à régler ici : utilisez les boutons en face de chaque foyer. Cet envoi sert à écrire à tous les foyers en une fois.")}</p><p class="help">${L("Les identifiants SMTP de votre messagerie. Certains fournisseurs, dont Gmail, demandent un mot de passe d'application.")}</p>
       <div class="two">${field("s-host", "Serveur SMTP", s.smtp_host, 'maxlength="200" placeholder="smtp.exemple.fr"')}<div class="two keep">${pick("s-sec", "Sécurité", [["starttls", "STARTTLS"], ["ssl", "SSL/TLS"], ["none", "Aucune"]], s.smtp_security)}${field("s-port", "Port", s.smtp_port, 'type="number" min="1" max="65535" required')}</div></div>
       <div class="two">${field("s-user", "Identifiant", s.smtp_user, 'maxlength="200" autocomplete="off"')}${field("s-pass", "Mot de passe", "", `type="password" autocomplete="new-password" ${kept(s.has_password)}`, s.has_password ? KEPT : "")}</div>
-      <div class="two">${field("s-name", "Nom de l'expéditeur", s.from_name, 'maxlength="120"')}${field("s-from", "Adresse d'expédition", s.from_email, 'type="email" maxlength="200"')}</div></div>
-    ${smsPaused()}<div class="card"><h2>${L("Envoi automatique de SMS")}</h2><p class="help">${L("Facultatif. Pour envoyer vos messages un par un, il n'y a rien à installer ni à régler ici : ouvrez la fiche d'un foyer et utilisez les boutons WhatsApp ou SMS.")}</p>
+      <div class="two">${field("s-name", "Nom de l'expéditeur", s.from_name, 'maxlength="120"')}${field("s-from", "Adresse d'expédition", s.from_email, 'type="email" maxlength="200"')}</div></details>
+    ${smsPaused()}<details class="card" ${s.sms_mode ? "open" : ""}><summary><h2>${L("Envoi automatique de SMS")}</h2> ${tag(["Facultatif", ""])}</summary>
       <p class="help">${L("Pour que les SMS partent tout seuls, il faut un téléphone Android avec une carte SIM, toujours allumé, et l'appli libre {app}. Elle n'est pas sur le Play Store : son fichier APK se télécharge sur GitHub.", { app: `<a href="https://docs.sms-gate.app/installation/" target="_blank" rel="noopener noreferrer">SMS Gateway</a>` })}</p>
       ${pick("s-gmode", "Passerelle", [["", "Aucune"], ["local", "Téléphone sur le réseau local"], ["cloud", "Service en ligne sms-gate.app"], ["private", "Serveur privé"]], s.sms_mode)}
       <div id="s-gate"><div id="s-gurl">${field("s-gurl-v", "Adresse", s.sms_url, 'maxlength="200" placeholder="http://192.168.1.20:8080"', "<span></span>")}</div><p class="note" id="s-gcloud" style="margin:12px 0 0">${L("Les numéros et les messages passent par les serveurs de sms-gate.app. En réseau local, ils restent chez vous.")}</p>
@@ -494,17 +524,17 @@ function settings() {
       <h3 style="margin-top:18px">${L("Limites")}</h3><p class="help">${L("Un opérateur peut suspendre une ligne qui écrit à beaucoup de monde en peu de temps. Gardez des valeurs basses. Un message long compte pour plusieurs SMS.")}</p>
       <div class="two keep">${field("s-ghour", "SMS par heure", s.sms_hour, 'type="number" min="1" max="60" required')}${field("s-gday", "SMS par jour", s.sms_day, 'type="number" min="1" max="200" required')}</div>
       <div class="two">${field("s-gpeople", "Destinataires sur 30 jours", s.sms_people, 'type="number" min="1" max="250" required')}<div class="two keep">${field("s-gfrom", "À partir de (heure)", s.sms_from, 'type="number" min="7" max="21" required')}${field("s-gto", "Jusqu'à (heure)", s.sms_to, 'type="number" min="8" max="22" required')}</div></div>
-      <p class="help">${L("Utilisés : {hour} dans l'heure, {day} en 24 heures, {n} en 30 jours. Les envois s'arrêtent après trois échecs de suite.", { hour: S.sms.used.hour, day: S.sms.used.day, n: plural(S.sms.used.people, "destinataire") })}</p></div>
-      ${field("s-prefix", "Indicatif de votre pays", s.phone_prefix, 'inputmode="numeric" maxlength="3" required', "33 pour la France. Sert aux numéros qui commencent par 0. L'envoi automatique n'écrit pas aux numéros d'un autre pays.")}</div>
+      <p class="help">${L("Utilisés : {hour} dans l'heure, {day} en 24 heures, {n} en 30 jours. Les envois s'arrêtent après trois échecs de suite.", { hour: S.sms.used.hour, day: S.sms.used.day, n: plural(S.sms.used.people, "destinataire") })}</p></div></details>
     <div class="card"><h2>${L("Alertes par SMS chez Free Mobile")}</h2><p class="help">${L("Pour les abonnés Free Mobile : un SMS gratuit sur votre ligne quand un invité répond. Dans votre espace abonné, activez l'option « Notifications par SMS » pour obtenir la clé. Cette option n'écrit qu'à vous, jamais aux invités.")}</p>
       ${S.free_error ? `<p class="note err">${L("Dernière alerte non envoyée : {free_error}.", { free_error: esc(T(S.free_error)) })}</p>` : ""}<label class="check"><input type="checkbox" id="s-fon" ${s.free_alerts ? "checked" : ""}>${L("M'envoyer un SMS à chaque réponse")}</label><p class="help">${L("Les réponses proches sont regroupées, avec cinq minutes au moins entre deux SMS.")}</p>
       <div class="two">${field("s-fuser", "Identifiant Free Mobile", s.free_user, 'inputmode="numeric" maxlength="20" autocomplete="off"')}${field("s-fkey", "Clé d'identification", "", `${NO_FILL} spellcheck="false" autocapitalize="none" maxlength="300" ${kept(s.has_free_key)}`, s.has_free_key ? KEPT : "Visible pendant la saisie, pour la vérifier. Collez la clé seule, sans le reste de l'adresse.")}</div></div>
     <p><button class="btn primary">${L("Enregistrer")}</button></p></form>
     <div class="card" id="s-app"><h2>${L("Installer l'appli")}</h2><p class="help"></p><button class="btn" type="button" id="s-install">${L("Installer")}</button></div>
-    <div class="card"><h2>${L("Essais")}</h2><p class="help">${L("Avec les réglages enregistrés.")}</p><form id="s-test"><div class="row" style="margin-top:10px"><input id="s-to" type="email" required class="grow" style="min-width:200px" aria-label="${L("Votre adresse mail")}" placeholder="${L("Votre adresse mail")}" value="${esc(s.from_email)}"><button class="btn">${L("Envoyer un mail d'essai")}</button></div></form>
+    <div class="card" ${s.smtp_host || S.sms.ready || s.has_free_key ? "" : "hidden"}><h2>${L("Essais")}</h2><p class="help">${L("Avec les réglages enregistrés.")}</p><form id="s-test" ${s.smtp_host ? "" : "hidden"}><div class="row" style="margin-top:10px"><input id="s-to" type="email" required class="grow" style="min-width:200px" aria-label="${L("Votre adresse mail")}" placeholder="${L("Votre adresse mail")}" value="${esc(s.from_email)}"><button class="btn">${L("Envoyer un mail d'essai")}</button></div></form>
       ${S.sms.ready ? `<form class="row" id="s-tsms" style="margin-top:10px"><input id="s-tnum" type="tel" required class="grow" style="min-width:200px" aria-label="${L("Votre numéro de portable")}" placeholder="${L("Votre numéro de portable")}"><button class="btn">${L("Envoyer un SMS d'essai")}</button></form>` : ""}${s.has_free_key ? `<p style="margin:10px 0 0"><button class="btn" id="s-tfree">${L("Envoyer une alerte Free d'essai")}</button></p>` : ""}</div>`;
   const gate = () => { const m = val("s-gmode"); $("#s-gate").hidden = !m; $("#s-gurl").hidden = !["local", "private"].includes(m); $("#s-gcloud").hidden = m !== "cloud"; $("#s-gurl .help").textContent = L(m === "private" ? "Adresse complète de l'API de votre serveur, en https, jusqu'à /3rdparty/v1." : "Affichée dans l'appli, partie Local Server. Donnez au téléphone une adresse fixe dans votre box."); };
   gate(); $("#s-gmode").onchange = gate; bindResume();
+  $("form", view).addEventListener("invalid", e => { const box = e.target.closest("details"); if (box) box.open = true; }, true);  // un champ replié ne peut pas montrer son erreur
   if ($("#s-tsms")) $("#s-tsms").onsubmit = e => { e.preventDefault(); busy($("#s-tsms .btn"), async () => { await api("settings/test-sms", "POST", { to: val("s-tnum") }); toast("SMS confié au téléphone"); }); };
   if ($("#s-tfree")) $("#s-tfree").onclick = e => busy(e.target, async () => { await api("settings/test-free", "POST"); toast("Alerte d'essai envoyée"); });
   $("#s-sec").onchange = e => $("#s-port").value = { starttls: 587, ssl: 465, none: 25 }[e.target.value];
