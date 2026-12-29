@@ -34,7 +34,8 @@ _once: dict[str, tuple[int, str, str]] = {}  # formulaires déjà envoyés : (f�
 @app.middleware("http")
 async def headers(request: Request, call_next):
     response = await call_next(request)
-    response.headers.update(HEADERS)
+    kept = response.headers.get("cache-control")  # seule l'image de la fête en fixe un
+    response.headers.update(HEADERS | ({"Cache-Control": kept} if kept else {}))
     return response
 
 
@@ -95,6 +96,34 @@ def show(request: Request, token: str, ok: str = "", ko: str = "", lang: str = "
     return HTMLResponse(_page(event, house, _lang(request, event["lang"]), saved=ok == "1" and bool(house["answer"]), poll_ok=ok, poll_ko=ko))
 
 
+def _photo(token, event):
+    """Adresse de l'image, relative à la page. L'empreinte change avec l'image, pour ne pas garder l'ancienne en mémoire."""
+    return f"{token}/photo.jpg?v={event['picture']}" if event["picture"] else ""
+
+
+def _site(part):
+    """Début d'adresse complet : l'aperçu d'un lien partagé en a besoin pour montrer l'image."""
+    url = ctx.store.settings()["public_url"]
+    return f"{url}/{part}/" if url else ""
+
+
+def _picture(event):
+    found = ctx.store.one("SELECT data FROM pictures WHERE event_id=?", event["id"])
+    if not found:
+        raise HTTPException(404)
+    return Response(found["data"], media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
+
+
+@app.get("/i/{token}/photo.jpg")
+def photo(token: str):
+    return _picture(_find(token)[1])
+
+
+@app.get("/e/{token}/photo.jpg")
+def join_photo(token: str):
+    return _picture(_party(token))
+
+
 def _hidden(event, house):
     """Le lieu attend la validation, sauf si l'organisateur le montre à tous."""
     return bool(house["pending"]) and not event["join_place"]
@@ -108,7 +137,8 @@ def _polls(event, house):
 def _page(event, house, lang, **more):
     share = sharing.for_household(sharing.load(ctx.store, event["id"]), house["id"]) if event["show_shares"] else None
     return pages.invitation(event, house, closed=ctx.is_closed(event), polls=_polls(event, house), share=share, lang=lang, switch=True,
-                            code=bool(mailer.link(ctx.store.settings(), house)), **more)
+                            code=bool(mailer.link(ctx.store.settings(), house)),
+                            photo=_photo(house["token"], event), site=_site("i"), **more)
 
 
 @app.get("/i/{token}/fete.ics")
@@ -228,7 +258,7 @@ def _join_page(request, event, status=200, **more):
     except HTTPException:
         known = ""
     return HTMLResponse(pages.join(event, _lang(request, event["lang"]), closed=ctx.is_closed(event), polls=polls.load(ctx.store, event["id"], open_only=True), known=known,
-                                   once=secrets.token_urlsafe(18), **more), status)
+                                   once=secrets.token_urlsafe(18), photo=_photo(event["join_token"], event), site=_site("e"), **more), status)
 
 
 @app.get("/e/{token}")

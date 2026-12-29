@@ -65,12 +65,14 @@ CREATE TABLE IF NOT EXISTS expense_for (
 CREATE TABLE IF NOT EXISTS sms_log (ref TEXT PRIMARY KEY, at REAL NOT NULL, parts INTEGER NOT NULL, who TEXT NOT NULL);
 -- Réponses à annoncer à l'organisateur.
 CREATE TABLE IF NOT EXISTS alerts (household_id INTEGER PRIMARY KEY REFERENCES households(id) ON DELETE CASCADE, at REAL NOT NULL);
+-- Image de la fête, en JPEG ; events.picture en garde l'empreinte.
+CREATE TABLE IF NOT EXISTS pictures (event_id INTEGER PRIMARY KEY REFERENCES events(id) ON DELETE CASCADE, data BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 # Colonnes ajoutées après la première version : (table, colonne, définition).
 ADDED = [("events", "show_shares", "INTEGER NOT NULL DEFAULT 0"), ("events", "sms_text", "TEXT NOT NULL DEFAULT ''"),
          ("events", "lang", "TEXT NOT NULL DEFAULT 'fr'"),
-         ("events", "ask", "TEXT NOT NULL DEFAULT ''"),
+         ("events", "ask", "TEXT NOT NULL DEFAULT ''"), ("events", "picture", "TEXT NOT NULL DEFAULT ''"),
          ("events", "join_token", "TEXT NOT NULL DEFAULT ''"), ("events", "join_open", "INTEGER NOT NULL DEFAULT 0"),
          ("events", "join_place", "INTEGER NOT NULL DEFAULT 0"), ("households", "pending", "INTEGER NOT NULL DEFAULT 0"),
          ("mails", "channel", "TEXT NOT NULL DEFAULT 'mail'"), ("mails", "ref", "TEXT NOT NULL DEFAULT ''")]
