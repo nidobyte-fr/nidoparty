@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.3
+
+- **Image de la fête** : une photo ou une illustration en bandeau, en haut de la page des invités et de la page
+  d'inscription. Elle se choisit dans l'onglet Invitation. Une photo de téléphone est redressée et allégée, et le
+  lieu de la prise de vue est effacé.
+- Une **illustration** est proposée si vous n'avez pas d'image.
+
 ## 0.6.2
 
 - **Lien d'inscription et QR code** : une carte en haut des onglets Invités et Invitation crée le lien, puis le
