@@ -52,11 +52,13 @@ def _lines(text):
     return "<br>".join(escape(text).splitlines())
 
 
-def _document(title, theme, css, body, extra="", lang="fr"):
+def _document(title, theme, css, body, extra="", lang="fr", photo=""):
+    """photo : adresse de l'image de la fête, en bandeau au-dessus du titre."""
+    image = f'<img class="bandeau" src="{escape(photo)}" alt="">' if photo else ""
     return f"""<!DOCTYPE html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>{escape(title)}</title>{extra}
-<link rel="stylesheet" href="{css}"></head><body class="{escape(theme)}"><main>{body}</main></body></html>"""
+<link rel="stylesheet" href="{css}"></head><body class="{escape(theme)}"><main>{image}{body}</main></body></html>"""
 
 
 def notice(title, text, css="../style.css", lang="fr"):
@@ -156,8 +158,9 @@ def _limit(event, lang):
     return f'<p>{tr(lang, "Merci de répondre avant le {day}.", day=f"<strong>{long_day(event['deadline'], lang)}</strong>")}</p>' if event["deadline"] else ""
 
 
-def _og(event, lang):
-    return f'<meta property="og:title" content="{escape(event["title"])}"><meta property="og:description" content="{escape(when(event, lang) or "Invitation")}">'
+def _og(event, lang, image=""):
+    more = f'<meta property="og:image" content="{escape(image)}">' if image else ""
+    return more + f'<meta property="og:title" content="{escape(event["title"])}"><meta property="og:description" content="{escape(when(event, lang) or "Invitation")}">'
 
 
 def _ask(event, lang):
@@ -190,7 +193,7 @@ def asks_date_first(event, polls):
 NEW = {"name": "", "reach": "", "answer": "", "adults": 1, "children": 0, "diet": "", "comment": ""}
 
 
-def join(event, lang="fr", closed=False, polls=(), known="", once="", error="", values=None, css="../style.css"):
+def join(event, lang="fr", closed=False, polls=(), known="", once="", error="", values=None, css="../style.css", photo="", site=""):
     """Page du lien commun : la personne s'inscrit et reçoit son lien personnel. known : lien de l'inscription déjà faite sur cet appareil."""
     token, v = event["join_token"], NEW | (values or {})
     about = _words(event) + _facts(event, lang, bool(event["place"]) and not event["join_place"])
@@ -210,11 +213,11 @@ def join(event, lang="fr", closed=False, polls=(), known="", once="", error="", 
 {"" if first else _reply(event, v, lang)}
 <button class="button">{tr(lang, "M'inscrire")}</button></form>{_contact(event, lang)}
 <p class="small">{tr(lang, "Une seule inscription par foyer suffit. Vos réponses servent uniquement à organiser cette fête.")}</p></section>"""
-    return _document(event["title"], event["theme"], css, head + again + form, _og(event, lang), lang)
+    return _document(event["title"], event["theme"], css, head + again + form, _og(event, lang, site and photo and site + photo), lang, photo)
 
 
 def invitation(event, house, closed=False, saved=False, error="", css="../style.css", values=None, polls=(), share=None, poll_ok="", poll_ko="",
-               lang="fr", switch=False, code=False):
+               lang="fr", switch=False, code=False, photo="", site=""):
     pending = bool(house.get("pending"))
     v = values or {"answer": house["answer"], "adults": house["r_adults"] if house["answer"] in ("oui", "peutetre") else house["adults"],
                    "children": house["r_children"] if house["answer"] in ("oui", "peutetre") else house["children"], "diet": house["diet"],
@@ -241,7 +244,7 @@ def invitation(event, house, closed=False, saved=False, error="", css="../style.
     asks = "" if closed else "".join(_poll(p, house, lang, "ok" if poll_ok == f"s{p['id']}" else "ko" if poll_ko == f"s{p['id']}" else "") for p in polls)
     device = f"""<section><details><summary>{tr(lang, "Ouvrir cette page sur un autre appareil")}</summary><p>{tr(lang, "Photographiez ce code avec l'autre appareil. Il contient votre lien personnel : ne le partagez pas.")}</p>
 <img class="qr" src="{escape(house["token"])}/qr.png" alt="{tr(lang, "QR code de votre lien personnel")}" loading="lazy"></details></section>""" if code else ""
-    return _document(event["title"], event["theme"], css, head + asks + form + (_share(share, lang) if share else "") + device, _og(event, lang), lang)
+    return _document(event["title"], event["theme"], css, head + asks + form + (_share(share, lang) if share else "") + device, _og(event, lang, site and photo and site + photo), lang, photo)
 
 
 def subject(event, kind):

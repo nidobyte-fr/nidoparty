@@ -532,10 +532,33 @@ async function saveEvent(change) {
   const { id, created, closed, when, when_en, ...ev } = E.event;
   await api(`events/${id}`, "PUT", { ...ev, close_after: !!ev.close_after, show_shares: !!ev.show_shares, ...change }); await reload();
 }
+// L'image est réduite ici, avant l'envoi : une photo de téléphone pèse plusieurs Mo. La redessiner retire aussi le lieu de la prise de vue.
+async function shrink(file) {
+  let image; try { image = await createImageBitmap(file); } catch { throw new Error("Image illisible : essayez une photo JPEG ou PNG"); }
+  const canvas = document.createElement("canvas"), draw = canvas.getContext("2d");
+  for (const [side, quality] of [[1600, .82], [1600, .65], [1200, .65], [900, .6]]) {
+    const k = Math.min(1, side / Math.max(image.width, image.height)); canvas.width = Math.max(1, Math.round(image.width * k)); canvas.height = Math.max(1, Math.round(image.height * k));
+    draw.fillStyle = "#fff"; draw.fillRect(0, 0, canvas.width, canvas.height); draw.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(done => canvas.toBlob(done, "image/jpeg", quality)); if (blob && blob.size < 5e5) return blob;
+  }
+  throw new Error("Image trop lourde : 2 Mo au plus");
+}
+function pictureCard() {
+  const e = E.event;
+  return `<div class="card" id="e-pic"><h2>${L("Image de la fête")}</h2><p class="help">${L("Une photo ou une illustration, en bandeau en haut de la page des invités. Visible par toute personne qui a un lien.")}</p>
+    ${e.picture ? `<img src="api/events/${e.id}/picture.jpg?v=${e.picture}" alt="${L("Image de la fête")}" style="display:block;width:100%;max-width:340px;max-height:200px;object-fit:cover;border-radius:8px;margin-top:12px">` : ""}
+    <input type="file" id="p-file" accept="image/*" hidden><div class="row" style="margin-top:12px"><button type="button" class="btn ${e.picture ? "" : "primary"}" id="p-add">${L(e.picture ? "Changer l'image" : "Choisir une image")}</button>${e.picture ? `<button type="button" class="btn danger" id="p-del">${L("Retirer")}</button>` : ""}</div></div>`;
+}
+function bindPicture() {
+  const saved = () => { if (edited) throw new Error("Enregistrez d'abord vos changements"); }, path = `events/${E.event.id}/picture`;
+  $("#p-add").onclick = e => busy(e.target, async () => { saved(); $("#p-file").click(); });
+  $("#p-file").onchange = e => { const file = e.target.files[0]; e.target.value = ""; if (file) busy($("#p-add"), async () => { await api(path, "POST", await shrink(file)); await reload(); toast("Image enregistrée"); }); };
+  if ($("#p-del")) sure($("#p-del"), "Retirer l'image, confirmer", async () => { saved(); await api(path, "DELETE"); await reload(); toast("Image retirée"); });
+}
 function eventView() {
   const e = E.event;
   const missing = [[e.place, "le lieu"], [e.message, "la description"]].filter(x => !x[0]).map(x => L(x[1]));
-  view.innerHTML = `${missing.length ? `<p class="note">${L("Pas encore sur la page des invités : {list}.", { list: missing.join(", ") })}</p>` : ""}${linkCard()}<form class="card">${field("e-title", "Nom de la fête", e.title, 'required maxlength="120"')}
+  view.innerHTML = `${missing.length ? `<p class="note">${L("Pas encore sur la page des invités : {list}.", { list: missing.join(", ") })}</p>` : ""}${linkCard()}${pictureCard()}<form class="card">${field("e-title", "Nom de la fête", e.title, 'required maxlength="120"')}
     <div class="two">${field("e-day", "Date", e.day, 'type="date"')}<div class="two keep">${field("e-start", "Début", e.start, 'type="time"')}${field("e-stop", "Fin", e.stop, 'type="time"')}</div></div>
     ${area("e-place", "Lieu", e.place, 2, 500, "Mettez l'adresse complète : la page des invités y ajoute un lien vers la carte. Visible par toute personne qui a un lien personnel.")}${area("e-message", "Description de la fête", e.message, 5, 3000, "Affichée en haut de la page des invités et dans le mail d'invitation.")}
     ${field("e-ask", "Mot ou question aux invités", e.ask, 'maxlength="150" placeholder="Exemple : Une chanson pour la soirée ?"', "Titre du champ libre de leur réponse. Vide : « Un mot pour », suivi de votre signature.")}
@@ -547,7 +570,7 @@ function eventView() {
   const read = () => ({ title: val("e-title"), day: val("e-day"), start: val("e-start"), stop: val("e-stop"), place: val("e-place"), message: val("e-message"), ask: val("e-ask"), sms_text: val("e-sms"), host: val("e-host"), contact: val("e-contact"), deadline: val("e-deadline"), theme: val("e-theme"), lang: val("e-lang"), close_after: $("#e-close").checked });
   $("form", view).onsubmit = ev => { ev.preventDefault(); busy($(".primary", view), async () => { await saveEvent(read()); toast("Enregistré"); }); };
   $("#e-prev").onclick = ev => { if (!$("form", view).reportValidity()) return; busy(ev.target, async () => { await saveEvent(read()); open(`<div class="dlg"><h2 style="margin-bottom:12px">${L("Page des invités")}</h2><iframe sandbox="allow-same-origin" title="${L("Aperçu de la page des invités")}" src="api/events/${E.event.id}/preview"></iframe></div><div class="foot"><button class="btn" data-close>${L("Fermer")}</button></div>`); }); };
-  bindLink(); sure($("#e-del"), "Tout effacer, invités et budget compris, confirmer", async () => { await api(`events/${e.id}`, "DELETE"); E = null; tab = "home"; await start(); toast("Fête supprimée"); });
+  bindLink(); bindPicture(); sure($("#e-del"), "Tout effacer, invités et budget compris, confirmer", async () => { await api(`events/${e.id}`, "DELETE"); E = null; tab = "home"; await start(); toast("Fête supprimée"); });
 }
 
 // --- Réglages ---

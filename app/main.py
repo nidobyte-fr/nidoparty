@@ -16,7 +16,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
-from . import NAME, VERSION, alerts, ctx, guests, mailer, pages, phones, polls, qr, sharing, texter
+from . import NAME, VERSION, alerts, ctx, guests, mailer, pages, phones, picture, polls, qr, sharing, texter
 from .store import SECRETS, new_token
 
 WEB = Path(__file__).parent / "web"
@@ -465,6 +465,45 @@ def join_code(event_id: int):
     return Response(qr.png(link), media_type="image/png")
 
 
+@app.get("/api/events/{event_id}/picture.jpg")
+def show_picture(event_id: int):
+    found = ctx.store.one("SELECT data FROM pictures WHERE event_id=?", event_id)
+    if not found:
+        raise HTTPException(404, "Élément introuvable, rechargez la page")
+    return Response(found["data"], media_type="image/jpeg")
+
+
+@app.post("/api/events/{event_id}/picture")
+async def add_picture(event_id: int, request: Request):
+    raw = b""
+    async for chunk in request.stream():
+        raw += chunk
+        if len(raw) > picture.MAX_SIZE:
+            raise HTTPException(413, "Image trop lourde : 2 Mo au plus")
+    return await run_in_threadpool(_save_picture, event_id, raw)
+
+
+def _save_picture(event_id, raw):
+    _event(event_id)
+    try:
+        data = picture.clean(raw)
+    except picture.Refused as err:
+        raise HTTPException(400, str(err)) from err
+    with ctx.store.tx():
+        ctx.store.run("INSERT INTO pictures VALUES (?,?) ON CONFLICT(event_id) DO UPDATE SET data=excluded.data", event_id, data)
+        ctx.store.update("events", event_id, picture=hashlib.sha256(data).hexdigest()[:12])
+    return {"ok": True}
+
+
+@app.delete("/api/events/{event_id}/picture")
+def delete_picture(event_id: int):
+    _event(event_id)
+    with ctx.store.tx():
+        ctx.store.run("DELETE FROM pictures WHERE event_id=?", event_id)
+        ctx.store.update("events", event_id, picture="")
+    return {"ok": True}
+
+
 SAMPLE = {"id": 0, "token": "apercu", "name": "Famille Exemple", "adults": 2, "children": 1, "answer": "", "r_adults": 0, "r_children": 0, "diet": "", "comment": ""}
 
 
@@ -472,7 +511,7 @@ SAMPLE = {"id": 0, "token": "apercu", "name": "Famille Exemple", "adults": 2, "c
 def preview(event_id: int, kind: Literal["page", "invitation", "rappel", "sondage"] = "page"):
     event, votes = _event(event_id), polls.load(ctx.store, event_id, open_only=True)
     if kind == "page":
-        return HTMLResponse(pages.invitation(event, SAMPLE, css="../../style.css", polls=votes, lang=event["lang"]))
+        return HTMLResponse(pages.invitation(event, SAMPLE, css="../../style.css", polls=votes, lang=event["lang"], photo="picture.jpg"))
     _, _, html = pages.mail(event, SAMPLE, kind, "https://exemple.invalid/", [p["question"] for p in votes])
     return HTMLResponse(html)
 

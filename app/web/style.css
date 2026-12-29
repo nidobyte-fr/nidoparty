@@ -8,6 +8,7 @@ body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,
 main { max-width:620px; margin:0 auto; padding-bottom:40px; }
 header { background:var(--deep); color:#fff; padding:52px 28px 60px; text-align:center; }
 .lang { position:absolute; top:12px; right:14px; color:#fff; font-size:.9rem; padding:8px; } header { position:relative; }
+.bandeau { display:block; width:100%; max-height:420px; object-fit:cover; }
 header p { margin:0 0 10px; overflow-wrap:anywhere; }
 h1 { font-size:clamp(1.8rem,8vw,2.7rem); line-height:1.12; margin:0; overflow-wrap:anywhere; text-wrap:balance; }
 h2 { font-size:1.3rem; margin:0 0 12px; }
