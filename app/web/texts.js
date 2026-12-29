@@ -160,6 +160,7 @@ const EN = {
   "Valider moi-même chaque inscription": "Approve each sign-up myself",
   "Sans cette case, la personne rejoint tout de suite votre liste et voit le lieu. Seule exception : si son nom, son mail ou son numéro est déjà dans votre liste, vous validez, pour éviter un doublon.": "Unless this is ticked, the person joins your list right away and sees the place. One exception: if their name, email or number is already on your list, you approve them, to avoid a duplicate.",
   "dont {n}": "including {n}", "Régime": "Diet",
+  "Trier par": "Sort by", "Statut": "Status", "Personnes": "People", "Dernier envoi": "Last sent",
 };
 const EN_SERVER = [
   [/^Fichier trop long : (\d+) lignes au plus$/, "File too long: $1 rows at most"],

@@ -30,7 +30,9 @@ Chaque foyer a son lien, impossible à deviner. Qui a le lien peut voir et modif
 foyer, mais rien des autres. Un lien transféré par erreur se remplace dans la fiche du foyer : l'ancien
 cesse de marcher tout de suite.
 
-Dans **Invités**, chaque foyer a deux boutons : un pour l'envoyer ou le renvoyer (voir plus bas), et **Copier le lien**.
+Dans **Invités**, la liste est un tableau : un clic sur un titre de colonne trie, un second inverse le tri. Sur téléphone, utilisez **Trier par**. La colonne Régime signale un régime ; le détail est dans la fiche du foyer.
+
+Chaque foyer a deux boutons : un pour envoyer ou renvoyer son lien (voir plus bas), et **Copier le lien**.
 
 Sur un téléphone, glissez le doigt vers la gauche ou la droite pour passer d'un onglet à l'autre.
 
