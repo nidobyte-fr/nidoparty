@@ -5,12 +5,12 @@ from __future__ import annotations
 import time
 
 
-def load(store, event_id, open_only=False):
-    """Sondages d'une fête, avec leurs choix et les foyers qui ont voté."""
+def load(store, event_id, open_only=False, house_id=0):
+    """Sondages d'une fête, avec leurs choix et les foyers qui ont voté. Une inscription à valider ne compte que pour elle-même (house_id)."""
     polls = store.rows("SELECT * FROM polls WHERE event_id=?" + (" AND closed=0" if open_only else "") + " ORDER BY closed, id", event_id)
     options = store.rows("SELECT o.* FROM poll_options o JOIN polls p ON p.id=o.poll_id WHERE p.event_id=? ORDER BY o.rank, o.id", event_id)
-    votes = store.rows("SELECT v.option_id, v.household_id FROM votes v JOIN households h ON h.id=v.household_id WHERE h.event_id=?", event_id)
-    ballots = store.rows("SELECT b.* FROM ballots b JOIN polls p ON p.id=b.poll_id WHERE p.event_id=?", event_id)
+    votes = store.rows("SELECT v.option_id, v.household_id FROM votes v JOIN households h ON h.id=v.household_id WHERE h.event_id=? AND (h.pending=0 OR h.id=?)", event_id, house_id)
+    ballots = store.rows("SELECT b.* FROM ballots b JOIN households h ON h.id=b.household_id WHERE h.event_id=? AND (h.pending=0 OR h.id=?)", event_id, house_id)
     for p in polls:
         p["options"] = [{"id": o["id"], "label": o["label"], "voters": [v["household_id"] for v in votes if v["option_id"] == o["id"]]}
                         for o in options if o["poll_id"] == p["id"]]
@@ -50,6 +50,13 @@ def vote(store, poll_id, house_id, chosen):
         for option_id in chosen:
             store.insert("votes", option_id=option_id, household_id=house_id)
     return True
+
+
+def move(store, source, target):
+    """Donne les votes d'un foyer à un autre, sauf pour les sondages où cet autre a déjà voté."""
+    for b in store.rows("SELECT poll_id FROM ballots WHERE household_id=? AND poll_id NOT IN (SELECT poll_id FROM ballots WHERE household_id=?)", source, target):
+        store.run("UPDATE ballots SET household_id=? WHERE household_id=? AND poll_id=?", target, source, b["poll_id"])
+        store.run("UPDATE votes SET household_id=? WHERE household_id=? AND option_id IN (SELECT id FROM poll_options WHERE poll_id=?)", target, source, b["poll_id"])
 
 
 def waiting(polls, house_id):

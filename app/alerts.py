@@ -42,10 +42,11 @@ def explain(code):
 
 
 def _said(h):
+    new = " (inscription à valider)" if h["pending"] else ""
     if h["answer"] == "non":
-        return f"{h['name'][:40]} : non"
+        return f"{h['name'][:40]} : non{new}"
     count = f"{h['r_adults']} ad." + (f" {h['r_children']} enf." if h["r_children"] else "")
-    return f"{h['name'][:40]} : {'oui' if h['answer'] == 'oui' else 'peut-être'}, {count}"
+    return f"{h['name'][:40]} : {'oui' if h['answer'] == 'oui' else 'peut-être'}, {count}{new}"
 
 
 class Alerts(Worker):

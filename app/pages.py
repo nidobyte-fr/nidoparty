@@ -100,43 +100,103 @@ def _share(share, lang):
 <p class="small">{tr(lang, "Votre part est de {owed}, vous avez avancé {paid}.", owed=euros(share["owed"], lang), paid=euros(share["paid"], lang))}</p></section>"""
 
 
+def _facts(event, lang, hidden=False):
+    """Date et lieu. hidden : le lieu existe mais attend la validation de l'inscription."""
+    date_, place = when(event, lang), tr(lang, "Communiqué quand votre inscription sera validée") if hidden else event["place"]
+    facts = "".join(f"<div><dt>{label}</dt><dd>{_lines(text)}</dd></div>" for label, text in (
+        (tr(lang, "Quand"), date_[:1].upper() + date_[1:]), (tr(lang, "Où"), place)) if text)
+    return f"<dl>{facts}</dl>" if facts else ""
+
+
+def _words(event):
+    return (f'<p class="message">{_lines(event["message"])}</p>' if event["message"] else "") + (f'<p class="host">{escape(event["host"])}</p>' if event["host"] else "")
+
+
+def _switch(token, lang):
+    to, label = ("fr", "Français") if lang == "en" else ("en", "English")
+    return f'<a class="lang" href="{escape(token)}?lang={to}" lang="{to}" hreflang="{to}">{label}</a>'
+
+
+def _contact(event, lang):
+    return f'<p class="contact">{tr(lang, "Une question ? {contact}", contact=_lines(event["contact"]))}</p>' if event["contact"] else ""
+
+
+def _limit(event, lang):
+    return f'<p>{tr(lang, "Merci de répondre avant le {day}.", day=f"<strong>{long_day(event['deadline'], lang)}</strong>")}</p>' if event["deadline"] else ""
+
+
+def _og(event, lang):
+    return f'<meta property="og:title" content="{escape(event["title"])}"><meta property="og:description" content="{escape(when(event, lang) or "Invitation")}">'
+
+
+def _reply(v, lang):
+    """Champs communs à l'inscription et à la réponse."""
+    radios = "".join(f'<label class="choice"><input type="radio" name="answer" value="{k}" required{" checked" if v["answer"] == k else ""}><span>{tr(lang, t)}</span></label>'
+                     for k, t in ANSWERS.items())
+    return f"""<fieldset><legend>{tr(lang, "Votre réponse")}</legend>{radios}</fieldset>
+<div class="counts">{_counter("adults", tr(lang, "Adultes"), v["adults"])}{_counter("children", tr(lang, "Enfants"), v["children"])}</div>
+<label for="diet">{tr(lang, "Régimes ou allergies")} <small>{tr(lang, "facultatif")}</small><textarea id="diet" name="diet" rows="2" maxlength="500">{escape(v["diet"])}</textarea></label>
+<label for="comment">{tr(lang, "Un mot pour l'organisateur")} <small>{tr(lang, "facultatif")}</small><textarea id="comment" name="comment" rows="3" maxlength="1000">{escape(v["comment"])}</textarea></label>"""
+
+
+def asks_date_first(event, polls):
+    """Date à choisir par sondage : on vote d'abord, on répond ensuite."""
+    return not event["day"] and any(p["kind"] == "date" for p in polls)
+
+
+NEW = {"name": "", "reach": "", "answer": "", "adults": 1, "children": 0, "diet": "", "comment": ""}
+
+
+def join(event, lang="fr", closed=False, polls=(), known="", once="", error="", values=None, css="../style.css"):
+    """Page du lien commun : la personne s'inscrit et reçoit son lien personnel. known : lien de l'inscription déjà faite sur cet appareil."""
+    token, v = event["join_token"], NEW | (values or {})
+    about = _words(event) + _facts(event, lang, bool(event["place"]) and not event["join_place"])
+    head = f"""<header>{_switch(token, lang)}<p>{tr(lang, "Vous êtes invités")}</p><h1>{escape(event["title"])}</h1></header>{f"<section>{about}</section>" if about else ""}"""
+    again = f"""<section><h2>{tr(lang, "Déjà inscrit sur cet appareil")}</h2><p><a class="button" href="../i/{escape(known)}">{tr(lang, "Voir ou modifier ma réponse")}</a></p>
+<p class="small">{tr(lang, "Pour inscrire quelqu'un d'autre, remplissez le formulaire ci-dessous.")}</p></section>""" if known and not closed else ""
+    if closed:
+        form = f'<section><h2>{tr(lang, "Les réponses sont closes")}</h2><p>{tr(lang, CHANGE)}</p>{_contact(event, lang)}</section>'
+    else:
+        first = asks_date_first(event, polls)
+        status = f'<p class="error" role="alert">{escape(tr(lang, error))}</p>' if error else ""
+        hint = f'<p>{tr(lang, "La date n'est pas encore fixée. Inscrivez-vous, puis donnez votre avis dans le sondage.")}</p>' if first else _limit(event, lang)
+        form = f"""<section id="reponse"><h2>{tr(lang, "Inscrivez-vous")}</h2>{status}{hint}
+<form method="post" action="{escape(token)}"><input type="hidden" name="once" value="{escape(once)}">
+<label for="name">{tr(lang, "Votre nom ou celui de votre foyer")}<input id="name" name="name" type="text" required maxlength="120" autocomplete="name" value="{escape(v["name"])}"></label>
+<label for="reach">{tr(lang, "Téléphone ou adresse mail")} <small>{tr(lang, "facultatif, pour que l'organisateur puisse vous joindre")}</small><input id="reach" name="reach" type="text" maxlength="200" value="{escape(v["reach"])}"></label>
+{"" if first else _reply(v, lang)}
+<button class="button">{tr(lang, "M'inscrire")}</button></form>{_contact(event, lang)}
+<p class="small">{tr(lang, "Une seule inscription par foyer suffit. Vos réponses servent uniquement à organiser cette fête.")}</p></section>"""
+    return _document(event["title"], event["theme"], css, head + again + form, _og(event, lang), lang)
+
+
 def invitation(event, house, closed=False, saved=False, error="", css="../style.css", values=None, polls=(), share=None, poll_ok="", poll_ko="",
                lang="fr", switch=False):
-    date_ = when(event, lang)
+    pending = bool(house.get("pending"))
     v = values or {"answer": house["answer"], "adults": house["r_adults"] if house["answer"] in ("oui", "peutetre") else house["adults"],
                    "children": house["r_children"] if house["answer"] in ("oui", "peutetre") else house["children"], "diet": house["diet"],
                    "comment": house["comment"]}
-    facts = "".join(f"<div><dt>{label}</dt><dd>{_lines(text)}</dd></div>" for label, text in (
-        (tr(lang, "Quand"), date_[:1].upper() + date_[1:]), (tr(lang, "Où"), event["place"])) if text)
     calendar = f'<p><a class="button light" href="{escape(house["token"])}/fete.ics">{tr(lang, "Ajouter à mon agenda")}</a></p>' if event["day"] and event["start"] else ""
-    message = f'<p class="message">{_lines(event["message"])}</p>' if event["message"] else ""
-    host = f'<p class="host">{escape(event["host"])}</p>' if event["host"] else ""
-    about = message + host + (f"<dl>{facts}</dl>" if facts else "") + calendar
-    to, label = ("fr", "Français") if lang == "en" else ("en", "English")
-    other = f'<a class="lang" href="{escape(house["token"])}?lang={to}" lang="{to}" hreflang="{to}">{label}</a>' if switch else ""
-    head = f"""<header>{other}<p>{tr(lang, "Invitation pour {name}", name=escape(house["name"]))}</p><h1>{escape(event["title"])}</h1></header>{f"<section>{about}</section>" if about else ""}"""
-    contact = f'<p class="contact">{tr(lang, "Une question ? {contact}", contact=_lines(event["contact"]))}</p>' if event["contact"] else ""
+    about = _words(event) + _facts(event, lang, pending and bool(event["place"]) and not event["join_place"]) + calendar
+    head = f"""<header>{_switch(house["token"], lang) if switch else ""}<p>{tr(lang, "Invitation pour {name}", name=escape(house["name"]))}</p><h1>{escape(event["title"])}</h1></header>{f"<section>{about}</section>" if about else ""}"""
+    if pending:
+        head += f"""<section id="inscription"><h2>{tr(lang, "Inscription reçue")}</h2><p>{tr(lang, "L'organisateur doit encore la valider.")}</p>
+<p>{tr(lang, "Gardez l'adresse de cette page : c'est votre lien personnel, pour voir ou modifier votre réponse.")}</p></section>"""
+    contact = _contact(event, lang)
     if closed:
         given = f' {tr(lang, "Votre réponse :")} <strong>{tr(lang, ANSWERS[house["answer"]])}</strong>.' if house["answer"] else ""
         form = f'<section><h2>{tr(lang, "Les réponses sont closes")}</h2><p>{tr(lang, CHANGE)}{given}</p>{contact}</section>'
-    elif not event["day"] and not house["answer"] and any(p["kind"] == "date" for p in polls):
+    elif not house["answer"] and asks_date_first(event, polls):
         form = f'<section><h2>{tr(lang, "Serez-vous là ?")}</h2><p>{tr(lang, NO_DATE)}</p>{contact}</section>'
     else:
-        radios = "".join(f'<label class="choice"><input type="radio" name="answer" value="{k}" required{" checked" if v["answer"] == k else ""}><span>{tr(lang, t)}</span></label>'
-                         for k, t in ANSWERS.items())
         status = f'<p class="ok" role="status">{tr(lang, "Merci, votre réponse est enregistrée. Vous pouvez la modifier ici à tout moment.")}</p>' if saved else ""
         status += f'<p class="error" role="alert">{escape(tr(lang, error))}</p>' if error else ""
-        limit = f'<p>{tr(lang, "Merci de répondre avant le {day}.", day=f"<strong>{long_day(event['deadline'], lang)}</strong>")}</p>' if event["deadline"] else ""
-        form = f"""<section id="reponse"><h2>{tr(lang, "Serez-vous là ?")}</h2>{status}{limit}
-<form method="post" action="{escape(house["token"])}"><fieldset><legend>{tr(lang, "Votre réponse")}</legend>{radios}</fieldset>
-<div class="counts">{_counter("adults", tr(lang, "Adultes"), v["adults"])}{_counter("children", tr(lang, "Enfants"), v["children"])}</div>
-<label for="diet">{tr(lang, "Régimes ou allergies")} <small>{tr(lang, "facultatif")}</small><textarea id="diet" name="diet" rows="2" maxlength="500">{escape(v["diet"])}</textarea></label>
-<label for="comment">{tr(lang, "Un mot pour l'organisateur")} <small>{tr(lang, "facultatif")}</small><textarea id="comment" name="comment" rows="3" maxlength="1000">{escape(v["comment"])}</textarea></label>
+        form = f"""<section id="reponse"><h2>{tr(lang, "Serez-vous là ?")}</h2>{status}{_limit(event, lang)}
+<form method="post" action="{escape(house["token"])}">{_reply(v, lang)}
 <button class="button">{tr(lang, "Modifier ma réponse" if house["answer"] else "Envoyer ma réponse")}</button></form>{contact}
 <p class="small">{tr(lang, "Ce lien est personnel : ne le transférez pas. Vos réponses servent uniquement à organiser cette fête.")}</p></section>"""
     asks = "" if closed else "".join(_poll(p, house, lang, "ok" if poll_ok == f"s{p['id']}" else "ko" if poll_ko == f"s{p['id']}" else "") for p in polls)
-    og = f'<meta property="og:title" content="{escape(event["title"])}"><meta property="og:description" content="{escape(date_ or "Invitation")}">'
-    return _document(event["title"], event["theme"], css, head + asks + form + (_share(share, lang) if share else ""), og, lang)
+    return _document(event["title"], event["theme"], css, head + asks + form + (_share(share, lang) if share else ""), _og(event, lang), lang)
 
 
 def mail(event, house, kind, link, questions=()):
@@ -180,6 +240,16 @@ def short(event, house, kind, link):
             "rappel": "nous n'avons pas encore votre réponse pour {party}. Merci de nous dire{until} si vous serez là : {link}",
             "sondage": "nous préparons {title} et nous aimerions votre avis. Votez ici : {link}"}[kind]
     return tr(lang, "Bonjour {name},", name=house["name"]) + " " + tr(lang, text, party=party, until=_until(event), link=link, title=event["title"])
+
+
+def common(event, link, coming):
+    """Messages à partager avec le lien commun : invitation, puis relance avec le nombre de personnes qui ont dit oui."""
+    lang, date_ = event["lang"], when(event, event["lang"])
+    party = event["title"] + (f", {date_}" if date_ else "")
+    texts = {"invitation": tr(lang, "Vous êtes invités : {party}. Inscrivez-vous{until} ici : {link}", party=party, until=_until(event), link=link)}
+    if coming > 1:
+        texts["relance"] = tr(lang, "Déjà {n} personnes ont dit oui pour {party}. Pas encore inscrit ? C'est ici{until} : {link}", n=coming, party=party, until=_until(event), link=link)
+    return texts
 
 
 def _ics(text):

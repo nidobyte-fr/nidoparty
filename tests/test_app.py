@@ -73,7 +73,7 @@ def test_port_invites_ne_montre_rien_d_autre(guest, add, party):
         assert r.status_code == 404 and "Camille" not in r.text, path
     r = guest.get(f"/i/{token}")
     assert r.status_code == 200 and "script" not in r.headers["content-security-policy"] and r.headers["referrer-policy"] == "no-referrer"
-    assert {r.path for r in public.app.routes} == {"/health", "/robots.txt", "/style.css", "/i/{token}", "/i/{token}/fete.ics", "/i/{token}/sondage/{poll}"}
+    assert {r.path for r in public.app.routes} == {"/health", "/robots.txt", "/style.css", "/i/{token}", "/i/{token}/fete.ics", "/i/{token}/sondage/{poll}", "/e/{token}"}
 
 
 # --- Invités ------------------------------------------------------------------
@@ -226,7 +226,7 @@ def test_base_de_la_version_0_1_0(tmp_path):
         store = Store(path)
         event = store.one("SELECT * FROM events")
         store.close()
-        assert event["title"] == "Fête" and event["show_shares"] == 0
+        assert event["title"] == "Fête" and event["show_shares"] == event["join_open"] == 0 and event["join_token"] == ""
 
 
 # --- Prestations ----------------------------------------------------------------

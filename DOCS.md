@@ -14,7 +14,7 @@ Vos invités ouvrent leur page depuis Internet. L'add-on écoute sur deux ports 
 
 | Port | Contenu | À exposer |
 |---|---|---|
-| 8098 | pages des invités, uniquement par lien personnel | oui, en HTTPS |
+| 8098 | pages des invités, par lien personnel ou lien d'inscription | oui, en HTTPS |
 | 8099 | organisateur : liste complète, budget, réglages | non |
 
 Avec l'add-on, le port 8099 est fermé : la page de l'organisateur passe par Home Assistant.
@@ -31,6 +31,26 @@ foyer, mais rien des autres. Un lien transféré par erreur se remplace dans la 
 cesse de marcher tout de suite.
 
 Sans adresse mail, envoyez le lien par WhatsApp ou SMS (voir plus bas).
+
+## Lien d'inscription
+
+Un même lien pour toute la fête, à partager dans un groupe : ne publiez jamais un lien personnel dans un
+groupe, chacun pourrait modifier la réponse de ce foyer. Dans **Invités > Lien d'inscription**, cochez
+**Inscriptions ouvertes**, puis choisissez **Partager**, **WhatsApp**, **SMS** ou **Mail**, ou copiez le texte.
+**Partager** n'apparaît que si le navigateur le permet, en HTTPS.
+
+Chaque personne indique son nom et sa réponse, et arrive sur sa page personnelle. L'inscription apparaît
+dans **Invités**, et ne compte ni dans les totaux ni dans les sondages avant votre accord :
+
+- **Valider** avec **Nouveau foyer** l'ajoute à la liste ;
+- **Valider** avec un foyer existant reporte la réponse sur ce foyer, et ses deux liens marchent ;
+- **Refuser** l'efface, avec son lien personnel.
+
+L'invité n'est pas prévenu de votre décision : sa page l'indique. Le lieu reste masqué jusqu'à la validation,
+sauf si vous cochez **Montrer le lieu avant la validation**. Le reste de l'invitation est visible par toute
+personne qui a le lien. S'il circule trop, décochez **Inscriptions ouvertes** ou remplacez-le.
+
+Limites : 60 inscriptions par heure et 200 en attente de validation par fête.
 
 ## Langues
 

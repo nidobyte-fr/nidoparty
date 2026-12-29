@@ -27,6 +27,10 @@ def link(settings, house):
     return f"{settings['public_url']}/i/{house['token']}" if settings["public_url"] else ""
 
 
+def join_link(settings, event):
+    return f"{settings['public_url']}/e/{event['join_token']}" if settings["public_url"] and event["join_token"] else ""
+
+
 def ready(settings):
     return bool(settings["smtp_host"] and settings["from_email"])
 

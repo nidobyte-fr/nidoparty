@@ -192,6 +192,16 @@ class Household(BaseModel):
     answered: float = 0  # réponse affichée à l'ouverture de la fiche
 
 
+class Join(BaseModel):
+    open: bool
+    show_place: bool = False
+    renew: bool = False
+
+
+class Accept(BaseModel):
+    into: int | None = None  # foyer déjà dans la liste, sinon l'inscription en devient un
+
+
 class Payment(BaseModel):
     label: text(100, 1)
     amount: Cents
@@ -369,7 +379,8 @@ def state(request: Request):
 @app.get("/api/events/{event_id}")
 def show_event(event_id: int):
     event, settings = _event(event_id), ctx.store.settings()
-    houses = ctx.store.rows("SELECT * FROM households WHERE event_id=?", event_id)
+    everyone = ctx.store.rows("SELECT * FROM households WHERE event_id=?", event_id)
+    houses, requests = [h for h in everyone if not h["pending"]], [h for h in everyone if h["pending"]]
     last = {m["household_id"]: m for m in ctx.store.rows(
         "SELECT m.household_id, m.kind, m.channel, m.status, m.message, m.updated FROM mails m JOIN households h ON h.id=m.household_id WHERE h.event_id=? ORDER BY m.id", event_id)}
     votes, asked = polls.load(ctx.store, event_id), _asked(event_id)
@@ -377,14 +388,18 @@ def show_event(event_id: int):
         h |= {"link": mailer.link(settings, h), "mail": last.get(h["id"]), "to_vote": len(polls.waiting(votes, h["id"])), "asked": asked.get(h["id"], 0)} | _texts(event, settings, h)
         del h["token"]
     houses.sort(key=lambda h: guests.norm(h["name"]))
+    for r in requests:
+        r["match"] = _match(r, houses, settings["phone_prefix"])
+        del r["token"]
     lines = ctx.store.rows("SELECT * FROM lines WHERE event_id=? ORDER BY id", event_id)
     pay = ctx.store.rows("SELECT p.* FROM payments p JOIN lines l ON l.id=p.line_id WHERE l.event_id=? ORDER BY p.due='', p.due, p.id", event_id)
     quotes = ctx.store.rows("SELECT q.* FROM quotes q JOIN lines l ON l.id=q.line_id WHERE l.event_id=? ORDER BY q.id", event_id)
     for x in lines:
         x["payments"] = [p for p in pay if p["line_id"] == x["id"]]
         x["quotes"] = [q for q in quotes if q["line_id"] == x["id"]]
-    people = _people(houses)
-    return {"event": event | {"closed": ctx.is_closed(event), "when": pages.when(event), "when_en": pages.when(event, "en")}, "households": houses, "lines": lines, "people": people,
+    people, link = _people(houses), mailer.join_link(settings, event)
+    del event["join_token"]
+    return {"requests": requests, "join": {"link": link, "texts": pages.common(event, link, people["yes"]) if link else {}}, "event": event | {"closed": ctx.is_closed(event), "when": pages.when(event), "when_en": pages.when(event, "en")}, "households": houses, "lines": lines, "people": people,
             "money": _money(lines, people), "polls": votes, "sharing": sharing.load(ctx.store, event_id), "pending": sum(bool(h["mail"]) and h["mail"]["status"] in ("attente", "encours") for h in houses)}
 
 
@@ -397,6 +412,13 @@ def _texts(event, settings, house):
         sms = phones.simplify(text)
         texts[kind] = {"text": text, "sms": sms, "parts": phones.parts(sms)}
     return {"number": number, "auto": bool(number) and number.startswith(settings["phone_prefix"]), "texts": texts}
+
+
+def _match(request, houses, prefix):
+    """Foyer de la liste qui semble être celui de l'inscription : même nom, même mail ou même numéro."""
+    name, number = guests.norm(request["name"]), phones.normalize(request["phone"], prefix)
+    return next((h["id"] for h in houses if (name and guests.norm(h["name"]) == name) or (request["email"] and h["email"].lower() == request["email"].lower())
+                 or (number and h["number"] == number)), None)
 
 
 def _asked(event_id):
@@ -422,6 +444,15 @@ def edit_event(event_id: int, body: Event):
 def delete_event(event_id: int):
     _event(event_id)
     ctx.store.run("DELETE FROM events WHERE id=?", event_id)
+    return {"ok": True}
+
+
+@app.post("/api/events/{event_id}/join")
+def set_join(event_id: int, body: Join):
+    """Ouvre ou ferme les inscriptions par le lien commun. renew : l'ancien lien cesse de marcher."""
+    with ctx.store.lock:
+        token = _event(event_id)["join_token"]
+        ctx.store.update("events", event_id, join_open=body.open, join_place=body.show_place, join_token=new_token() if body.renew or not token else token)
     return {"ok": True}
 
 
@@ -473,8 +504,32 @@ def delete_household(house_id: int):
 def renew_link(house_id: int):
     """Nouveau lien : l'ancien cesse de marcher tout de suite."""
     _row("households", house_id)
-    ctx.store.update("households", house_id, token=new_token())
+    with ctx.store.tx():
+        ctx.store.run("DELETE FROM aliases WHERE household_id=?", house_id)
+        ctx.store.update("households", house_id, token=new_token())
     return {"ok": True}
+
+
+@app.post("/api/households/{house_id}/accept")
+def accept_request(house_id: int, body: Accept):
+    """Valide une inscription : nouveau foyer, ou réponse d'un foyer déjà dans la liste. Le lien reçu à l'inscription marche toujours."""
+    with ctx.store.tx():
+        new = _row("households", house_id)
+        if not new["pending"]:
+            raise HTTPException(409, "Cette inscription est déjà validée, rechargez la page")
+        if body.into is None:
+            ctx.store.update("households", house_id, pending=0)
+            return {"id": house_id}
+        old = _row("households", body.into)
+        if old["event_id"] != new["event_id"] or old["pending"]:
+            raise HTTPException(404, "Foyer introuvable")
+        given = {k: new[k] for k in ("answer", "r_adults", "r_children", "diet", "comment", "answered", "answered_by")} if new["answer"] else {}
+        given["diet"] = new["diet"] or old["diet"]  # ce que l'organisateur avait noté reste
+        ctx.store.update("households", old["id"], email=old["email"] or new["email"], phone=old["phone"] or new["phone"], **given)
+        polls.move(ctx.store, house_id, old["id"])
+        ctx.store.run("DELETE FROM households WHERE id=?", house_id)
+        ctx.store.insert("aliases", token=new["token"], household_id=old["id"])
+    return {"id": old["id"]}
 
 
 @app.post("/api/events/{event_id}/import")
@@ -494,7 +549,7 @@ def _import(event_id, raw, dry):
     except guests.ImportFailed as err:
         raise HTTPException(400, str(err)) from err
     with ctx.store.lock:
-        known, new = {guests.norm(r["name"]) for r in ctx.store.rows("SELECT name FROM households WHERE event_id=?", event_id)}, []
+        known, new = {guests.norm(r["name"]) for r in ctx.store.rows("SELECT name FROM households WHERE event_id=? AND pending=0", event_id)}, []
         for h in found:
             key = guests.norm(h["name"])
             if key in known:
@@ -514,7 +569,7 @@ def _import(event_id, raw, dry):
 def export_guests(event_id: int, lang: Literal["fr", "en"] = "fr"):
     _event(event_id)
     settings = ctx.store.settings()
-    houses = sorted(ctx.store.rows("SELECT * FROM households WHERE event_id=?", event_id), key=lambda h: guests.norm(h["name"]))
+    houses = sorted(ctx.store.rows("SELECT * FROM households WHERE event_id=? AND pending=0", event_id), key=lambda h: guests.norm(h["name"]))
     return Response(guests.export(houses, lambda h: mailer.link(settings, h), lang), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{"guests" if lang == "en" else "invites"}.csv"'})
 
@@ -533,7 +588,7 @@ def send_mails(event_id: int, body: Mails):
         raise HTTPException(400, "Aucun sondage ouvert")
     with ctx.store.lock:
         for house_id in dict.fromkeys(body.ids):
-            h = ctx.store.one("SELECT * FROM households WHERE id=? AND event_id=?", house_id, event_id)
+            h = ctx.store.one("SELECT * FROM households WHERE id=? AND event_id=? AND pending=0", house_id, event_id)
             if not h or not (_texts(event, settings, h)["auto"] if sms else h["email"]) or (body.kind == "rappel" and (h["answer"] or now - max(h["invited"], h["reminded"]) < REMIND_GAP)):
                 continue
             if sms and body.kind == "invitation" and now - h["invited"] < REMIND_GAP:

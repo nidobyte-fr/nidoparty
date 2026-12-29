@@ -22,7 +22,8 @@ MAIL = {"public_url": "https://fete.exemple.fr/", "smtp_host": "smtp.exemple.fr"
 def base(tmp_path):
     ctx.open_all(tmp_path, worker=False)
     main._failures.clear()
-    public._posts.clear()
+    for kept in (public._posts, public._joins, public._once):
+        kept.clear()
     yield ctx.store
     ctx.close_all()
 
