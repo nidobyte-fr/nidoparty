@@ -50,7 +50,7 @@ def load(store, event_id):
 def for_household(shared, house_id):
     """Ce qu'un foyer voit : sa part et les remboursements qui le concernent, rien des autres."""
     me = next((s for s in shared["sharers"] if s["household_id"] == house_id), None)
-    if not me or not shared["expenses"]:
+    if not me or not any(me["id"] in (e["payer_id"], *e["for"]) for e in shared["expenses"]):
         return None
     names = {s["id"]: s["name"] for s in shared["sharers"]}
     moves = [(m["from"] == me["id"], names[m["to"] if m["from"] == me["id"] else m["from"]], m["amount"])

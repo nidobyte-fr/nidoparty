@@ -134,7 +134,12 @@ def _hidden(event, house):
 
 def _polls(event, house):
     votes = polls.load(ctx.store, event["id"], open_only=True, house_id=house["id"])
-    return [p for p in votes if p["kind"] != "lieu" or not _hidden(event, house)]
+    return [p for p in votes if house["id"] in p["for"] and (p["kind"] != "lieu" or not _hidden(event, house))]
+
+
+def _open_polls(event):
+    """Sondages qui s'adressent à une personne pas encore inscrite."""
+    return [p for p in polls.load(ctx.store, event["id"], open_only=True) if polls.concerns(p)]
 
 
 def _page(event, house, lang, fresh=False, **more):
@@ -148,7 +153,7 @@ def _page(event, house, lang, fresh=False, **more):
 @app.get("/i/{token}/fete.ics")
 def calendar(token: str):
     house, event = _find(token)
-    if not (event["day"] and event["start"]):
+    if not event["day"]:
         raise HTTPException(404)
     return Response(pages.ics(event | ({"place": ""} if _hidden(event, house) else {}), house), media_type="text/calendar", headers={"Content-Disposition": 'attachment; filename="fete.ics"'})
 
@@ -261,7 +266,7 @@ def _join_page(request, event, status=200, **more):
         known = known if known and _find(known)[1]["id"] == event["id"] else ""
     except HTTPException:
         known = ""
-    return HTMLResponse(pages.join(event, _lang(request, event["lang"]), closed=ctx.is_closed(event), polls=polls.load(ctx.store, event["id"], open_only=True), known=known,
+    return HTMLResponse(pages.join(event, _lang(request, event["lang"]), closed=ctx.is_closed(event), polls=_open_polls(event), known=known,
                                    once=secrets.token_urlsafe(18), photo=_photo(event["join_token"], event), site=_site("e"), **more), status)
 
 
@@ -283,7 +288,7 @@ def _join(token, raw, request):
     fields = _fields(raw)
     one = lambda key, size: " ".join(fields.get(key, [""])[0].replace("\x00", "").split())[:size]  # noqa: E731
     name, reach, once = one("name", 120), one("reach", 200), one("once", 60)
-    first = pages.asks_date_first(event, polls.load(ctx.store, event["id"], open_only=True))
+    first = pages.asks_date_first(event, _open_polls(event))
     values, error = ({}, "") if first else _check(fields)
     if not name:
         error = "Indiquez votre nom."
@@ -306,7 +311,8 @@ def _join(token, raw, request):
         if values:
             _save(house_id, values)
         personal = ctx.store.one("SELECT token FROM households WHERE id=?", house_id)["token"]
-        _confirm(house_id, mail, reach)
+        if event["notify"]:
+            _confirm(house_id, mail, reach)
         _joins[event["id"]] = recent + [time.time()]
         if TOKEN.fullmatch(once):
             _once[once] = (event["id"], name, personal)

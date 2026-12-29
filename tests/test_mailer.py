@@ -166,3 +166,15 @@ def test_mail_a_un_seul_foyer_refuse(host, add, party, smtp, ready):
     smtp.rcpt = "550 non"
     assert host.post(f"/api/households/{house}/mail", json=body).status_code == 400
     assert ctx.store.one("SELECT reminded FROM households WHERE id=?", house)["reminded"] == 0 and host.get("/api/state").json()["mail"]["state"] == "ok"
+
+
+def test_envois_desactives_pour_une_fete(host, add, party, smtp, ready):
+    house, _ = add(email="alex@exemple.fr")
+    assert send(host, party, "invitation", house).json()["added"] == 1
+    assert host.put(f"/api/events/{party}", json={"title": "Fête", "notify": False}).status_code == 200
+    assert last(house) is None  # ce qui attendait est annulé
+    assert send(host, party, "invitation", house).status_code == 400
+    assert host.post(f"/api/households/{house}/mail", json={"kind": "invitation", "text": "Bonjour"}).status_code == 400
+    ctx.store.insert("mails", household_id=house, kind="invitation", channel="mail", status="attente", created=1, updated=1)
+    ctx.mailer.step()
+    assert last(house)["status"] == "erreur" and "désactivés" in last(house)["message"] and not smtp.seen

@@ -99,3 +99,37 @@ def test_modifier_un_sondage(host, guest, add, party, poll):
                                  {"kind": "autre", "options": [{"label": "Été"}, {"label": "ete"}]}, {"question": " "}])
 def test_sondages_refuses(host, party, bad):
     assert host.post(f"/api/events/{party}/polls", json=DATES | bad).status_code == 422
+
+
+def test_sondage_pour_un_groupe(host, guest, party, poll, add):
+    family, seen_by = add(grp="Famille")
+    friend, other = add(name="Ami", grp="Amis")
+    pid, (a, b) = poll(kind="autre", options=[{"label": "A"}, {"label": "B"}], groups=["famille"])
+    assert "Quelle &lt;date&gt; ?" in guest.get(f"/i/{seen_by}").text and "Quelle &lt;date&gt; ?" not in guest.get(f"/i/{other}").text
+    assert vote(guest, seen_by, pid, a) and not vote(guest, other, pid, b)
+    found = get(host, party, pid)
+    assert found["for"] == [family] and found["voted"] == [family] and found["groups"] == ["famille"]
+    assert {h["name"]: h["to_vote"] for h in host.get(f"/api/events/{party}").json()["households"]} == {"Famille Test": 0, "Ami": 0}
+    body = {"question": "Quoi ?", "options": found["options"], "multiple": True}
+    assert host.put(f"/api/polls/{pid}", json=body | {"groups": ["Amis"]}).status_code == 200
+    found = get(host, party, pid)  # le vote de la famille ne compte plus, sans être effacé
+    assert found["for"] == [friend] and found["voted"] == [] and found["options"][0]["voters"] == []
+    host.put(f"/api/polls/{pid}", json=body | {"groups": []})
+    assert get(host, party, pid)["voted"] == [family] and "Quoi ?" in guest.get(f"/i/{other}").text
+
+
+def test_sondage_de_date_d_un_autre_groupe(host, guest, party, poll, add):
+    """Un foyer qui ne voit pas le sondage de date peut répondre tout de suite."""
+    host.put(f"/api/events/{party}", json={"title": "Fête"})
+    _, family = add(grp="Famille")
+    _, friend = add(name="Ami", grp="Amis")
+    poll(groups=["Famille"])
+    assert 'name="answer"' not in guest.get(f"/i/{family}").text and 'name="answer"' in guest.get(f"/i/{friend}").text
+
+
+def test_date_retenue_garde_la_duree(host, party, poll):
+    host.put(f"/api/events/{party}", json={"title": "Fête", "day": "2099-08-01", "end_day": "2099-08-03"})
+    pid, options = poll()
+    host.post(f"/api/polls/{pid}/close", json={"option_id": options[0]})
+    event = host.get(f"/api/events/{party}").json()["event"]
+    assert (event["day"], event["end_day"]) == ("2099-08-28", "2099-08-30")

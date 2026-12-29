@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import time
+
+from .guests import norm
 
 
 def load(store, event_id, open_only=False, house_id=0):
@@ -11,16 +14,24 @@ def load(store, event_id, open_only=False, house_id=0):
     options = store.rows("SELECT o.* FROM poll_options o JOIN polls p ON p.id=o.poll_id WHERE p.event_id=? ORDER BY o.rank, o.id", event_id)
     votes = store.rows("SELECT v.option_id, v.household_id FROM votes v JOIN households h ON h.id=v.household_id WHERE h.event_id=? AND (h.pending=0 OR h.id=?)", event_id, house_id)
     ballots = store.rows("SELECT b.* FROM ballots b JOIN households h ON h.id=b.household_id WHERE h.event_id=? AND (h.pending=0 OR h.id=?)", event_id, house_id)
+    houses = store.rows("SELECT id, grp FROM households WHERE event_id=? AND (pending=0 OR id=?)", event_id, house_id)
     for p in polls:
-        p["options"] = [{"id": o["id"], "label": o["label"], "voters": [v["household_id"] for v in votes if v["option_id"] == o["id"]]}
+        p["groups"] = json.loads(p["groups"])
+        p["for"] = [h["id"] for h in houses if concerns(p, h["grp"])]  # seuls ces foyers voient le sondage, et leurs voix comptent
+        p["options"] = [{"id": o["id"], "label": o["label"], "voters": [v["household_id"] for v in votes if v["option_id"] == o["id"] and v["household_id"] in p["for"]]}
                         for o in options if o["poll_id"] == p["id"]]
-        p["voted"] = [b["household_id"] for b in ballots if b["poll_id"] == p["id"]]
+        p["voted"] = [b["household_id"] for b in ballots if b["poll_id"] == p["id"] and b["household_id"] in p["for"]]
     return polls
+
+
+def concerns(poll, group=""):
+    """Vrai si le sondage s'adresse à ce groupe. Une personne qui s'inscrit n'en a pas encore."""
+    return not poll["groups"] or norm(group) in map(norm, poll["groups"])
 
 
 def save(store, event_id, data, poll_id=None):
     """Crée ou modifie un sondage. Un choix gardé garde ses voix, un choix retiré les perd."""
-    options, fields = data.pop("options"), data
+    options, fields = data.pop("options"), data | {"groups": json.dumps(data["groups"], ensure_ascii=False)}
     with store.tx():
         if poll_id:
             store.update("polls", poll_id, **fields)
@@ -61,4 +72,4 @@ def move(store, source, target):
 
 def waiting(polls, house_id):
     """Sondages ouverts auxquels ce foyer n'a pas répondu."""
-    return [p for p in polls if not p["closed"] and house_id not in p["voted"]]
+    return [p for p in polls if not p["closed"] and house_id in p["for"] and house_id not in p["voted"]]

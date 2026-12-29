@@ -5,7 +5,7 @@
 1. Ouvrez **NidoFête** dans le panneau latéral et créez votre fête.
 2. Dans **Invitation**, complétez la date, le lieu et le message, puis **Voir la page des invités**.
 3. Dans **Invités**, ajoutez les foyers un par un, ou importez un fichier CSV.
-4. Dans **Réglages**, renseignez l'adresse publique (voir plus bas).
+4. Dans **Réglages > Application**, renseignez l'adresse publique (voir plus bas).
 5. Essayez avec un foyer à votre propre numéro ou adresse avant d'inviter tout le monde.
 
 ## Rendre les invitations accessibles
@@ -21,7 +21,7 @@ Avec l'add-on, le port 8099 est fermé : la page de l'organisateur passe par Hom
 
 Dans votre proxy inverse (Nginx Proxy Manager, Synology, Caddy...), créez un nom, par exemple
 `fete.exemple.fr`, avec un certificat, dirigé vers `http://adresse-de-home-assistant:8098`. Indiquez
-ensuite `https://fete.exemple.fr` dans **Réglages > Adresse publique**. Si les journaux d'accès du
+ensuite `https://fete.exemple.fr` dans **Réglages > Application > Adresse publique**. Si les journaux d'accès du
 proxy sont conservés, ils contiennent les liens personnels : protégez-les ou désactivez-les pour ce nom.
 
 ## Liens personnels
@@ -75,6 +75,8 @@ plus personne.
 Elle montre ce que vous remplissez dans l'onglet **Invitation** : date, lieu, description de la fête,
 signature et contact. Un message rappelle ce qui manque.
 
+- **Dates et heures** : toutes facultatives. La date de fin sert aux fêtes de plusieurs jours ; laissez-la vide pour une
+  fête qui finit dans la nuit. Sans heure de début, l'agenda de l'invité reçoit des journées entières.
 - **Lieu** : la page ajoute un lien « Voir sur la carte », qui ouvre Google Maps. Écrivez l'adresse complète.
   Rien n'est envoyé à Google tant que l'invité ne touche pas ce lien.
 - **Mot ou question aux invités** : le titre du champ libre de leur réponse, par exemple « Une chanson pour la
@@ -94,7 +96,7 @@ est retenu sur cet appareil.
 
 Chaque invité voit sa page dans la langue de son appareil, en français ou en anglais, et peut en changer par
 le lien en haut de la page. Les mails, les SMS et les messages WhatsApp partent dans la **langue des invités**
-choisie dans l'onglet Invitation. Vos propres textes (titre, message, sondages) ne sont pas traduits.
+choisie dans **Réglages > Cette fête**. Vos propres textes (titre, message, sondages) ne sont pas traduits.
 
 ## Écrire à un foyer
 
@@ -116,9 +118,18 @@ pour que le foyer compte comme invité.
 Le texte se modifie avant chaque envoi. Pour le changer partout, remplissez **Message court** dans
 Invitation, avec `{nom}`, `{fete}`, `{date}` et `{lien}`.
 
+## Réglages
+
+- **Cette fête** : date limite de réponse, messages aux invités, langue des invités, suppression de la fête.
+- **Application** : adresse publique, envois automatiques, alertes. Ces réglages servent à toutes vos fêtes.
+
+Décochez **NidoFête peut écrire aux invités** pour qu'aucun mail ni SMS ne parte de NidoFête pour une fête, pas même le
+lien après une inscription. Les messages en attente sont annulés. Vous pouvez toujours écrire vous-même depuis votre
+appareil, et les alertes Free, qui n'écrivent qu'à vous, continuent.
+
 ## Vérification des envois automatiques
 
-Mails et SMS automatiques sont facultatifs. Dans **Réglages**, chacun a ses étapes et se termine par **Enregistrer et
+Mails et SMS automatiques sont facultatifs. Dans **Réglages > Application**, chacun a ses étapes et se termine par **Enregistrer et
 essayer**. Rien ne part tout seul tant que cet essai n'a pas réussi :
 
 | État | Sens |
@@ -134,7 +145,7 @@ réussi quand le téléphone confirme son départ.
 ## Mails automatiques
 
 Pour envoyer son lien à chaque personne qui s'inscrit, et écrire à tous les foyers en une fois. Réglez
-**Réglages > Envoi automatique de mails**. Les mails
+**Réglages > Application > Envoi automatique de mails**. Les mails
 partent de votre propre messagerie, un toutes les quelques secondes. Votre fournisseur peut
 limiter le nombre d'envois par jour : vérifiez avant une longue liste.
 
@@ -155,7 +166,7 @@ boutons en face de chaque foyer suffisent pour écrire à la main.
 1. Téléchargez le fichier APK depuis GitHub (l'appli n'est pas sur le Play Store) et installez-le selon la
    [notice](https://docs.sms-gate.app/installation/). Android peut afficher un avertissement ou bloquer
    l'installation. Puis activez **Local Server** et démarrez-la.
-2. Dans **Réglages > Envoi automatique de SMS**, choisissez **Téléphone sur le réseau local**, puis
+2. Dans **Réglages > Application > Envoi automatique de SMS**, choisissez **Téléphone sur le réseau local**, puis
    recopiez l'adresse (port 8080), l'identifiant et le mot de passe affichés dans l'appli.
 3. Saisissez votre propre numéro et touchez **Enregistrer et essayer**, puis essayez avec un seul foyer.
 
@@ -186,15 +197,21 @@ opérateurs. Un message long compte pour plusieurs SMS. De plus :
 ## Alertes Free Mobile
 
 Réservé aux abonnés Free Mobile. Dans votre espace abonné, activez l'option **Notifications par SMS** : elle
-donne une clé, à recopier avec votre identifiant dans **Réglages**. Vous recevez alors un SMS quand un
+donne une clé, à recopier avec votre identifiant dans **Réglages > Application**. Vous recevez alors un SMS quand un
 invité répond. Cette option n'écrit qu'au titulaire de la ligne : elle ne sert pas à inviter. Le nom de la
 fête, les noms des foyers et leurs réponses passent par le service de Free.
 
 ## Sondages
 
 Un sondage demande de choisir **une date**, **un lieu** ou **autre chose**. Il s'affiche sur la page de
-chaque invité, avec une voix par foyer, modifiable tant que le sondage est ouvert. Vous voyez qui a
+chaque invité concerné, avec une voix par foyer, modifiable tant que le sondage est ouvert. Vous voyez qui a
 voté quoi ; les invités ne voient que le nombre de voix, et seulement si vous l'autorisez.
+
+**Pour qui ?** limite le sondage à certains groupes, ceux des fiches de vos foyers. Les autres ne le voient pas et ne
+comptent pas dans les votes. Rien de coché : tout le monde. Un sondage clos disparaît de la page des invités.
+
+**Demander l'avis des invités** envoie un mail ou un SMS avec leur lien aux foyers « Sûr » concernés qui n'ont pas
+encore voté, après confirmation. Sans envoi automatique réglé, écrivez à chaque foyer depuis **Invités**.
 
 **Retenir** clôt le sondage, et la date ou le lieu choisi devient celui de la fête. Tant que la date
 n'est pas fixée et qu'un sondage de date est ouvert, les invités votent mais ne répondent pas encore à
@@ -208,12 +225,13 @@ prévu.
 
 ## Partage des frais
 
-Choisissez les participants, parmi vos invités ou par leur nom, puis notez les dépenses avec la
+Dans l'onglet **Dépenses**, choisissez les participants, un groupe entier, un foyer ou un nom, puis notez les dépenses avec la
 personne qui a payé et celles qui partagent. Une part vaut 1 par défaut ; un foyer repris des invités
 compte une part par adulte. L'onglet indique qui doit combien à qui, avec peu de virements.
 
 Ce partage est séparé du budget : un paiement noté dans **Prestations** n'y entre que si vous le
 reprenez dans une dépense. Vous pouvez montrer à chaque invité participant sa propre part sur sa page.
+Un invité qui ne figure dans aucune dépense ne voit rien.
 
 ## Import CSV
 
@@ -237,7 +255,7 @@ Un nom déjà dans la liste n'est pas repris.
 
 ## Résumé
 
-L'onglet s'ouvre sur **À faire** : inscriptions à valider, foyers à inviter ou sans réponse, prestations à réserver, paiements en retard ou dans les 30 jours. Un clic mène au bon onglet. Suivent les réponses, les groupes, les régimes, le budget, les prestations, les sondages en cours et le partage des frais. Une rubrique vide ne s'affiche pas.
+L'onglet s'ouvre sur **À faire** : inscriptions à valider, foyers à inviter ou sans réponse, prestations à réserver, paiements en retard ou dans les 30 jours. Un clic mène au bon onglet. Suivent les réponses, les groupes, les régimes, le budget, les prestations, les sondages en cours et le partage des frais. Une rubrique vide ne s'affiche pas. Sur téléphone, chaque section se déplie d'un appui et garde son chiffre principal dans le titre.
 
 ## Nombre d'invités et budget
 
@@ -249,7 +267,7 @@ annulées ; **Réservé** seulement celles à l'état Réservé ; **Payé** les 
 
 Tout reste dans la base de l'add-on et dans ses sauvegardes, qui contiennent aussi les mots de passe de
 messagerie et de passerelle SMS, et la clé Free : protégez-les. Aucune ressource extérieure n'est chargée par les pages. Après la fête,
-**Invitation > Supprimer cette fête** efface les invités, les réponses, les votes et les
+**Réglages > Cette fête > Supprimer** efface les invités, les réponses, les votes et les
 comptes.
 
 ## Accès direct dans Home Assistant

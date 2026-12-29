@@ -239,3 +239,33 @@ def test_devis_retenu(host, party):
     assert host.put(f"/api/lines/{line}", json={"label": "Traiteur", "quotes": [a | {"chosen": True}, b]}).status_code == 422
     host.put(f"/api/lines/{line}", json={"label": "Traiteur", "status": "devis", "quotes": [a]})
     assert host.get(f"/api/events/{party}").json()["money"] == {"planned": 0, "booked": 0, "paid": 0}
+
+
+# --- Dates et envois ----------------------------------------------------------
+@pytest.mark.parametrize("given, french, english, calendar", [
+    ({"day": "2099-08-28"}, "Vendredi 28 août 2099", "Friday 28 August 2099", ("DTSTART;VALUE=DATE:20990828", "DTEND;VALUE=DATE:20990829")),
+    ({"day": "2099-08-28", "start": "18:00"}, "Vendredi 28 août 2099 à partir de 18h", "Friday 28 August 2099 from 18:00", ("DTSTART:20990828T160000Z", "DTEND:20990828T200000Z")),
+    ({"day": "2099-08-28", "stop": "23:30"}, "Vendredi 28 août 2099 jusqu&#x27;à 23h30", "Friday 28 August 2099 until 23:30", ("DTSTART;VALUE=DATE:20990828", "DTEND;VALUE=DATE:20990829")),
+    ({"day": "2099-08-28", "end_day": "2099-08-30"}, "Du vendredi 28 août 2099 au dimanche 30 août 2099", "From Friday 28 August 2099 to Sunday 30 August 2099",
+     ("DTSTART;VALUE=DATE:20990828", "DTEND;VALUE=DATE:20990831")),
+    ({"day": "2099-08-28", "end_day": "2099-08-30", "start": "18:00"}, "Du vendredi 28 août 2099 à 18h au dimanche 30 août 2099", "From Friday 28 August 2099 at 18:00 to Sunday 30 August 2099",
+     ("DTSTART:20990828T160000Z", "DTEND:20990830T220000Z")),
+    ({"day": "2099-08-28", "end_day": "2099-08-30", "start": "18:00", "stop": "14:00"}, "Du vendredi 28 août 2099 à 18h au dimanche 30 août 2099 à 14h", "at 18:00 to Sunday 30 August 2099 at 14:00",
+     ("DTSTART:20990828T160000Z", "DTEND:20990830T120000Z")),
+    ({"day": "2099-08-28", "end_day": "2099-08-28", "start": "18:00", "stop": "02:00"}, "Vendredi 28 août 2099 de 18h à 2h", "from 18:00 to 02:00", ("DTSTART:20990828T160000Z", "DTEND:20990829T000000Z"))])
+def test_dates_facultatives(host, guest, add, party, given, french, english, calendar):
+    _, token = add()
+    assert host.put(f"/api/events/{party}", json={"title": "Fête"} | given).status_code == 200
+    assert f"<dd>{french}</dd>" in guest.get(f"/i/{token}").text
+    assert english in guest.get(f"/i/{token}", headers={"accept-language": "en"}).text
+    found = guest.get(f"/i/{token}/fete.ics").text
+    assert all(line + "\r\n" in found for line in calendar), found
+
+
+def test_dates_refusees_et_fin_de_fete(host, party):
+    for bad in ({"end_day": "2099-08-28"}, {"day": "2099-08-28", "end_day": "2099-08-27"}):
+        assert host.put(f"/api/events/{party}", json={"title": "Fête"} | bad).status_code == 400
+        assert host.post("/api/events", json={"title": "Fête"} | bad).status_code == 400
+    around = [(date.today() + timedelta(days=n)).isoformat() for n in (-1, 1)]
+    host.put(f"/api/events/{party}", json={"title": "Fête", "day": around[0], "end_day": around[1]})
+    assert not host.get(f"/api/events/{party}").json()["event"]["closed"]
