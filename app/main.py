@@ -23,6 +23,8 @@ WEB = Path(__file__).parent / "web"
 INGRESS_PEER = "172.30.32.2"
 ADDON = bool(os.environ.get("SUPERVISOR_TOKEN"))
 PASSWORD = os.environ.get("NIDOFETE_PASSWORD", "")
+ICONS = {p.name for p in WEB.glob("icon*")}
+OPEN = {"/", "/api/login", "/api/health", "/api/style.css", "/api/texts.js", "/api/manifest.webmanifest"} | {f"/api/icon/{n}" for n in ICONS}
 MAX_CSV = 1_000_000
 REMIND_GAP = 3 * 86400  # pas deux rappels au même foyer en moins de trois jours
 
@@ -47,7 +49,7 @@ def _allowed(request: Request) -> bool:
 
 @app.middleware("http")
 async def guard(request: Request, call_next):
-    public = request.url.path in ("/", "/api/login", "/api/health", "/api/style.css")
+    public = request.url.path in OPEN
     if not public and not _allowed(request):
         return JSONResponse({"detail": "Connexion nécessaire"}, 401)
     # Un formulaire d'un autre site ne peut pas ajouter cet en-tête.
@@ -57,7 +59,7 @@ async def guard(request: Request, call_next):
     response.headers.update({
         "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store",
         "Content-Security-Policy": "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; "
-                                   "img-src 'self' data:; frame-src 'self'; base-uri 'none'; form-action 'none'"})
+                                   "img-src 'self' data:; manifest-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'"})
     if not _ingress(request):
         response.headers["X-Frame-Options"] = "SAMEORIGIN"  # l'aperçu de l'invitation s'affiche dans la page
     return response
@@ -71,6 +73,23 @@ def index():
 @app.get("/api/style.css")
 def style():
     return FileResponse(WEB / "style.css", media_type="text/css")
+
+
+@app.get("/api/texts.js")
+def translations():
+    return FileResponse(WEB / "texts.js", media_type="text/javascript")
+
+
+@app.get("/api/manifest.webmanifest")
+def manifest():
+    return FileResponse(WEB / "manifest.webmanifest", media_type="application/manifest+json")
+
+
+@app.get("/api/icon/{name}")
+def icon(name: str):
+    if name not in ICONS:
+        raise HTTPException(404, "Élément introuvable, rechargez la page")
+    return FileResponse(WEB / name)
 
 
 @app.get("/api/health")
@@ -151,6 +170,7 @@ class Event(BaseModel):
     deadline: Day = ""
     close_after: bool = False
     theme: Literal["nuit", "jardin", "corail", "prune"] = "nuit"
+    lang: Literal["fr", "en"] = "fr"
     budget: Cents = 0
     show_shares: bool = False
     sms_text: Annotated[text(500), AfterValidator(_with_link)] = ""
@@ -339,10 +359,10 @@ def _money(lines, people):
 
 
 @app.get("/api/state")
-def state():
+def state(request: Request):
     s = ctx.store.settings()
     known = {flag: bool(s.pop(key)) for key, flag in SECRETS.items()}
-    return {"name": NAME, "version": VERSION, "addon": ADDON, "events": ctx.store.rows("SELECT id, title, day FROM events ORDER BY day='', day DESC, id DESC"),
+    return {"name": NAME, "version": VERSION, "addon": ADDON, "direct": not _ingress(request), "events": ctx.store.rows("SELECT id, title, day FROM events ORDER BY day='', day DESC, id DESC"),
             "settings": s | known, "sms": ctx.texter.status(), "free_error": ctx.store.get("free_error", ""), "mail_ready": mailer.ready(s) and bool(s["public_url"])}
 
 
@@ -364,7 +384,7 @@ def show_event(event_id: int):
         x["payments"] = [p for p in pay if p["line_id"] == x["id"]]
         x["quotes"] = [q for q in quotes if q["line_id"] == x["id"]]
     people = _people(houses)
-    return {"event": event | {"closed": ctx.is_closed(event), "when": pages.when(event)}, "households": houses, "lines": lines, "people": people,
+    return {"event": event | {"closed": ctx.is_closed(event), "when": pages.when(event), "when_en": pages.when(event, "en")}, "households": houses, "lines": lines, "people": people,
             "money": _money(lines, people), "polls": votes, "sharing": sharing.load(ctx.store, event_id), "pending": sum(bool(h["mail"]) and h["mail"]["status"] in ("attente", "encours") for h in houses)}
 
 
@@ -412,7 +432,7 @@ SAMPLE = {"id": 0, "token": "apercu", "name": "Famille Exemple", "adults": 2, "c
 def preview(event_id: int, kind: Literal["page", "invitation", "rappel", "sondage"] = "page"):
     event, votes = _event(event_id), polls.load(ctx.store, event_id, open_only=True)
     if kind == "page":
-        return HTMLResponse(pages.invitation(event, SAMPLE, css="../../style.css", polls=votes))
+        return HTMLResponse(pages.invitation(event, SAMPLE, css="../../style.css", polls=votes, lang=event["lang"]))
     _, _, html = pages.mail(event, SAMPLE, kind, "https://exemple.invalid/", [p["question"] for p in votes])
     return HTMLResponse(html)
 
@@ -491,12 +511,12 @@ def _import(event_id, raw, dry):
 
 
 @app.get("/api/events/{event_id}/export.csv")
-def export_guests(event_id: int):
+def export_guests(event_id: int, lang: Literal["fr", "en"] = "fr"):
     _event(event_id)
     settings = ctx.store.settings()
     houses = sorted(ctx.store.rows("SELECT * FROM households WHERE event_id=?", event_id), key=lambda h: guests.norm(h["name"]))
-    return Response(guests.export(houses, lambda h: mailer.link(settings, h)), media_type="text/csv; charset=utf-8",
-                    headers={"Content-Disposition": 'attachment; filename="invites.csv"'})
+    return Response(guests.export(houses, lambda h: mailer.link(settings, h), lang), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{"guests" if lang == "en" else "invites"}.csv"'})
 
 
 # --- Mails --------------------------------------------------------------------

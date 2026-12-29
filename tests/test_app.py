@@ -22,7 +22,7 @@ def test_acces_organisateur(anonymous):
     assert anonymous.get("/api/state").status_code == 401
     assert anonymous.post("/api/login", json={"password": "non"}).status_code == 401
     anonymous.post("/api/login", json={"password": "motdepasse-test"})
-    assert anonymous.get("/api/state").status_code == 200
+    assert anonymous.get("/api/state").json()["direct"] is True
     assert anonymous.post("/api/events", json={"title": "x"}, headers={"x-nidofete": "0"}).status_code == 403
 
 
@@ -32,7 +32,8 @@ def test_essais_de_mot_de_passe_limites(anonymous):
 
 
 def test_toutes_les_routes_sont_gardees(anonymous):
-    open_paths = {"/", "/api/login", "/api/health", "/api/style.css"}
+    open_paths = main.OPEN
+    assert len(open_paths) == 11
     seen = 0
     for route in main.app.routes:
         for method in route.methods - {"HEAD"}:
@@ -46,7 +47,8 @@ def test_ingress_seulement_dans_home_assistant(anonymous, monkeypatch):
     monkeypatch.setattr(main, "ADDON", True)
     assert anonymous.get("/api/state", headers={"x-forwarded-for": main.INGRESS_PEER}).status_code == 401
     monkeypatch.setattr(main, "INGRESS_PEER", "testclient")
-    assert anonymous.get("/api/state").status_code == 200
+    seen = anonymous.get("/api/state")
+    assert seen.status_code == 200 and seen.json()["direct"] is False  # pas de proposition d'installer l'appli
     monkeypatch.setattr(main, "ADDON", False)  # en Docker, l'adresse d'Ingress ne prouve rien
     assert anonymous.get("/api/state").status_code == 401
 

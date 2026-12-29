@@ -12,7 +12,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as HttpError
 
-from . import ctx, pages, polls, sharing
+from . import ctx, pages, polls, sharing, texts
 
 WEB = Path(__file__).parent / "web"
 MAX_BODY = 32_768  # octets, bien au-dessus d'une réponse complète
@@ -35,11 +35,17 @@ async def headers(request: Request, call_next):
 
 @app.exception_handler(HttpError)
 async def http_error(request, err):
-    texts = {404: ("Page introuvable", "Ce lien d'invitation n'existe pas ou n'est plus valable. Vérifiez qu'il est complet, ou demandez-en un nouveau à la personne qui vous invite."),
+    known = {404: ("Page introuvable", "Ce lien d'invitation n'existe pas ou n'est plus valable. Vérifiez qu'il est complet, ou demandez-en un nouveau à la personne qui vous invite."),
              429: ("Un instant", "Trop de modifications en peu de temps. Réessayez dans une heure.")}
-    title, text = texts.get(err.status_code, ("Demande refusée", "Cette demande n'a pas pu être traitée."))
+    title, text = known.get(err.status_code, ("Demande refusée", "Cette demande n'a pas pu être traitée."))
     depth = min(request.url.path.count("/") - 1, 10)
-    return HTMLResponse(pages.notice(title, text, "../" * depth + "style.css"), err.status_code)
+    return HTMLResponse(pages.notice(title, text, "../" * depth + "style.css", _lang(request, "fr")), err.status_code)
+
+
+def _lang(request, default):
+    """Langue choisie par l'invité, sinon celle de son appareil, sinon celle de la fête."""
+    chosen = request.cookies.get("lang", "")
+    return chosen if chosen in texts.LANGS else texts.preferred(request.headers.get("accept-language", ""), default)
 
 
 def _find(token):
@@ -65,14 +71,18 @@ def style():
 
 
 @app.get("/i/{token}")
-def show(token: str, ok: str = "", ko: str = ""):
+def show(request: Request, token: str, ok: str = "", ko: str = "", lang: str = ""):
     house, event = _find(token)
-    return HTMLResponse(_page(event, house, saved=ok == "1" and bool(house["answer"]), poll_ok=ok, poll_ko=ko))
+    if lang in texts.LANGS:
+        response = RedirectResponse(token, 303)  # adresse relative, sans le paramètre
+        response.set_cookie("lang", lang, max_age=31_536_000, httponly=True, samesite="lax")
+        return response
+    return HTMLResponse(_page(event, house, _lang(request, event["lang"]), saved=ok == "1" and bool(house["answer"]), poll_ok=ok, poll_ko=ko))
 
 
-def _page(event, house, **more):
+def _page(event, house, lang, **more):
     share = sharing.for_household(sharing.load(ctx.store, event["id"]), house["id"]) if event["show_shares"] else None
-    return pages.invitation(event, house, closed=ctx.is_closed(event), polls=polls.load(ctx.store, event["id"], open_only=True), share=share, **more)
+    return pages.invitation(event, house, closed=ctx.is_closed(event), polls=polls.load(ctx.store, event["id"], open_only=True), share=share, lang=lang, switch=True, **more)
 
 
 @app.get("/i/{token}/fete.ics")
@@ -94,7 +104,7 @@ async def _body(request):
 
 @app.post("/i/{token}")
 async def answer(token: str, request: Request):
-    return await run_in_threadpool(_answer, token, await _body(request))
+    return await run_in_threadpool(_answer, token, await _body(request), request)
 
 
 @app.post("/i/{token}/sondage/{poll}")
@@ -128,10 +138,11 @@ def _vote(token, poll, raw):
     return RedirectResponse(f"../../{token}?{'ok' if good else 'ko'}=s{poll}#{f'sondage-{poll}' if int(poll) in known else ''}", 303)
 
 
-def _answer(token, raw):
+def _answer(token, raw, request):
     house, event = _find(token)
+    lang = _lang(request, event["lang"])
     if ctx.is_closed(event):
-        return HTMLResponse(_page(event, house), 403)
+        return HTMLResponse(_page(event, house, lang), 403)
     form = {k: v[0].replace("\x00", "").replace("\r\n", "\n").strip() for k, v in _form(house, raw).items()}
     reply, counts = form.get("answer", ""), [form.get(k, "0") for k in ("adults", "children")]
     error = ""
@@ -145,7 +156,7 @@ def _answer(token, raw):
     diet, comment = form.get("diet", "")[:500], form.get("comment", "")[:1000]
     if error:
         values = {"answer": reply, "adults": counts[0][:3], "children": counts[1][:3], "diet": diet, "comment": comment}
-        page = _page(event, house, error=error, values={k: pages.escape(v) if k in ("adults", "children") else v for k, v in values.items()})
+        page = _page(event, house, lang, error=error, values={k: pages.escape(v) if k in ("adults", "children") else v for k, v in values.items()})
         return HTMLResponse(page, 400)
     adults, children = (0, 0) if reply == "non" else map(int, counts)
     ctx.store.update("households", house["id"], answer=reply, r_adults=adults, r_children=children, diet=diet, comment=comment, answered=time.time(),

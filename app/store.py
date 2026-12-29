@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 # Colonnes ajoutées après la première version : (table, colonne, définition).
 ADDED = [("events", "show_shares", "INTEGER NOT NULL DEFAULT 0"), ("events", "sms_text", "TEXT NOT NULL DEFAULT ''"),
+         ("events", "lang", "TEXT NOT NULL DEFAULT 'fr'"),
          ("mails", "channel", "TEXT NOT NULL DEFAULT 'mail'"), ("mails", "ref", "TEXT NOT NULL DEFAULT ''")]
 # Montants en centimes. Réponse : '' (pas encore), oui, non, peutetre. Mails : attente, encours, envoye, erreur.
 # Canal d'un message : mail, sms (passerelle), ou whatsapp et telephone (envoyé à la main, noté par l'organisateur).

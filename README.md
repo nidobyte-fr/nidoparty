@@ -2,7 +2,7 @@
 
 Organise une fête à la maison : qui est invité, qui vient, combien ça coûte.
 
-*Self-hosted party planner: households, personal RSVP links, polls, invitation e-mails, WhatsApp and SMS messages, vendors, budget and shared expenses. French interface.*
+*Self-hosted party planner: households, personal RSVP links, polls, invitation e-mails, WhatsApp and SMS messages, vendors, budget and shared expenses. French and English interface.*
 
 - **Invités** par foyer, avec import et export CSV
 - **Invitation** en ligne avec un lien personnel par foyer, sans compte à créer
@@ -10,6 +10,7 @@ Organise une fête à la maison : qui est invité, qui vient, combien ça coûte
 - **Mails** d'invitation et de rappel, par votre propre messagerie
 - **WhatsApp et SMS** : message prêt à envoyer en deux touches, ou SMS automatiques par un téléphone
   Android avec [SMS Gateway](https://github.com/capcom6/android-sms-gateway), dans des limites réglables
+- **Français et anglais**, pour l'organisateur comme pour les invités
 - **Alerte par SMS** à chaque réponse, pour les abonnés Free Mobile
 - **Sondages** pour choisir une date, un lieu ou autre chose
 - **Prestations et budget** : devis à comparer, prix par personne, acomptes et échéances

@@ -32,6 +32,15 @@ cesse de marcher tout de suite.
 
 Sans adresse mail, envoyez le lien par WhatsApp ou SMS (voir plus bas).
 
+## Langues
+
+La page de l'organisateur suit la langue de l'appareil. Le bouton **FR/EN**, en haut, la change, et ce choix
+est retenu sur cet appareil.
+
+Chaque invité voit sa page dans la langue de son appareil, en français ou en anglais, et peut en changer par
+le lien en haut de la page. Les mails, les SMS et les messages WhatsApp partent dans la **langue des invités**
+choisie dans l'onglet Invitation. Vos propres textes (titre, message, sondages) ne sont pas traduits.
+
 ## Mails
 
 Les mails partent de votre propre messagerie, un toutes les quelques secondes. Votre fournisseur peut
@@ -60,9 +69,12 @@ Invitation, avec `{nom}`, `{fete}`, `{date}` et `{lien}`.
 ## SMS automatiques
 
 Il faut un téléphone Android avec une carte SIM et l'appli libre
-[SMS Gateway](https://github.com/capcom6/android-sms-gateway). Les SMS partent de votre ligne.
+[SMS Gateway](https://github.com/capcom6/android-sms-gateway). Les SMS partent de votre ligne. Sans cela, les
+boutons WhatsApp et SMS de chaque foyer suffisent pour écrire à la main.
 
-1. Installez l'appli, activez **Local Server** et démarrez-la.
+1. Téléchargez le fichier APK depuis GitHub (l'appli n'est pas sur le Play Store) et installez-le selon la
+   [notice](https://docs.sms-gate.app/installation/). Android peut afficher un avertissement ou bloquer
+   l'installation. Puis activez **Local Server** et démarrez-la.
 2. Dans **Réglages > Envoi automatique de SMS**, choisissez **Téléphone sur le réseau local**, puis
    recopiez l'adresse (port 8080), l'identifiant et le mot de passe affichés dans l'appli.
 3. Enregistrez, envoyez un SMS d'essai à votre propre numéro, puis essayez avec un seul foyer.
@@ -139,6 +151,8 @@ lignes. Colonnes reconnues :
 | Régime, allergies | texte libre |
 | Notes | visibles par l'organisateur seul |
 
+Les en-têtes et les réponses en anglais marchent aussi (Name, Adults, Answer, Yes, Maybe...).
+
 Un nom déjà dans la liste n'est pas repris.
 
 ## Nombre d'invités et budget
@@ -160,6 +174,22 @@ La page de l'organisateur s'ouvre depuis le panneau latéral, sans mot de passe.
 adresse à part, définissez **admin_password** dans la configuration de l'add-on, puis donnez un numéro au
 port 8099 dans la partie **Réseau**. Sans mot de passe, l'accès direct est refusé. Gardez ce port sur votre
 réseau local ; depuis Internet, passez par un proxy HTTPS.
+
+## Installer la page comme une appli
+
+Le navigateur ne propose l'installation que si la page a sa propre adresse en **HTTPS**. Il faut donc
+l'accès direct ci-dessus, avec son mot de passe, derrière un proxy HTTPS. Ensuite :
+
+- **Android, Chrome** : bouton **Installer** dans les réglages de NidoFête, ou menu du navigateur ;
+- **iPhone, Safari** : **Partager > Sur l'écran d'accueil**.
+
+Le mot de passe est redemandé tous les 90 jours. Une connexion au serveur reste nécessaire : l'appli ne
+fonctionne pas hors ligne.
+
+Sans HTTPS, les réglages l'expliquent à la place du bouton. La page ouverte depuis Home Assistant ne
+s'installe pas et n'en parle pas : elle dépend de la session de Home Assistant.
+L'appli Home Assistant pour Android sait créer un raccourci vers une page, dans **Paramètres > Appli
+compagnon > Gérer les raccourcis**.
 
 ## Docker sans Home Assistant
 
