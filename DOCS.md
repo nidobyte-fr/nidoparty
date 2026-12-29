@@ -32,7 +32,7 @@ cesse de marcher tout de suite.
 
 Dans **Invités**, la liste est un tableau : un clic sur un titre de colonne trie, un second inverse le tri. Sur téléphone, utilisez **Trier par**. La colonne Régime signale un régime ; le détail est dans la fiche du foyer.
 
-Chaque foyer a deux boutons : un pour envoyer ou renvoyer son lien (voir plus bas), et **Copier le lien**.
+Chaque foyer a deux boutons : un pour envoyer ou renvoyer son lien (voir plus bas), et **Copier le lien**. Sur téléphone, ce sont deux icônes : un avion et deux feuilles. La date du dernier envoi y apparaît en triant par **Dernier envoi**.
 
 Sur un téléphone, glissez le doigt vers la gauche ou la droite pour passer d'un onglet à l'autre.
 
