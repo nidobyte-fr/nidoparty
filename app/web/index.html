@@ -829,6 +829,8 @@ function partyView() {
   const send = (kind, label) => `<label class="check"><input type="checkbox" data-kind="${kind}" ${may(kind) ? "checked" : ""}>${L(label)}</label>`;
   view.innerHTML = `${parts()}<p class="help" style="margin:0 0 12px">${L("Ces réglages ne valent que pour « {title} ».", { title: esc(e.title) })}</p><form><div class="cols even"><div><div class="card"><h2>${L("Réponses")}</h2>
       ${field("e-deadline", "Réponse souhaitée avant le", e.deadline, 'type="date"')}<label class="check"><input type="checkbox" id="e-close" ${e.close_after ? "checked" : ""}>${L("Fermer les réponses après cette date")}</label><p class="help">${L("Sinon, les invités peuvent répondre ou changer d'avis jusqu'à la fin de la fête.")}</p></div>
+    <div class="card"><h2>${L("Inscriptions par un lien commun")}</h2>${pick("e-join", "Qui peut s'inscrire ?", [["", "Personne : inscriptions fermées"], ["check", "Toute personne qui a le lien, après mon accord"], ["free", "Toute personne qui a le lien, librement"]], !e.join_open ? "" : e.join_check ? "check" : "free")}<p class="help" id="e-joined"></p>
+      <div id="e-where"><label class="check"><input type="checkbox" id="e-place" ${e.join_place ? "checked" : ""}>${L("Montrer le lieu avant la validation")}</label></div>${e.join_open ? `<p style="margin:8px 0 0"><button type="button" class="btn" id="e-joinlink">${L("Voir le lien et le QR code")}</button></p>` : ""}</div>
     <div class="card" id="e-share"><h2>${L("Partage des frais")}</h2><label class="check"><input type="checkbox" id="e-sharing" ${e.sharing ? "checked" : ""}>${L("Plusieurs foyers paient ensemble")}</label><p class="help">${L("Dans Dépenses, vous cochez qui partage chaque dépense, et NidoParty calcule qui doit combien à qui. Décoché, vous notez seulement ce que la fête coûte. Rien n'est effacé.")}</p>
       <div id="e-shared"><label class="check"><input type="checkbox" id="e-show" ${e.show_shares || !e.sharing ? "checked" : ""}>${L("Montrer à chacun ce qu'il doit, sur sa page")}</label><p class="help">${L("Il y lit combien il doit et à qui, et peut signaler qu'il a payé. Décoché, vous seul voyez les comptes.")}</p>
       <h3 style="margin-top:14px">${L("Comment vous rembourser")}</h3><p class="help">${L("Facultatif. Montré seulement à ceux qui vous doivent de l'argent. Un invité qui a avancé une somme indique les siens sur sa page.")}</p>
@@ -847,15 +849,19 @@ function partyView() {
     <div class="card"><h2>${L("Supprimer cette fête")}</h2><p class="help">${L("Efface les invités, les réponses, les sondages et le budget, sans retour possible.")}</p><button type="button" class="btn small danger" id="e-del" style="margin-top:8px">${L("Supprimer")}</button></div>`;
   const sync = () => {
     const who = val("e-me"), name = $("#e-me").selectedOptions[0].text;
+    const join = val("e-join"); $("#e-where").hidden = join !== "check";
+    $("#e-joined").textContent = L(join === "free" ? "Chacun rejoint tout de suite votre liste et voit le lieu. Seul un doublon possible avec un foyer déjà noté attend votre accord." : join ? "L'inscription attend votre accord dans l'onglet Invités, et ne compte pas avant." : "Le lien commun n'inscrit personne. Vos invités répondent avec leur lien personnel.");
     $("#e-shared").hidden = !$("#e-sharing").checked; $("#e-stay").hidden = !$("#e-lodging").checked; $("#e-town").required = $("#e-lodging").checked;
     const [, zip = ""] = val("e-town").match(/^(\d{5})\b/) || [], dep = zip.startsWith("20") ? (zip < "20200" ? "2A" : "2B") : zip.slice(0, zip.startsWith("97") ? 3 : 2);
     $("#e-towns").href = `https://www.gites-de-france.com/fr/${dep ? `towns?dep=${dep}&type=36172` : "plan-du-site"}`;
     $("#e-role").textContent = who === "n" ? L("Vous apparaîtrez dans les dépenses sous le nom « {name} », à côté des foyers invités.", { name: e.host || L("Organisateur") })
       : L("Quand une dépense est payée par « {name} », c'est à vous que les autres doivent leur part.", { name });
   };
-  sync(); $("#e-sharing").onchange = $("#e-lodging").onchange = $("#e-me").onchange = sync;
+  sync(); $("#e-sharing").onchange = $("#e-lodging").onchange = $("#e-me").onchange = $("#e-join").onchange = sync;
+  if (e.join_open) $("#e-joinlink").onclick = () => edited ? toast("Enregistrez d'abord vos changements") : joinForm();
   $("#e-town").onchange = () => { $("#e-gites").value = ""; sync(); };  // le numéro était celui de l'autre ville
-  $("form", view).onsubmit = ev => { ev.preventDefault(); busy($(".primary", view), async () => { const on = $("#e-sharing").checked, who = val("e-me");
+  $("form", view).onsubmit = ev => { ev.preventDefault(); busy($(".primary", view), async () => { const on = $("#e-sharing").checked, who = val("e-me"), join = val("e-join"), body = { open: !!join, check: join ? join === "check" : !!e.join_check, show_place: $("#e-place").checked };
+    if (body.open !== !!e.join_open || body.check !== !!e.join_check || body.show_place !== !!e.join_place) await api(`events/${e.id}/join`, "POST", body);
     if (on) await api(`events/${e.id}/payee`, "PUT", { ...(who === "n" ? { name: e.host || L("Organisateur") } : whoIs(who)), pay_to: val("e-wero"), pay_pal: val("e-pal"), pay_url: val("e-link") });
     await saveEvent({ deadline: val("e-deadline"), close_after: $("#e-close").checked, silent: $$("[data-kind]", view).filter(c => !c.checked).map(c => c.dataset.kind).join(" "), lang: val("e-lang"), lodging: $("#e-lodging").checked, lodging_town: $("#e-lodging").checked ? val("e-town") : e.lodging_town, lodging_list: val("e-stays"), lodging_gites: val("e-gites"), sharing: on, show_shares: on ? $("#e-show").checked : !!e.show_shares }); toast("Enregistré"); }); };
   sure($("#e-del"), "Tout effacer, invités et budget compris, confirmer", async () => { await api(`events/${e.id}`, "DELETE"); E = null; tab = "home"; await start(); toast("Fête supprimée"); });

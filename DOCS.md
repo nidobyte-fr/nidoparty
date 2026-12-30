@@ -54,7 +54,10 @@ cette page. Elle reçoit aussi son lien tout seul, sans le lieu, si vous avez r�
 Comme le formulaire est public, un même destinataire reçoit un message par jour au plus, avec 30 mails et 20 SMS par
 jour en tout. La page n'annonce l'envoi que s'il est prévu ou fait.
 
-**Valider moi-même chaque inscription** est coché au départ, dans la fenêtre du lien d'inscription. L'inscription apparaît alors dans **Invités**, et ne compte ni dans les totaux ni dans les sondages avant votre accord :
+**Réglages > Cette fête > Inscriptions par un lien commun** dit qui peut s'inscrire : personne, toute personne qui a le lien après votre
+accord, ou librement. La fenêtre du lien d'inscription montre et change les mêmes réglages.
+
+**Valider moi-même chaque inscription** est coché au départ. L'inscription apparaît alors dans **Invités**, et ne compte ni dans les totaux ni dans les sondages avant votre accord :
 
 - **Valider** avec **Nouveau foyer** l'ajoute à la liste ;
 - **Valider** avec un foyer existant reporte la réponse sur ce foyer, et ses deux liens marchent ;
@@ -145,7 +148,7 @@ Invitation, avec `{nom}`, `{fete}`, `{date}` et `{lien}`.
 
 ## Réglages
 
-- **Cette fête** : date limite de réponse, messages aux invités, langue des invités, où dormir, partage des frais, suppression de la fête.
+- **Cette fête** : date limite de réponse, inscriptions par un lien commun, messages aux invités, langue des invités, où dormir, partage des frais, suppression de la fête.
 - **Application** : adresse publique, envois automatiques, alertes. Ces réglages servent à toutes vos fêtes.
 
 **Messages aux invités** règle chaque envoi à part, pour cette fête :
