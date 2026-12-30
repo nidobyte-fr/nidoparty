@@ -25,7 +25,7 @@ EN = {
     "Ce lien est personnel : ne le transférez pas. Vos réponses servent uniquement à organiser cette fête.": "This link is personal: do not forward it. Your replies are only used to organise this party.",
     # Où dormir
     "Où dormir": "Where to stay", "Conseillé par {name}": "Recommended by {name}", "Chercher près de {town}": "Search near {town}",
-    "Hôtels": "Hotels", "Maisons et appartements": "Houses and flats", "Gîtes": "Holiday cottages", "Chambres d'hôtes": "Bed and breakfasts", "Campings": "Campsites",
+    "sur {site}": "on {site}", "Hôtels": "Hotels", "Maisons et appartements": "Houses and flats", "Gîtes": "Holiday cottages", "Chambres d'hôtes": "Bed and breakfasts", "Campings": "Campsites",
     "Ces liens ouvrent d'autres sites. Vérifiez les dates et le nombre de personnes avant de réserver.": "These links open other websites. Check the dates and the number of people before you book.",
     # Inscription par le lien commun
     "Vous êtes invités": "You are invited", "Inscrivez-vous": "Sign up", "M'inscrire": "Sign me up",

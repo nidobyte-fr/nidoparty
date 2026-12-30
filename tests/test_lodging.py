@@ -32,7 +32,8 @@ def test_liens_preremplis(guest, stay, add):
     booking, airbnb = parse_qs(links["www.booking.com"].query), parse_qs(links["www.airbnb.fr"].query)
     assert booking == {"ss": ["35000 Rennes"], "checkin": ["2099-08-28"], "checkout": ["2099-08-29"], "group_adults": ["2"], "group_children": ["1"], "no_rooms": ["1"]}
     assert links["www.airbnb.fr"].path == "/s/35000%20Rennes/homes" and airbnb == {"checkin": ["2099-08-28"], "checkout": ["2099-08-29"], "adults": ["2"], "children": ["1"]}
-    assert parse_qs(links["www.gites-de-france.com"].query)["dep"] == ["35"]
+    page = unescape(guest.get(f"/i/{token}").text)
+    assert all(f"query={what}+35000+Rennes" in page for what in ("H%C3%B4tels", "G%C3%AEtes", "Chambres+d%27h%C3%B4tes", "Campings")) and "<small>sur Booking</small>" in page
     assert not any("rue" in url.geturl() for url in links.values())  # la ville, jamais l'adresse
 
 
@@ -63,12 +64,6 @@ def test_adresses_conseillees(guest, stay, add):
     page = guest.get(f"/i/{add()[1]}").text
     assert 'Hôtel &lt;b&gt;, <a href="https://www.exemple.fr/a?b=1&amp;c=2" target="_blank" rel="noopener noreferrer">exemple.fr</a>.' in page
     assert "<li>Chez Jo javascript:alert(1)</li>" in page and "booking.com" not in page
-
-
-@pytest.mark.parametrize("town, dep", [("35000 Rennes", "35"), ("01000 Bourg", "01"), ("20000 Ajaccio", "2A"), ("20200 Bastia", "2B"), ("97400 Saint-Denis", "974"),
-                                       ("29200 Brest, France", "29"), ("10115 Berlin, Allemagne", ""), ("Rennes", ""), ("98000 Monaco", "")])
-def test_departement(town, dep):
-    assert lodging.department(town) == dep
 
 
 def test_reglage(host, party):
