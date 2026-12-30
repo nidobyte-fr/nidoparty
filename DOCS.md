@@ -293,7 +293,7 @@ un foyer qui compte pour 2 paie deux fois plus qu'une personne seule. Le tableau
 
 Pour une dépense encore **À payer**, **Quand demander leur part aux autres ?** propose trois cas :
 
-- **Plus tard** : chacun lit sa part « à prévoir » sur sa page, et ne doit rien ;
+- **Plus tard** : chacun lit sur sa page « Votre part sera de... », et ne doit encore rien ;
 - **Quelqu'un avance l'argent** : chacun doit dès maintenant sa part à cette personne, vous ou un autre foyer ;
 - **On réunit l'argent avant de payer** : chacun verse d'abord sa part à la personne choisie, qui paie ensuite.
 
@@ -321,7 +321,7 @@ puis indique le contact et le montant affichés.
 
 ### Ce que voit l'invité
 
-Avec **Montrer à chacun ce qu'il doit**, chacun voit sur sa page ce qu'il doit, à qui et comment payer, ce qui reste à prévoir, puis les dépenses
+Avec **Montrer à chacun ce qu'il doit**, chacun voit sur sa page ce qu'il doit, à qui et comment payer, sa part à venir, puis les dépenses
 qu'il partage, qui les a payées et sa part. Il ne voit ni les autres dépenses, ni les comptes des autres. **J'ai payé** note le remboursement,
 marqué « annoncé par l'invité » : touchez **Bien reçu** après vérification, ou ouvrez-le pour le supprimer.
 Un invité qui ne partage aucune dépense ne voit rien.

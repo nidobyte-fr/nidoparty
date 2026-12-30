@@ -173,8 +173,8 @@ def _share(share, token, lang, state, host):
     todo = "".join(_pay(token, m, lang) for m in share["moves"] if m["out"])
     todo += "".join(f'<p>{tr(lang, "{name} vous doit {amount}.", amount=f"<strong>{euros(m['amount'], lang)}</strong>", name=escape(m["name"]))}</p>' for m in share["moves"] if not m["out"])
     if share["coming"]:
-        todo += f"""<div class="due later"><p class="sum">{tr(lang, "À prévoir" if todo else "À prévoir, pas encore à payer")} <strong>{euros(share["coming"], lang)}</strong></p>
-<p>{tr(lang, "C'est votre part de ce qui n'est pas encore payé. N'envoyez rien pour l'instant : quand il faudra verser votre part, vous verrez ici à qui et comment.")}</p></div>"""
+        todo += f"""<div class="due later"><p class="sum">{tr(lang, "Votre part sera de")} <strong>{euros(share["coming"], lang)}</strong></p>
+<p>{tr(lang, "Rien à verser pour l'instant : {name} vous dira quand la régler. Cette page indiquera alors à qui et comment.", name=host)}</p></div>"""
     todo = todo or f'<p class="ok">{tr(lang, "Vous n'avez rien à payer pour le moment.")}</p>'
     rows = ([(tr(lang, "Votre part déjà demandée"), share["owed"])] if share["owed"] else []) + ([(tr(lang, "Ce que vous avez payé ou allez payer"), share["paid"])] if share["paid"] else [])
     for d in share["done"]:
