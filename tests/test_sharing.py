@@ -96,13 +96,52 @@ def test_depense_a_payer(host, guest, party, friends):
     reveal(host, party)
     spend(host, party, None, [], 700, label="Secret")
     line = host.post(f"/api/events/{party}/lines", json={"label": "Barnum"}).json()["id"]
-    made = spend(host, party, camille, [camille, alex], 9000, label="Solde", line_id=line, paid=False).json()["id"]
+    made = spend(host, party, None, [camille, alex], 9000, label="Solde", line_id=line, paid=False).json()["id"]
     seen = host.get(f"/api/events/{party}").json()["sharing"]
     assert seen["settlements"] == [] and seen["total"] == 0 and [s["coming"] for s in seen["sharers"]] == [3000, 6000, 0] and seen["expenses"][0]["payer_id"] is None
     page = guest.get(f"/i/{token}").text
-    assert "Barnum : Solde" in page and "pas encore payé" in page and "rien à payer" in page and "Secret" not in page
+    assert "Barnum : Solde" in page and "pas encore payé" in page and "rien à payer" not in page and "Votre part sera de <strong>60\u00a0€</strong>" in page and "Vos comptes" not in page and "Secret" not in page
     host.put(f"/api/expenses/{made}", json={"label": "Solde", "line_id": line, "amount": 9000, "payer_id": camille, "shared_by": [camille, alex]})
     assert host.get(f"/api/events/{party}").json()["sharing"]["settlements"] == [{"from": alex, "to": camille, "amount": 6000}]
+
+
+def test_argent_avance(host, guest, party, friends):
+    """Quelqu'un avance l'argent d'une dépense encore à payer : les autres lui doivent leur part tout de suite."""
+    (camille, alex, _), token = friends
+    reveal(host, party)
+    line = host.post(f"/api/events/{party}/lines", json={"label": "Traiteur"}).json()["id"]
+    made = spend(host, party, camille, [camille, alex], 9000, label="Solde", line_id=line, paid=False).json()["id"]
+    state = host.get(f"/api/events/{party}").json()
+    assert state["sharing"]["settlements"] == [{"from": alex, "to": camille, "amount": 6000}] and not state["sharing"]["expenses"][0]["paid"]
+    assert state["lines"][0]["paid"] == 0  # le prestataire, lui, n'est pas encore payé
+    page = guest.get(f"/i/{token}").text
+    assert "À payer à Camille <strong>60\u00a0€</strong>" in page and "avancé par Camille" in page and "Votre part sera de" not in page
+    spend(host, party, None, [alex], 1500, label="Vin", paid=False)
+    page = guest.get(f"/i/{token}").text
+    assert "Votre part sera de <strong>15\u00a0€</strong>" in page and "Entièrement à votre charge." in page
+    ctx.store.update("lines", line, status="annule")  # prestation annulée : plus rien à demander
+    assert host.get(f"/api/events/{party}").json()["sharing"]["settlements"] == [] and "Traiteur" not in guest.get(f"/i/{token}").text
+    host.put(f"/api/expenses/{made}", json={"label": "Solde", "amount": 9000, "paid": False, "payer_id": camille})  # sans partage, rien à avancer
+    assert ctx.store.one("SELECT payer_id FROM expenses WHERE id=?", made)["payer_id"] is None
+
+
+def test_reunir_l_argent_avant_de_payer(host, guest, party, friends):
+    """Les parts versées avant le paiement ne sont pas redemandées après."""
+    (camille, alex, dom), token = friends
+    reveal(host, party)
+    body = {"label": "Repas", "amount": 9000, "shared_by": [camille, alex], "payer_id": camille}
+    made = spend(host, party, camille, [camille, alex], 9000, label="Repas", paid=False, gather=True).json()["id"]
+    page = guest.get(f"/i/{token}").text
+    assert "À payer à Camille <strong>60\u00a0€</strong>" in page and "Camille collecte les parts pour payer" in page
+    assert guest.post(f"/i/{token}/paiement/{camille}", data={"montant": 6000}).status_code == 303
+    owes = lambda: host.get(f"/api/events/{party}").json()["sharing"]["settlements"]  # noqa: E731
+    assert owes() == [] and "rien à payer" in guest.get(f"/i/{token}").text
+    assert host.put(f"/api/expenses/{made}", json=body | {"gather": True}).status_code == 200  # payée : la collecte est finie
+    assert owes() == [] and ctx.store.one("SELECT gather, paid FROM expenses WHERE id=?", made) == {"gather": 0, "paid": 1}
+    page = guest.get(f"/i/{token}").text
+    assert "payé par Camille" in page and "rien à payer" in page and "Votre part sera de" not in page
+    host.put(f"/api/expenses/{made}", json=body | {"payer_id": dom})  # finalement payée par quelqu'un d'autre
+    assert owes() == [{"from": camille, "to": dom, "amount": 9000}]
 
 
 def test_l_invite_annonce_son_paiement(host, guest, party, friends, add):

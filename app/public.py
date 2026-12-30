@@ -341,6 +341,8 @@ def _join(token, raw, request):
     values, error = ({}, "") if first else _check(fields)
     if not name:
         error = "Indiquez votre nom."
+    elif event["join_reach"] and not guests.EMAIL.match(reach) and not phones.NUMBER.search(reach):
+        error = "Indiquez un numéro de téléphone ou une adresse mail valide."
     if error:
         return _join_page(request, event, 400, error=error, values=values | {"name": name, "reach": reach})
     with ctx.store.lock:  # un double appui sur le bouton n'inscrit pas deux fois

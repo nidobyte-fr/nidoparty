@@ -57,6 +57,17 @@ def test_inscription_puis_validation(host, guest, party, signup, shared):
     assert "1 rue du Test" in mine and "noté" not in mine
 
 
+def test_contact_obligatoire(host, guest, party, shared):
+    assert "facultatif, pour rester" in guest.get(shared()).text and guest.post(shared(), data=ME | {"reach": ""}).status_code == 303
+    page = guest.get(shared(reach=True)).text
+    assert 'name="reach" type="text" required' in page and "facultatif, pour rester" not in page and page.count('class="must"') == 3
+    for wrong in ("", "alex", "alex@", "06"):
+        r = guest.post(shared(reach=True), data=ME | {"name": "Lou", "reach": wrong})
+        assert r.status_code == 400 and "adresse mail valide" in r.text, wrong
+    for good in ("06 00 00 00 01", "lou@exemple.fr"):
+        assert guest.post(shared(reach=True), data=ME | {"name": f"Lou {good[0]}", "reach": good}).status_code == 303
+
+
 def test_rattachee_a_un_foyer_de_la_liste(host, guest, party, add, signup):
     house, old = add(name="ALEX MARTIN", diet="Sans noix", notes="garder")
     poll = host.post(f"/api/events/{party}/polls", json={"question": "Quoi ?", "options": [{"label": "a"}, {"label": "b"}], "show_results": True}).json()["id"]

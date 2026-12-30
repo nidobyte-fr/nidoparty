@@ -12,7 +12,8 @@ import time
 from . import sharing
 
 # Toute somme d'argent de la fête est une dépense, à payer ou payée. Rattachée à une prestation (line_id), c'en est un paiement. Partagée
-# (expense_for), elle compte dans les soldes une fois payée. Un remboursement va de payer_id à la personne d'expense_for ; declared : annoncé
+# (expense_for), elle compte dans les soldes dès que quelqu'un l'a payée, en avance l'argent ou
+# collecte les parts pour la payer (payer_id, gather pour la collecte). Un remboursement va de payer_id à la personne d'expense_for ; declared : annoncé
 # par l'invité, pas encore vérifié par l'organisateur.
 EXPENSES = """(
   id INTEGER PRIMARY KEY, event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE, kind TEXT NOT NULL DEFAULT 'frais', label TEXT NOT NULL,
@@ -79,15 +80,15 @@ ADDED = [("events", "show_shares", "INTEGER NOT NULL DEFAULT 0"), ("events", "sm
          ("events", "ask", "TEXT NOT NULL DEFAULT ''"), ("events", "picture", "TEXT NOT NULL DEFAULT ''"),
          ("events", "join_token", "TEXT NOT NULL DEFAULT ''"), ("events", "join_open", "INTEGER NOT NULL DEFAULT 0"),
          ("events", "join_place", "INTEGER NOT NULL DEFAULT 0"), ("events", "end_day", "TEXT NOT NULL DEFAULT ''"), ("events", "notify", "INTEGER NOT NULL DEFAULT 1"),
-         ("events", "frame", "TEXT NOT NULL DEFAULT ''"), ("polls", "groups", "TEXT NOT NULL DEFAULT '[]'"), ("events", "join_check", "INTEGER NOT NULL DEFAULT 1"), ("households", "pending", "INTEGER NOT NULL DEFAULT 0"), ("households", "accepted", "INTEGER NOT NULL DEFAULT 0"),
-         ("mails", "channel", "TEXT NOT NULL DEFAULT 'mail'"), ("mails", "ref", "TEXT NOT NULL DEFAULT ''"),
+         ("events", "frame", "TEXT NOT NULL DEFAULT ''"), ("polls", "groups", "TEXT NOT NULL DEFAULT '[]'"), ("events", "join_check", "INTEGER NOT NULL DEFAULT 1"), ("events", "join_reach", "INTEGER NOT NULL DEFAULT 0"), ("households", "pending", "INTEGER NOT NULL DEFAULT 0"), ("households", "accepted", "INTEGER NOT NULL DEFAULT 0"),
+         ("expenses", "gather", "INTEGER NOT NULL DEFAULT 0"), ("mails", "channel", "TEXT NOT NULL DEFAULT 'mail'"), ("mails", "ref", "TEXT NOT NULL DEFAULT ''"),
          ("sharers", "pay_to", "TEXT NOT NULL DEFAULT ''"), ("sharers", "pay_url", "TEXT NOT NULL DEFAULT ''"),
          ("events", "sharing", "INTEGER NOT NULL DEFAULT 0"), ("sharers", "host", "INTEGER NOT NULL DEFAULT 0"), ("expense_for", "parts", "INTEGER NOT NULL DEFAULT 0"),
          ("events", "lodging", "INTEGER NOT NULL DEFAULT 0"), ("events", "lodging_town", "TEXT NOT NULL DEFAULT ''"), ("events", "lodging_list", "TEXT NOT NULL DEFAULT ''"),
          ("events", "lodging_gites", "TEXT NOT NULL DEFAULT ''"), ("events", "lodging_join", "INTEGER NOT NULL DEFAULT 0"), ("events", "silent", "TEXT NOT NULL DEFAULT ''"), ("sharers", "pay_pal", "TEXT NOT NULL DEFAULT ''"),
          *(("events", name, "TEXT NOT NULL DEFAULT ''") for name in sharing.WAYS)]
 KINDS = ("inscription", "invitation", "rappel", "sondage")  # ce que l'appli peut envoyer aux invités
-# ask : titre du champ libre de la réponse. join_* : lien commun d'inscription (join_check : l'organisateur valide chaque inscription). pending : inscription que l'organisateur n'a pas encore validée. accepted : il l'a validée, l'invité le lit sur sa page.
+# ask : titre du champ libre de la réponse. join_* : lien commun d'inscription (join_check : l'organisateur valide chaque inscription ; join_reach : téléphone ou adresse mail exigé). pending : inscription que l'organisateur n'a pas encore validée. accepted : il l'a validée, l'invité le lit sur sa page.
 # end_day : dernier jour, vide si la fête tient sur un jour. silent : ce que l'appli n'envoie pas aux invités, parmi KINDS (notify, jusqu'à la 0.6.8, coupait tout). groups : groupes à qui le sondage s'adresse, en JSON ; vide, tout le monde.
 # frame : cadrage de l'image, « x y largeur hauteur » dans un bandeau de 3 sur 2 ; vide, elle est centrée.
 # parts : pour combien ce participant compte dans cette dépense ; 0, comme indiqué dans sharers.

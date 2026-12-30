@@ -87,7 +87,7 @@ def test_le_nom_de_l_hote_remplace_l_organisateur(lang):
     store = Store(":memory:")
     store.insert("events", title="Fête", created=0, host="Alex & Lou", join_token="x", day="2099-01-01")
     signed = store.one("SELECT * FROM events")
-    share = {"id": 1, "pay_to": "", "pay_pal": "", "pay_url": "", "lent": True, "owed": 0, "paid": 5, "costs": [], "moves": [], "done": []}
+    share = {"id": 1, "pay_to": "", "pay_pal": "", "pay_url": "", "lent": True, "owed": 0, "paid": 5, "coming": 7, "costs": [], "moves": [], "done": []}
     house = main.SAMPLE | {"phone": "", "email": ""}
     for event, there in ((signed, True), (signed | {"host": ""}, False)):
         for page in (pages.join(event, lang), pages.join(event, lang, closed=True), pages.invitation(event, house, closed=True, lang=lang), pages.invitation(event, house, share=share, lang=lang),

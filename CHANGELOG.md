@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.12
+
+- **Dépenses partagées** : pour une dépense à payer, vous choisissez quand demander leur part aux autres : plus tard, tout de suite parce
+  que quelqu'un avance l'argent, ou tout de suite pour réunir l'argent avant de payer. Une fois la dépense payée, les parts déjà versées
+  ne sont pas redemandées. Une prestation annulée ne réclame plus rien.
+- **Page des invités** : une part pas encore demandée s'affiche « Votre part sera de... », au lieu de « Vous n'avez rien à payer ».
+- **Inscriptions par un lien commun** : une case rend le téléphone ou l'adresse mail obligatoire.
+- **Page des invités** : les champs obligatoires sont signalés, et « Invitation pour... » se lit mieux.
+
 ## 0.6.11
 
 - **Téléphone** : les onglets sont fixés en bas de l'écran, avec une icône et leur nom. Changer d'onglet ramène en haut de la page.

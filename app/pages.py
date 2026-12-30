@@ -143,15 +143,19 @@ def _pay(token, move, lang):
 
 def _cost(cost, lang):
     total = euros(cost["amount"], lang)
-    if not cost["paid"]:
-        about = tr(lang, "{amount} en tout, pas encore payé : rien à verser pour l'instant.", amount=total)
+    if not cost["due"]:
+        about = tr(lang, "{amount} en tout, pas encore payé.", amount=total)
+    elif cost["gather"]:
+        about = tr(lang, "{amount} en tout, pas encore payé : {name} collecte les parts pour payer." if cost["payer"] else "{amount} en tout, pas encore payé : vous collectez les parts pour payer.", amount=total, name=escape(cost["payer"]))
     elif cost["payer"]:
-        about = tr(lang, "{amount} en tout, payé par {name}.", amount=total, name=escape(cost["payer"]))
+        about = tr(lang, "{amount} en tout, payé par {name}." if cost["paid"] else "{amount} en tout, avancé par {name}.", amount=total, name=escape(cost["payer"]))
     else:
-        about = tr(lang, "{amount} en tout, payé par vous.", amount=total)
-    if cost["share"]:
+        about = tr(lang, "{amount} en tout, payé par vous." if cost["paid"] else "{amount} en tout, avancé par vous.", amount=total)
+    if cost["parts"] == cost["of"]:
+        about += " " + tr(lang, "Entièrement à votre charge.")
+    elif cost["share"]:
         about += " " + tr(lang, "Vous comptez pour {mine} sur {all}.", mine=cost["parts"], all=cost["of"])
-    return f'<li{"" if cost["paid"] else " class=later"}><span>{escape(cost["label"])}<small>{about}</small></span><b>{euros(cost["share"], lang)}</b></li>'
+    return f'<li{"" if cost["due"] else " class=later"}><span>{escape(cost["label"])}<small>{about}</small></span><b>{euros(cost["share"], lang)}</b></li>'
 
 
 def _refund(share, token, lang, state, host):
@@ -168,15 +172,18 @@ def _share(share, token, lang, state, host):
     """Partage des frais : d'abord ce qu'il y a à faire, puis d'où vient le montant."""
     todo = "".join(_pay(token, m, lang) for m in share["moves"] if m["out"])
     todo += "".join(f'<p>{tr(lang, "{name} vous doit {amount}.", amount=f"<strong>{euros(m['amount'], lang)}</strong>", name=escape(m["name"]))}</p>' for m in share["moves"] if not m["out"])
+    if share["coming"]:
+        todo += f"""<div class="due later"><p class="sum">{tr(lang, "Votre part sera de")} <strong>{euros(share["coming"], lang)}</strong></p></div>"""
     todo = todo or f'<p class="ok">{tr(lang, "Vous n'avez rien à payer pour le moment.")}</p>'
-    rows = [(tr(lang, "Votre part de ce qui est payé"), share["owed"])] + ([(tr(lang, "Ce que vous avez payé pour la fête"), share["paid"])] if share["paid"] else [])
+    rows = ([(tr(lang, "Votre part déjà demandée"), share["owed"])] if share["owed"] else []) + ([(tr(lang, "Ce que vous avez payé ou allez payer"), share["paid"])] if share["paid"] else [])
     for d in share["done"]:
-        label = tr(lang, "Remboursé à {name}" if d["out"] else "Remboursé par {name}", name=escape(d["name"]))
+        label = tr(lang, "Versé à {name}" if d["out"] else "Versé par {name}", name=escape(d["name"]))
         rows.append((label + (f' <small>{tr(lang, "annoncé, à vérifier")}</small>' if d["declared"] else ""), d["amount"]))
     sums = "".join(f"<li><span>{label}</span><b>{euros(amount, lang)}</b></li>" for label, amount in rows)
+    sums = f'<h3>{tr(lang, "Vos comptes")}</h3><ul class="costs">{sums}</ul>' if sums else ""
     return f"""<section id="frais"><h2>{tr(lang, "Partage des frais")}</h2><p>{tr(lang, "Certaines dépenses de la fête sont partagées. Voici celles qui vous concernent et ce qu'il vous reste à faire.")}</p>{todo}{_refund(share, token, lang, state, host) if share["lent"] else ""}
 <h3>{tr(lang, "Votre part dans chaque dépense")}</h3><ul class="costs">{"".join(_cost(c, lang) for c in share["costs"])}</ul>
-<h3>{tr(lang, "Vos comptes")}</h3><ul class="costs">{sums}</ul></section>"""
+{sums}</section>"""
 
 
 def split_diets(text):
@@ -243,6 +250,10 @@ def _ask(event, lang):
     return tr(lang, "Un mot pour {name}", name=_host(event, lang))
 
 
+def _must(lang):
+    return f'<em class="must">{tr(lang, "obligatoire")}</em>'
+
+
 def _reply(event, v, lang):
     """Champs communs à l'inscription et à la réponse."""
     radios = "".join(f'<label class="choice"><input type="radio" name="answer" value="{k}" required{" checked" if v["answer"] == k else ""}><span>{tr(lang, t)}</span></label>'
@@ -252,7 +263,7 @@ def _reply(event, v, lang):
         f'<p class="group">{tr(lang, title)}</p><div class="chips">' + "".join(
             f'<label><input type="checkbox" name="regime" value="{d}"{" checked" if d in ticked else ""} aria-label="{tr(lang, d)}"><span>{tr(lang, short)}</span></label>'
             for d, short in group.items()) + "</div>" for title, group in DIET_GROUPS.items())
-    return f"""<fieldset><legend>{tr(lang, "Votre réponse")}</legend>{radios}</fieldset>
+    return f"""<fieldset><legend>{tr(lang, "Votre réponse")} {_must(lang)}</legend>{radios}</fieldset>
 <div class="counts">{_counter("adults", tr(lang, "Adultes"), v["adults"])}{_counter("children", tr(lang, "Enfants"), v["children"])}</div>
 <details class="diets"{" open" if ticked or rest else ""}><summary>{tr(lang, "Régimes et allergies")} <small>{tr(lang, "facultatif")}</small></summary>{diets}
 <label class="more" for="diet">{tr(lang, "Autre allergie ou précision")} <small>{tr(lang, "par exemple pour qui")}</small><input id="diet" name="diet" type="text" maxlength="250" value="{escape(" ".join(rest.split()))}"></label></details>
@@ -281,10 +292,12 @@ def join(event, lang="fr", closed=False, polls=(), known="", once="", error="", 
         first = asks_date_first(event, polls)
         status = f'<p class="error" role="alert">{escape(tr(lang, error))}</p>' if error else ""
         hint = f'<p>{tr(lang, "La date n'est pas encore fixée. Inscrivez-vous, puis donnez votre avis dans le sondage.")}</p>' if first else _limit(event, lang)
+        stay = {"name": _host(event, lang)}
+        reach = f'{_must(lang)} <small>{tr(lang, "pour rester en contact avec {name}", **stay)}</small>' if event["join_reach"] else f'<small>{tr(lang, "facultatif, pour rester en contact avec {name}", **stay)}</small>'
         form = f"""<section id="reponse"><h2>{tr(lang, "Inscrivez-vous")}</h2>{status}{hint}
 <form method="post" action="{escape(token)}"><input type="hidden" name="once" value="{escape(once)}">
-<label for="name">{tr(lang, "Votre nom ou celui de votre foyer")}<input id="name" name="name" type="text" required maxlength="120" autocomplete="name" value="{escape(v["name"])}"></label>
-<label for="reach">{tr(lang, "Téléphone ou adresse mail")} <small>{tr(lang, "facultatif, pour rester en contact avec {name}", name=_host(event, lang))}</small><input id="reach" name="reach" type="text" maxlength="200" value="{escape(v["reach"])}"></label>
+<label for="name">{tr(lang, "Votre nom ou celui de votre foyer")} {_must(lang)}<input id="name" name="name" type="text" required maxlength="120" autocomplete="name" value="{escape(v["name"])}"></label>
+<label for="reach">{tr(lang, "Téléphone ou adresse mail")} {reach}<input id="reach" name="reach" type="text"{" required" if event["join_reach"] else ""} maxlength="200" value="{escape(v["reach"])}"></label>
 {"" if first else _reply(event, v, lang)}
 <button class="button">{tr(lang, "M'inscrire")}</button></form>{_contact(event, lang)}
 <p class="small">{tr(lang, "Une seule inscription par foyer suffit. Vos réponses servent uniquement à organiser cette fête.")}</p></section>"""
@@ -313,7 +326,7 @@ def invitation(event, house, closed=False, saved=False, error="", css="../style.
                    "comment": house["comment"]}
     calendar = f'<p><a class="button light" href="{escape(house["token"])}/fete.ics">{tr(lang, "Ajouter à mon agenda")}</a></p>' if event["day"] else ""
     about = _words(event) + _facts(event, lang, pending and bool(event["place"]) and not event["join_place"]) + calendar
-    head = f"""<header>{_switch(house["token"], lang) if switch else ""}<p>{tr(lang, "Invitation pour {name}", name=escape(house["name"]))}</p><h1>{escape(event["title"])}</h1></header>{_bar(event)}{f"<section>{about}</section>" if about else ""}"""
+    head = f"""<header>{_switch(house["token"], lang) if switch else ""}<p class="for">{tr(lang, "Invitation pour {name}", name=escape(house["name"]))}</p><h1>{escape(event["title"])}</h1></header>{_bar(event)}{f"<section>{about}</section>" if about else ""}"""
     if pending or fresh:
         title, state = ("Inscription en attente", "Merci, c'est bien noté. Il reste à {name} à confirmer votre inscription : revenez sur cette page pour voir la suite.") if pending else ("C'est noté, merci !", "Votre inscription est enregistrée.")
         head += f"""<section id="inscription"><h2>{tr(lang, title)}</h2><p>{tr(lang, state, name=_host(event, lang))}</p>{_keep(house, link, sending, lang)}</section>"""
