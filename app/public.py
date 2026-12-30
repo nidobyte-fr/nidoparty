@@ -144,7 +144,7 @@ def _open_polls(event):
 
 
 def _page(event, house, lang, fresh=False, **more):
-    share = sharing.for_household(sharing.load(ctx.store, event["id"]), house["id"]) if event["show_shares"] else None
+    share = sharing.for_household(sharing.load(ctx.store, event["id"]), house["id"]) if _shows(event) else None
     settings = ctx.store.settings()
     return pages.invitation(event, house, closed=ctx.is_closed(event), polls=_polls(event, house), share=share, lang=lang, switch=True,
                             link=mailer.link(settings, house), sending=_sending(house) if fresh or house["pending"] else None, fresh=fresh,
@@ -191,10 +191,15 @@ async def pay(token: str, to: str, request: Request):
     return await run_in_threadpool(_pay, token, to, await _body(request))
 
 
+def _shows(event):
+    """Le partage des frais sert pour cette fête, et ses participants le voient."""
+    return bool(event["sharing"] and event["show_shares"])
+
+
 def _pay(token, to, raw):
     """L'invité annonce avoir remboursé quelqu'un : la somme exacte qu'il lui doit, rien d'autre. L'organisateur vérifie ensuite."""
     house, event = _find(token)
-    if not event["show_shares"]:
+    if not _shows(event):
         raise HTTPException(404)
     amount = _form(house, raw).get("montant", [""])[0]
     with ctx.store.tx():  # un second appui ne trouve plus rien à payer
@@ -214,7 +219,7 @@ async def refund(token: str, request: Request):
 def _refund(token, raw):
     """L'invité qui a avancé de l'argent dit comment le lui rendre."""
     house, event = _find(token)
-    share = sharing.for_household(sharing.load(ctx.store, event["id"]), house["id"]) if event["show_shares"] else None
+    share = sharing.for_household(sharing.load(ctx.store, event["id"]), house["id"]) if _shows(event) else None
     if not share or not share["lent"]:
         raise HTTPException(404)
     form = _form(house, raw)

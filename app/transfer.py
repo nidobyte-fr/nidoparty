@@ -108,6 +108,7 @@ def _add_party(store, party, models):
     for name in ("id", "picture"):
         event.pop(name, None)
     event["created"] = event.get("created") or time.time()
+    event.setdefault("sharing", int(bool(party.get("sharers"))))  # absent d'un export de la 0.6.7
     token = event.pop("join_token", "")
     if token:  # le lien commun déjà partagé reste valable, sauf s'il sert déjà ici
         free = TOKEN.fullmatch(token) and not store.one("SELECT 1 FROM events WHERE join_token=?", token)

@@ -57,11 +57,11 @@ def test_ce_que_voit_l_invite(host, guest, party, friends, add):
     spend(host, party, camille, [camille, alex, dom], 10000, label="Cadeau surprise")
     assert "Partage des frais" not in guest.get(f"/i/{token}").text  # masqué par défaut
     event = host.get(f"/api/events/{party}").json()["event"]
-    host.put(f"/api/events/{party}", json={k: event[k] for k in ("title", "day", "start", "stop")} | {"show_shares": True})
+    host.put(f"/api/events/{party}", json={k: event[k] for k in ("title", "day", "start", "stop")} | {"sharing": True, "show_shares": True})
     idle = host.post(f"/api/events/{party}/sharers", json={"name": "Hors partage", "household_id": ctx.store.one("SELECT id FROM households WHERE token=?", other)["id"]})
     assert idle.status_code == 200  # participe, mais aucune dépense ne le concerne
     page = guest.get(f"/i/{token}").text
-    assert "À payer à Camille <strong>50\u00a0€</strong>" in page and "Cadeau surprise" in page and "Vos parts : 2 sur 4." in page and "Dominique" not in page
+    assert "À payer à Camille <strong>50\u00a0€</strong>" in page and "Cadeau surprise" in page and "Vous comptez pour 2 sur 4." in page and "Dominique" not in page
     assert "Voyez avec Camille comment payer" in page and "Avec Wero" not in page
     assert "Partage des frais" not in guest.get(f"/i/{other}").text
 
@@ -87,7 +87,7 @@ def test_saisies_refusees(host, party, friends):
 
 def reveal(host, party):
     event = host.get(f"/api/events/{party}").json()["event"]
-    host.put(f"/api/events/{party}", json={k: event[k] for k in ("title", "day", "start", "stop")} | {"show_shares": True})
+    host.put(f"/api/events/{party}", json={k: event[k] for k in ("title", "day", "start", "stop")} | {"sharing": True, "show_shares": True})
 
 
 def test_depense_a_payer(host, guest, party, friends):
@@ -144,7 +144,7 @@ def test_reprise_des_anciens_paiements(tmp_path):
         INSERT INTO lines (id, event_id, label, created) VALUES (4, 1, 'Traiteur', 0);
         INSERT INTO sharers (id, event_id, name) VALUES (1, 1, 'A'), (2, 1, 'B');
         INSERT INTO expenses VALUES (1, 1, 'frais', 'Traiteur : Acompte', 3000, '2099-01-01', 1), (2, 1, 'frais', 'Courses', 500, '', 2);
-        INSERT INTO expense_for VALUES (1, 1), (1, 2), (2, 1);
+        INSERT INTO expense_for (expense_id, sharer_id) VALUES (1, 1), (1, 2), (2, 1);
         INSERT INTO payments VALUES (1, 4, 'Acompte', 3000, '2098-12-01', '2099-01-01'), (2, 4, 'Solde', 7000, '2099-08-01', '');""")
     db.close()
     for _ in range(2):
@@ -174,3 +174,64 @@ def test_l_invite_dit_comment_le_rembourser(host, guest, party, friends, add):
         assert "ko=lien" in save(lien=wrong).headers["location"], wrong
     assert "Lien refusé" in guest.get(f"/i/{token}?ko=lien").text
     assert ctx.store.one("SELECT pay_to, pay_url FROM sharers WHERE id=?", alex) == {"pay_to": "06 00", "pay_url": "https://paypal.me/alex"}
+
+
+def test_partage_desactive(host, guest, party, friends):
+    """Sans partage, plus rien chez l'invité, même s'il devait voir ses comptes ; ce qui est noté revient avec l'option."""
+    (camille, alex, _), token = friends
+    spend(host, party, camille, [camille, alex], 9000)
+    reveal(host, party)
+    assert "Partage des frais" in guest.get(f"/i/{token}").text
+    ctx.store.update("events", party, sharing=0)
+    assert "Partage des frais" not in guest.get(f"/i/{token}").text and guest.post(f"/i/{token}/paiement/{camille}", data={"montant": 6000}).status_code == 404
+    reveal(host, party)
+    assert "À payer à Camille" in guest.get(f"/i/{token}").text
+
+
+def test_moyens_de_paiement_de_l_organisateur(host, guest, party, friends, add):
+    (camille, alex, dom), token = friends
+    spend(host, party, camille, [camille, alex], 9000)
+    reveal(host, party)
+    put = lambda **body: host.put(f"/api/events/{party}/payee", json=body)  # noqa: E731
+    seen = lambda: {s["name"]: (s["host"], s["pay_to"]) for s in host.get(f"/api/events/{party}").json()["sharing"]["sharers"]}  # noqa: E731
+    assert put(sharer_id=camille, pay_to="camille@exemple.fr").status_code == 200 and "camille@exemple.fr" in guest.get(f"/i/{token}").text
+    house, _ = add(name="Les hôtes", adults=2)
+    assert put(household_id=house, pay_to="hote@exemple.fr").status_code == 200  # rejoint le partage
+    assert seen() == {"Camille": (0, "camille@exemple.fr"), "Alex et Sam": (0, ""), "Dominique": (0, ""), "Les hôtes": (1, "hote@exemple.fr")}
+    assert put(household_id=house, pay_to="autre@exemple.fr").status_code == 200 and len(seen()) == 4
+    assert put().status_code == 200 and not any(h for h, _ in seen().values())
+    far = host.post("/api/events", json={"title": "Autre"}).json()["id"]
+    assert host.put(f"/api/events/{far}/payee", json={"sharer_id": dom}).status_code == 404 and host.put(f"/api/events/{far}/payee", json={"household_id": house}).status_code == 404
+    assert put(sharer_id=camille, pay_url="javascript:alert(1)").status_code == 422
+
+
+def test_partage_commence_reste_en_service(tmp_path):
+    path = str(tmp_path / "ancienne.db")
+    old = Store(path)
+    for title in ("Avec", "Sans"):
+        old.insert("events", title=title, created=1.0)
+    old.insert("sharers", event_id=1, name="Camille")
+    old.run("ALTER TABLE events DROP COLUMN sharing")
+    old.close()
+    new = Store(path)
+    assert [e["sharing"] for e in new.rows("SELECT sharing FROM events ORDER BY id")] == [1, 0]
+    new.close()
+
+
+def test_foyers_choisis_dans_la_depense(host, party, add):
+    """Les foyers cochés deviennent participants, chacun pour son nombre d'adultes ou celui indiqué pour cette dépense."""
+    a, _ = add(name="Alex et Sam", adults=2)
+    b, _ = add(name="Charlie", adults=1)
+    body = {"label": "Barnum", "amount": 9000, "payer": {"household_id": b}, "shared": [{"household_id": a}, {"household_id": b}]}
+    first = host.post(f"/api/events/{party}/expenses", json=body).json()["id"]
+    host.post(f"/api/events/{party}/expenses", json=body | {"label": "Vin", "amount": 5000, "shared": [{"household_id": a, "parts": 4}, {"name": "Dominique", "parts": 1}]})
+    host.post(f"/api/events/{party}/expenses", json=body | {"label": "Pain", "amount": 100, "payer": {"name": "Dominique"}, "shared": [{"name": "Dominique"}]})
+    seen = host.get(f"/api/events/{party}").json()["sharing"]
+    assert {s["name"]: (s["paid"], s["owed"]) for s in seen["sharers"]} == {"Alex et Sam": (0, 6000 + 4000), "Charlie": (14000, 3000), "Dominique": (100, 1000 + 100)}
+    vin = next(e for e in seen["expenses"] if e["label"] == "Vin")
+    host.put(f"/api/expenses/{vin['id']}", json={"label": "Vin", "amount": 5000, "payer_id": vin["payer_id"], "shared_by": vin["for"]})  # sans nouveaux nombres, ils restent
+    assert next(e for e in host.get(f"/api/events/{party}").json()["sharing"]["expenses"] if e["label"] == "Vin")["parts"] == vin["parts"]
+    far = host.post("/api/events", json={"title": "Autre"}).json()["id"]
+    for wrong in ({"shared": [{"household_id": 999}]}, {"shared": [{}]}, {"payer": {}}, {"payer": None}):
+        assert host.put(f"/api/expenses/{first}", json=body | wrong).status_code in (400, 404, 422)
+    assert host.post(f"/api/events/{far}/expenses", json=body).status_code == 404 and not host.get(f"/api/events/{far}").json()["sharing"]["sharers"]

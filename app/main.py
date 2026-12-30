@@ -174,7 +174,8 @@ class Event(BaseModel):
     theme: Literal["nuit", "jardin", "corail", "prune"] = "nuit"
     lang: Literal["fr", "en"] = "fr"
     budget: Cents = 0
-    show_shares: bool = False
+    sharing: bool = False
+    show_shares: bool = False  # aussi sur la page de chaque participant
     notify: bool = True
     ask: text(150) = ""
     sms_text: Annotated[text(500), AfterValidator(_with_link)] = ""
@@ -303,6 +304,23 @@ class Sharer(BaseModel):
     pay_url: Annotated[text(500), StringConstraints(pattern=sharing.PAY_URL)] = ""
 
 
+class Who(BaseModel):
+    """Un participant : un foyer invité, une personne déjà notée, ou un nouveau nom hors de la liste."""
+    household_id: int | None = None
+    sharer_id: int | None = None
+    name: text(120) = ""
+
+
+class Share(Who):
+    parts: int = Field(0, ge=0, le=50)  # pour combien il compte ; 0, comme d'habitude
+
+
+class Payee(Who):
+    """L'organisateur parmi les participants, et comment le rembourser. Personne : il ne participe pas."""
+    pay_to: text(200) = ""
+    pay_url: Annotated[text(500), StringConstraints(pattern=sharing.PAY_URL)] = ""
+
+
 class Expense(BaseModel):
     label: text(120, 1)
     kind: Literal["frais", "remboursement"] = "frais"
@@ -313,6 +331,9 @@ class Expense(BaseModel):
     payer_id: int | None = None
     line_id: int | None = None  # prestation dont c'est un paiement
     shared_by: list[int] = Field([], max_length=500)  # vide : pas de partage
+    # Autre façon de les désigner, par foyer ou par nom : ils deviennent participants à l'enregistrement.
+    payer: Who | None = None
+    shared: list[Share] = Field([], max_length=500)
 
     @model_validator(mode="after")
     def whole(self):
@@ -322,7 +343,7 @@ class Expense(BaseModel):
                 raise ValueError("un remboursement va d'une personne à une autre")
         elif not self.paid:
             self.payer_id, self.day = None, ""
-        elif self.shared_by and self.payer_id is None:
+        elif (self.shared_by or self.shared) and self.payer_id is None and self.payer is None:
             raise ValueError("une dépense partagée et payée a un payeur")
         return self
 
@@ -877,6 +898,36 @@ def add_sharer(event_id: int, body: Sharer):
         raise HTTPException(409, "Ce foyer participe déjà") from None
 
 
+def _who(event_id, who):
+    """Numéro de ce participant, créé s'il ne l'était pas encore."""
+    if who.household_id is not None:
+        house = _row("households", who.household_id)
+        if house["event_id"] != event_id:
+            raise HTTPException(404, "Foyer introuvable")
+        found = ctx.store.one("SELECT id FROM sharers WHERE event_id=? AND household_id=?", event_id, house["id"])
+        parts = house["r_adults"] if house["answer"] in ("oui", "peutetre") else house["adults"]
+        return found["id"] if found else ctx.store.insert("sharers", event_id=event_id, household_id=house["id"], name=house["name"], parts=min(50, max(1, parts)))
+    if who.sharer_id is not None:
+        if _row("sharers", who.sharer_id)["event_id"] != event_id:
+            raise HTTPException(404, "Élément introuvable, rechargez la page")
+        return who.sharer_id
+    if who.name:
+        found = ctx.store.one("SELECT id FROM sharers WHERE event_id=? AND household_id IS NULL AND name=?", event_id, who.name)
+        return found["id"] if found else ctx.store.insert("sharers", event_id=event_id, name=who.name)
+    return None
+
+
+@app.put("/api/events/{event_id}/payee")
+def set_payee(event_id: int, body: Payee):
+    _event(event_id)
+    with ctx.store.tx():
+        who = _who(event_id, body)
+        ctx.store.run("UPDATE sharers SET host=0 WHERE event_id=?", event_id)
+        if who is not None:
+            ctx.store.update("sharers", who, host=1, pay_to=body.pay_to, pay_url=body.pay_url)
+    return {"ok": True}
+
+
 @app.put("/api/sharers/{sharer_id}")
 def edit_sharer(sharer_id: int, body: Sharer):
     old = _row("sharers", sharer_id)
@@ -895,10 +946,20 @@ def delete_sharer(sharer_id: int):
 
 
 def _save_expense(event_id, body, expense_id=None):
-    data, shared_by = body.model_dump(exclude={"shared_by"}) | {"declared": 0}, set(body.shared_by)  # enregistrer vaut vérification
+    data = body.model_dump(exclude={"shared_by", "shared", "payer"}) | {"declared": 0}  # enregistrer vaut vérification
     with ctx.store.tx():
+        parts = {k: 0 for k in body.shared_by}
+        if expense_id:
+            parts |= {r["sharer_id"]: r["parts"] for r in ctx.store.rows("SELECT * FROM expense_for WHERE expense_id=?", expense_id) if r["sharer_id"] in parts}
+        for share in body.shared:
+            who = _who(event_id, share)
+            if who is None:
+                raise HTTPException(400, "Participant inconnu, rechargez la page")
+            parts[who] = share.parts
+        if body.payer and data["paid"]:
+            data["payer_id"] = _who(event_id, body.payer)
         known = {r["id"] for r in ctx.store.rows("SELECT id FROM sharers WHERE event_id=?", event_id)}
-        if not (shared_by | {body.payer_id}) - {None} <= known:
+        if not (set(parts) | {data["payer_id"]}) - {None} <= known or data["paid"] and parts and data["payer_id"] is None:
             raise HTTPException(400, "Participant inconnu, rechargez la page")
         if body.line_id is not None and _row("lines", body.line_id)["event_id"] != event_id:
             raise HTTPException(400, "Prestation inconnue, rechargez la page")
@@ -907,8 +968,8 @@ def _save_expense(event_id, body, expense_id=None):
             ctx.store.run("DELETE FROM expense_for WHERE expense_id=?", expense_id)
         else:
             expense_id = ctx.store.insert("expenses", event_id=event_id, **data)
-        for sharer_id in shared_by:
-            ctx.store.insert("expense_for", expense_id=expense_id, sharer_id=sharer_id)
+        for sharer_id, count in parts.items():
+            ctx.store.insert("expense_for", expense_id=expense_id, sharer_id=sharer_id, parts=count)
     return {"id": expense_id}
 
 

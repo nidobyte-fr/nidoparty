@@ -67,7 +67,7 @@ EN = {
     "Votre part dans chaque dépense": "Your share of each expense", "Vos comptes": "Your account",
     "{amount} en tout, pas encore payé : rien à verser pour l'instant.": "{amount} in total, not paid yet: nothing to send for now.",
     "{amount} en tout, payé par {name}.": "{amount} in total, paid by {name}.", "{amount} en tout, payé par vous.": "{amount} in total, paid by you.",
-    "Vos parts : {mine} sur {all}.": "Your shares: {mine} of {all}.",
+    "Vous comptez pour {mine} sur {all}.": "You count for {mine} out of {all}.",
     "Votre part de ce qui est payé": "Your share of what is paid", "Ce que vous avez payé pour la fête": "What you paid for the party",
     "Remboursé à {name}": "Paid back to {name}", "Remboursé par {name}": "Paid back by {name}", "annoncé, à vérifier": "reported, to be checked",
     # Erreurs
