@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.7
+
+- **Dépenses et prestations réunies** : une dépense est à payer ou payée, peut être le paiement d'une prestation et être
+  partagée ou non. Chaque prestation montre ce qu'il reste à payer. Les paiements déjà notés sont repris.
+- **Page de l'invité** : ce qu'il doit, à qui et comment payer, puis sa part dans chaque dépense partagée. Il signale son
+  paiement avec **J'ai payé**, à confirmer dans Dépenses. Si le partage est montré, il voit désormais le nom, le montant et
+  le payeur des dépenses qu'il partage.
+- **Se rembourser** : contact Wero ou lien de paiement, saisi par l'organisateur ou par l'invité qui a avancé l'argent.
+- **Image de la fête** : le titre est posé dessus, et **Cadrer l'image** permet de la faire glisser et de l'agrandir.
+- **Exporter ou importer des fêtes**, toutes ou au choix, dans Réglages > Application.
+- La **signature** de la fête remplace « l'organisateur » sur les pages des invités.
+
 ## 0.6.6
 
 - **Résumé** : une liste **À faire** dont chaque ligne mène au bon onglet, les dernières réponses, les groupes, les
