@@ -59,12 +59,22 @@ def test_ville_cachee_avant_la_validation(guest, stay, add):
     assert "Rennes" not in guest.get(f"/i/{token}").text
 
 
-def test_page_d_inscription(host, guest, stay):
-    """La ville n'y paraît que si l'organisateur montre le lieu à tous."""
-    link = lambda place: host.post(f"/api/events/{stay}/join", json={"open": True, "check": False, "show_place": place}) and guest.get(f"/e/{ctx.store.one('SELECT join_token FROM events WHERE id=?', stay)['join_token']}").text  # noqa: E731
-    assert "Rennes" not in link(False)
-    page = link(True)
-    assert 'id="dormir"' in page and "checkin=2099-08-28" in page
+def test_page_d_inscription(host, guest, stay, add):
+    """Sur demande : les recherches autour de la ville, sans l'adresse ni les adresses conseillées."""
+    host.post(f"/api/events/{stay}/join", json={"open": True})
+    link = f"/e/{ctx.store.one('SELECT join_token FROM events WHERE id=?', stay)['join_token']}"
+    ctx.store.update("events", stay, lodging_list="Hôtel du Parc")
+    assert "Rennes" not in guest.get(link).text
+    ctx.store.update("events", stay, lodging_join=1)
+    page = guest.get(link).text
+    assert 'id="dormir"' in page and "checkin=2099-08-28" in page and "Hôtel du Parc" not in page and "1 rue du Test" not in page
+    add()
+    house = ctx.store.one("SELECT * FROM households WHERE event_id=?", stay)
+    own = f"/i/{house['token']}"
+    ctx.store.update("households", house["id"], pending=1)
+    assert 'id="dormir"' in guest.get(own).text and "Hôtel du Parc" not in guest.get(own).text
+    ctx.store.update("households", house["id"], pending=0)
+    assert "Hôtel du Parc" in guest.get(own).text
 
 
 def test_adresses_conseillees(guest, stay, add):

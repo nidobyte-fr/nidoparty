@@ -79,19 +79,20 @@ ADDED = [("events", "show_shares", "INTEGER NOT NULL DEFAULT 0"), ("events", "sm
          ("events", "ask", "TEXT NOT NULL DEFAULT ''"), ("events", "picture", "TEXT NOT NULL DEFAULT ''"),
          ("events", "join_token", "TEXT NOT NULL DEFAULT ''"), ("events", "join_open", "INTEGER NOT NULL DEFAULT 0"),
          ("events", "join_place", "INTEGER NOT NULL DEFAULT 0"), ("events", "end_day", "TEXT NOT NULL DEFAULT ''"), ("events", "notify", "INTEGER NOT NULL DEFAULT 1"),
-         ("events", "frame", "TEXT NOT NULL DEFAULT ''"), ("polls", "groups", "TEXT NOT NULL DEFAULT '[]'"), ("events", "join_check", "INTEGER NOT NULL DEFAULT 1"), ("households", "pending", "INTEGER NOT NULL DEFAULT 0"),
+         ("events", "frame", "TEXT NOT NULL DEFAULT ''"), ("polls", "groups", "TEXT NOT NULL DEFAULT '[]'"), ("events", "join_check", "INTEGER NOT NULL DEFAULT 1"), ("households", "pending", "INTEGER NOT NULL DEFAULT 0"), ("households", "accepted", "INTEGER NOT NULL DEFAULT 0"),
          ("mails", "channel", "TEXT NOT NULL DEFAULT 'mail'"), ("mails", "ref", "TEXT NOT NULL DEFAULT ''"),
          ("sharers", "pay_to", "TEXT NOT NULL DEFAULT ''"), ("sharers", "pay_url", "TEXT NOT NULL DEFAULT ''"),
          ("events", "sharing", "INTEGER NOT NULL DEFAULT 0"), ("sharers", "host", "INTEGER NOT NULL DEFAULT 0"), ("expense_for", "parts", "INTEGER NOT NULL DEFAULT 0"),
          ("events", "lodging", "INTEGER NOT NULL DEFAULT 0"), ("events", "lodging_town", "TEXT NOT NULL DEFAULT ''"), ("events", "lodging_list", "TEXT NOT NULL DEFAULT ''"),
-         ("events", "lodging_gites", "TEXT NOT NULL DEFAULT ''"), ("events", "silent", "TEXT NOT NULL DEFAULT ''"), ("sharers", "pay_pal", "TEXT NOT NULL DEFAULT ''"),
+         ("events", "lodging_gites", "TEXT NOT NULL DEFAULT ''"), ("events", "lodging_join", "INTEGER NOT NULL DEFAULT 0"), ("events", "silent", "TEXT NOT NULL DEFAULT ''"), ("sharers", "pay_pal", "TEXT NOT NULL DEFAULT ''"),
          *(("events", name, "TEXT NOT NULL DEFAULT ''") for name in sharing.WAYS)]
 KINDS = ("inscription", "invitation", "rappel", "sondage")  # ce que l'appli peut envoyer aux invités
-# ask : titre du champ libre de la réponse. join_* : lien commun d'inscription (join_check : l'organisateur valide chaque inscription). pending : inscription que l'organisateur n'a pas encore validée.
+# ask : titre du champ libre de la réponse. join_* : lien commun d'inscription (join_check : l'organisateur valide chaque inscription). pending : inscription que l'organisateur n'a pas encore validée. accepted : il l'a validée, l'invité le lit sur sa page.
 # end_day : dernier jour, vide si la fête tient sur un jour. silent : ce que l'appli n'envoie pas aux invités, parmi KINDS (notify, jusqu'à la 0.6.8, coupait tout). groups : groupes à qui le sondage s'adresse, en JSON ; vide, tout le monde.
 # frame : cadrage de l'image, « x y largeur hauteur » dans un bandeau de 3 sur 2 ; vide, elle est centrée.
 # parts : pour combien ce participant compte dans cette dépense ; 0, comme indiqué dans sharers.
 # lodging : aider les invités à se loger, près de lodging_town. lodging_list : adresses conseillées, une par ligne.
+# lodging_join : aussi sur la page d'inscription, sans les adresses conseillées.
 # lodging_gites : numéro de cette ville sur gites-de-france.com, repris du lien collé par l'organisateur.
 # sharing : le partage des frais sert pour cette fête. host : ce participant est l'organisateur.
 # pay_to, pay_pal, pay_url : comment rembourser cette personne, contact Wero, nom PayPal.Me et autre lien. Ceux de l'organisateur sont dans events :

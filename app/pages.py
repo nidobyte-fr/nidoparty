@@ -272,7 +272,7 @@ def join(event, lang="fr", closed=False, polls=(), known="", once="", error="", 
     token, v = event["join_token"], NEW | (values or {})
     about = _words(event) + _facts(event, lang, bool(event["place"]) and not event["join_place"])
     head = f"""<header>{_switch(token, lang)}<p>{tr(lang, "Vous êtes invités")}</p><h1>{escape(event["title"])}</h1></header>{_bar(event)}{f"<section>{about}</section>" if about else ""}"""
-    where = lodging.section(event, v | {"answer": ""}, lang, _host(event, lang)) if event["join_place"] else ""  # la ville dit déjà où
+    where = lodging.section(event, v | {"answer": ""}, lang, _host(event, lang), joined=False) if event["lodging_join"] else ""
     again = f"""<section><h2>{tr(lang, "Déjà inscrit sur cet appareil")}</h2><p><a class="button" href="../i/{escape(known)}">{tr(lang, "Voir ou modifier ma réponse")}</a></p>
 <p class="small">{tr(lang, "Pour inscrire quelqu'un d'autre, remplissez le formulaire ci-dessous.")}</p></section>""" if known and not closed else ""
     if closed:
@@ -315,8 +315,10 @@ def invitation(event, house, closed=False, saved=False, error="", css="../style.
     about = _words(event) + _facts(event, lang, pending and bool(event["place"]) and not event["join_place"]) + calendar
     head = f"""<header>{_switch(house["token"], lang) if switch else ""}<p>{tr(lang, "Invitation pour {name}", name=escape(house["name"]))}</p><h1>{escape(event["title"])}</h1></header>{_bar(event)}{f"<section>{about}</section>" if about else ""}"""
     if pending or fresh:
-        state = "Votre inscription est enregistrée." if not pending else "Il reste à {name} à confirmer votre inscription. Revenez sur cette page pour voir la suite."
-        head += f"""<section id="inscription"><h2>{tr(lang, "C'est noté, merci !")}</h2><p>{tr(lang, state, name=_host(event, lang))}</p>{_keep(house, link, sending, lang)}</section>"""
+        title, state = ("Inscription en attente", "Merci, c'est bien noté. Il reste à {name} à confirmer votre inscription : revenez sur cette page pour voir la suite.") if pending else ("C'est noté, merci !", "Votre inscription est enregistrée.")
+        head += f"""<section id="inscription"><h2>{tr(lang, title)}</h2><p>{tr(lang, state, name=_host(event, lang))}</p>{_keep(house, link, sending, lang)}</section>"""
+    elif house.get("accepted"):
+        head += f"""<section id="inscription"><h2>{tr(lang, "Inscription confirmée")}</h2><p>{tr(lang, "Votre inscription est confirmée par {name}.", name=_host(event, lang))}</p></section>"""
     contact = _contact(event, lang)
     if closed:
         given = f' {tr(lang, "Votre réponse :")} <strong>{tr(lang, ANSWERS[house["answer"]])}</strong>.' if house["answer"] else ""
@@ -330,7 +332,7 @@ def invitation(event, house, closed=False, saved=False, error="", css="../style.
 <form method="post" action="{escape(house["token"])}">{_reply(event, v, lang)}
 <button class="button">{tr(lang, "Modifier ma réponse" if house["answer"] else "Envoyer ma réponse")}</button></form>{contact}
 <p class="small">{tr(lang, "Ce lien est personnel : ne le transférez pas. Vos réponses servent uniquement à organiser cette fête.")}</p></section>"""
-    where = "" if pending and not event["join_place"] else lodging.section(event, house, lang, _host(event, lang))  # la ville dit déjà où
+    where = "" if pending and not event["lodging_join"] else lodging.section(event, house, lang, _host(event, lang), joined=not pending)
     asks = "" if closed else "".join(_poll(p, house, lang, "ok" if poll_ok == f"s{p['id']}" else "ko" if poll_ko == f"s{p['id']}" else "") for p in polls)
     device = f"""<section><details><summary>{tr(lang, "Ouvrir cette page sur un autre appareil")}</summary><p>{tr(lang, "Photographiez ce code avec l'autre appareil. Il contient votre lien personnel : ne le partagez pas.")}</p>
 <img class="qr" src="{escape(house["token"])}/qr.png" alt="{tr(lang, "QR code de votre lien personnel")}" loading="lazy"></details></section>""" if link and not (pending or fresh) else ""

@@ -41,7 +41,7 @@ Sur un téléphone, glissez le doigt vers la gauche ou la droite pour passer d'u
 
 Un même lien pour toute la fête, à partager dans un groupe : ne publiez jamais un lien personnel dans un
 groupe, chacun pourrait modifier la réponse de ce foyer. En haut des onglets **Invités** et
-**Invitation**, la carte **Lien d'inscription et QR code** le crée, puis le montre avec son QR code. Touchez
+**Invitation**, la carte **Lien d'inscription et QR code** montre le lien et son QR code dès que les inscriptions sont ouvertes. Fermées, elle propose de les ouvrir. Touchez
 **Partager** pour l'envoyer par WhatsApp, SMS ou mail, ou pour copier le texte.
 
 Chaque personne indique son nom et sa réponse, et arrive sur sa page personnelle, avec l'adresse et le QR code de
@@ -57,17 +57,20 @@ jour en tout. La page n'annonce l'envoi que s'il est prévu ou fait.
 **Réglages > Cette fête > Inscriptions par un lien commun** dit qui peut s'inscrire : personne, toute personne qui a le lien après votre
 accord, ou librement. La fenêtre du lien d'inscription montre et change les mêmes réglages.
 
-**Valider moi-même chaque inscription** est coché au départ. L'inscription apparaît alors dans **Invités**, et ne compte ni dans les totaux ni dans les sondages avant votre accord :
+Avec **après mon accord**, l'inscription apparaît en tête de la liste des **Invités** avec le statut **En attente**, et
+ne compte ni dans les totaux ni dans les sondages avant votre accord :
 
-- **Valider** avec **Nouveau foyer** l'ajoute à la liste ;
-- **Valider** avec un foyer existant reporte la réponse sur ce foyer, et ses deux liens marchent ;
+- **Valider** l'ajoute à la liste comme nouveau foyer ;
+- touchez son nom pour voir le détail ou choisir un foyer existant : la réponse y est reportée, et ses deux liens
+  marchent. Cette fenêtre s'ouvre d'elle-même si la personne semble déjà dans la liste ;
 - **Refuser** l'efface, avec son lien personnel.
 
-L'invité n'est pas prévenu de votre décision : sa page l'indique. Le lieu reste masqué jusqu'à la validation,
-sauf si vous cochez **Montrer le lieu et « Où dormir » dès la page d'inscription**. Le reste de l'invitation est visible par toute
-personne qui a le lien. S'il circule trop, décochez **Inscriptions ouvertes** ou remplacez-le.
+L'invité n'est pas prévenu de votre décision. Sa page affiche **Inscription en attente**, puis **Inscription confirmée** ; après un
+refus, son lien ne marche plus. Le lieu reste masqué jusqu'à la validation,
+sauf si vous cochez **Montrer le lieu dès la page d'inscription**. Le reste de l'invitation est visible par toute
+personne qui a le lien. S'il circule trop, choisissez **Personne : inscriptions fermées** ou remplacez-le.
 
-Sans cette case, la personne rejoint tout de suite votre liste et voit le lieu : toute personne qui a le lien peut donc
+Avec **librement**, la personne rejoint tout de suite votre liste et voit le lieu : toute personne qui a le lien peut donc
 le voir en s'inscrivant. Si son nom, son mail ou son numéro est déjà dans votre liste, l'inscription reste à valider,
 pour ne pas compter le foyer deux fois.
 
@@ -116,8 +119,9 @@ Rien n'est envoyé à ces sites tant que l'invité n'ouvre pas un lien, et l'adr
 ne réserve rien, ne touche aucune commission et ne connaît ni les prix ni les disponibilités. Ces sites peuvent changer la
 forme de leurs liens : il faut alors refaire la recherche sur place. Le bloc disparaît pour qui répond non, après la fête,
 et tant qu'une inscription à valider n'a pas accès au lieu.
-Il n'apparaît sur la page d'inscription commune que si vous cochez **Montrer le lieu et « Où dormir » dès la page d'inscription** : la ville y serait
-visible par toute personne qui a le lien.
+Sur la page d'inscription commune, il n'apparaît que si vous cochez **Aussi sur la page d'inscription** : toute personne qui a le
+lien voit alors la ville et les recherches, mais ni l'adresse de la fête ni vos adresses conseillées,
+réservées aux personnes inscrites et acceptées.
 
 ## Langues
 

@@ -198,6 +198,7 @@ class Event(BaseModel):
     show_shares: bool = False  # aussi sur la page de chaque participant
     silent: Annotated[str, AfterValidator(_silent)] = ""
     lodging: bool = False
+    lodging_join: bool = False
     lodging_town: text(100) = ""
     lodging_list: text(3000) = ""
     lodging_gites: Annotated[text(1000), AfterValidator(_gites)] = ""
@@ -666,14 +667,14 @@ def accept_request(house_id: int, body: Accept):
         if not new["pending"]:
             raise HTTPException(409, "Cette inscription est déjà validée, rechargez la page")
         if body.into is None:
-            ctx.store.update("households", house_id, pending=0)
+            ctx.store.update("households", house_id, pending=0, accepted=1)
             return {"id": house_id}
         old = _row("households", body.into)
         if old["event_id"] != new["event_id"] or old["pending"]:
             raise HTTPException(404, "Foyer introuvable")
         given = {k: new[k] for k in ("answer", "r_adults", "r_children", "diet", "comment", "answered", "answered_by")} if new["answer"] else {}
         given["diet"] = new["diet"] or old["diet"]  # ce que l'organisateur avait noté reste
-        ctx.store.update("households", old["id"], email=old["email"] or new["email"], phone=old["phone"] or new["phone"], **given)
+        ctx.store.update("households", old["id"], email=old["email"] or new["email"], phone=old["phone"] or new["phone"], accepted=1, **given)
         polls.move(ctx.store, house_id, old["id"])
         ctx.store.run("UPDATE OR IGNORE mails SET household_id=? WHERE household_id=?", old["id"], house_id)  # le lien promis part quand même
         ctx.store.run("DELETE FROM households WHERE id=?", house_id)
