@@ -84,7 +84,7 @@ ADDED = [("events", "show_shares", "INTEGER NOT NULL DEFAULT 0"), ("events", "sm
          ("sharers", "pay_to", "TEXT NOT NULL DEFAULT ''"), ("sharers", "pay_url", "TEXT NOT NULL DEFAULT ''"),
          ("events", "sharing", "INTEGER NOT NULL DEFAULT 0"), ("sharers", "host", "INTEGER NOT NULL DEFAULT 0"), ("expense_for", "parts", "INTEGER NOT NULL DEFAULT 0"),
          ("events", "lodging", "INTEGER NOT NULL DEFAULT 0"), ("events", "lodging_town", "TEXT NOT NULL DEFAULT ''"), ("events", "lodging_list", "TEXT NOT NULL DEFAULT ''"),
-         ("events", "silent", "TEXT NOT NULL DEFAULT ''"), ("sharers", "pay_pal", "TEXT NOT NULL DEFAULT ''"),
+         ("events", "lodging_gites", "TEXT NOT NULL DEFAULT ''"), ("events", "silent", "TEXT NOT NULL DEFAULT ''"), ("sharers", "pay_pal", "TEXT NOT NULL DEFAULT ''"),
          *(("events", name, "TEXT NOT NULL DEFAULT ''") for name in sharing.WAYS)]
 KINDS = ("inscription", "invitation", "rappel", "sondage")  # ce que l'appli peut envoyer aux invités
 # ask : titre du champ libre de la réponse. join_* : lien commun d'inscription (join_check : l'organisateur valide chaque inscription). pending : inscription que l'organisateur n'a pas encore validée.
@@ -92,6 +92,7 @@ KINDS = ("inscription", "invitation", "rappel", "sondage")  # ce que l'appli peu
 # frame : cadrage de l'image, « x y largeur hauteur » dans un bandeau de 3 sur 2 ; vide, elle est centrée.
 # parts : pour combien ce participant compte dans cette dépense ; 0, comme indiqué dans sharers.
 # lodging : aider les invités à se loger, près de lodging_town. lodging_list : adresses conseillées, une par ligne.
+# lodging_gites : numéro de cette ville sur gites-de-france.com, repris du lien collé par l'organisateur.
 # sharing : le partage des frais sert pour cette fête. host : ce participant est l'organisateur.
 # pay_to, pay_pal, pay_url : comment rembourser cette personne, contact Wero, nom PayPal.Me et autre lien. Ceux de l'organisateur sont dans events :
 # changer de foyer par erreur n'écrase ni ne garde rien chez un invité.

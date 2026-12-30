@@ -66,6 +66,24 @@ def test_adresses_conseillees(guest, stay, add):
     assert "<li>Chez Jo javascript:alert(1)</li>" in page and "booking.com" not in page
 
 
+def test_gites_de_france(guest, stay, add):
+    ctx.store.update("events", stay, lodging_gites="49436")
+    house, token = add()
+    ctx.store.update("households", house, answer="oui", r_adults=2, r_children=1)
+    page = unescape(guest.get(f"/i/{token}").text)
+    for kind in ("36172", "36174"):
+        assert f"https://www.gites-de-france.com/fr/search?towns=49436&f%5B0%5D=type%3A{kind}&arrival=2099-08-28&departure=2099-08-29&adults=2&children=1" in page
+    assert "query=G%C3%AEtes" not in page and "query=Campings" in page
+
+
+@pytest.mark.parametrize("given, number", [("", ""), ("49436", "49436"), ("https://www.gites-de-france.com/fr/search?towns=49436&f%5B0%5D=type%3A36172", "49436"),
+                                           ("https://www.gites-de-france.com/fr/search?f%5B0%5D=type%3A36172&towns=49436", "49436"), ("https://www.gites-de-france.com/fr/search?towns=49436", "49436"),
+                                           ("https://www.gites-de-france.com/fr/towns?dep=35&type=36172", None), ("https://exemple.fr/fr/search?towns=1", None), ("Rennes", None)])
+def test_numero_de_commune(host, party, given, number):
+    assert lodging.gites(given) == number
+    assert host.put(f"/api/events/{party}", json={"title": "Fête", "lodging_gites": given}).status_code == (422 if number is None else 200)
+
+
 def test_reglage(host, party):
     event = {"title": "Fête", "lodging": True, "lodging_town": " 35000 Rennes ", "lodging_list": "Hôtel"}
     assert host.put(f"/api/events/{party}", json=event).status_code == 200

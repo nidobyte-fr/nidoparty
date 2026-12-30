@@ -99,13 +99,15 @@ Cochez **Aider les invités à trouver où dormir** dans **Réglages > Cette fê
 repris de l'adresse de la fête quand elle les contient. La page de chaque invité montre alors :
 
 - **vos adresses conseillées**, une par ligne, avec leurs liens cliquables ;
-- **des liens de recherche** : hôtels (Booking, Google Maps), maisons et appartements (Airbnb), gîtes, chambres d'hôtes et
-  campings (Google Maps).
+- **des liens de recherche** : hôtels (Booking, Google Maps), maisons et appartements (Airbnb), gîtes et chambres d'hôtes
+  (Gîtes de France si vous collez son lien, sinon Google Maps), campings (Google Maps).
 
 Booking et Airbnb reçoivent la ville, les dates et le nombre de personnes : arrivée le premier jour, départ le dernier,
 ou le lendemain si la fête tient sur un jour. L'invité peut les changer sur le site. Google Maps ne reçoit que la ville.
-Gîtes de France n'a pas de lien d'après le nom d'une ville : cherchez-la sur leur site, puis collez l'adresse obtenue dans vos
-adresses conseillées.
+
+**Gîtes de France** désigne chaque commune par un numéro, que NidoParty ne peut pas deviner. Pour l'utiliser, ouvrez leur liste des
+communes depuis les réglages, touchez la vôtre et collez l'adresse de la page dans **Lien Gîtes de France de cette ville**. Les
+boutons Gîtes et Chambres d'hôtes y mènent alors, dates et nombre de personnes compris. Changer de ville efface ce lien.
 
 Rien n'est envoyé à ces sites tant que l'invité n'ouvre pas un lien, et l'adresse de la fête n'y figure jamais. NidoParty
 ne réserve rien, ne touche aucune commission et ne connaît ni les prix ni les disponibilités. Ces sites peuvent changer la

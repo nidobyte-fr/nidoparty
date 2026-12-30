@@ -17,7 +17,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
-from . import NAME, VERSION, alerts, checks, ctx, guests, mailer, pages, phones, picture, polls, qr, sharing, texter, transfer
+from . import NAME, VERSION, alerts, checks, ctx, guests, lodging, mailer, pages, phones, picture, polls, qr, sharing, texter, transfer
 from .store import KINDS, SECRETS, new_token
 
 WEB = Path(__file__).parent / "web"
@@ -150,6 +150,13 @@ def _silent(value):
     return " ".join(k for k in KINDS if k in value.split())
 
 
+def _gites(value):
+    number = lodging.gites(value)
+    if number is None:
+        raise ValueError("lien Gîtes de France non reconnu")
+    return number
+
+
 def _paypal(value):
     name = sharing.paypal(value)
     if name is None:
@@ -193,6 +200,7 @@ class Event(BaseModel):
     lodging: bool = False
     lodging_town: text(100) = ""
     lodging_list: text(3000) = ""
+    lodging_gites: Annotated[text(1000), AfterValidator(_gites)] = ""
     ask: text(150) = ""
     sms_text: Annotated[text(500), AfterValidator(_with_link)] = ""
 
