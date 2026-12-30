@@ -50,6 +50,7 @@ textarea { resize:vertical; } label.f { display:block; font-weight:600; margin-t
 .guests th button { border:0; background:none; padding:6px 0; min-height:36px; color:var(--muted); font-size:.87rem; font-weight:600; white-space:nowrap; cursor:pointer; } .guests th button:hover,.guests th[aria-sort] button { color:var(--accent); } .guests th span { display:inline-block; width:14px; margin-left:4px; font-size:.7rem; }
 .guests .item { display:inline; width:auto; margin-right:8px; } .guests .item b { font-size:1.05rem; overflow-wrap:break-word; } .guests .c-grp { overflow-wrap:break-word; } .guests .c-act .row { justify-content:flex-end; } .guests input { display:block; }
 .tag.state { font-size:.87rem; font-weight:600; padding:2px 10px; } .tag.diet { background:var(--soft); color:var(--accent); font-weight:600; font-size:.87rem; } .narrow,#g-sort { display:none; }
+.heads { white-space:nowrap; } .heads .ic { margin:0 3px 0 0; vertical-align:-3px; }
 .guests .c-reach { white-space:nowrap; color:var(--muted); } .guests .c-reach .ic { margin:0 6px 0 0; } .guests button.tag { position:relative; border:0; font:inherit; font-size:.8rem; cursor:pointer; text-decoration:underline; text-underline-offset:3px; } .guests button.tag::after { content:""; position:absolute; inset:-10px -6px; }
 .guests .total .tag.diet { background:var(--card); }
 @media (min-width:1080px) { .guests:has(.c-poll) [data-copy] .lbl { display:none; } .guests:has(.c-poll) [data-copy] .ic { margin:0; } .guests .marks { flex-wrap:nowrap; } .guests td { padding-top:6px; padding-bottom:6px; } .guests .c-act .row:not(:has(.small)) { flex-wrap:nowrap; gap:6px; } .guests .c-act .btn { min-height:36px; padding:4px 10px; font-size:.87rem; white-space:nowrap; } }
@@ -381,7 +382,7 @@ function guests() {
 const smsPending = () => E.households.some(h => h.mail?.channel === "sms" && ["attente", "encours"].includes(h.mail.status));
 const smsPaused = () => S.sms.paused ? `<p class="note err row"><span class="grow">${L("Envoi des SMS arrêté : {reason}.", { reason: esc(T(S.sms.paused)) })}</span><button type="button" class="btn" data-resume>${L("Reprendre")}</button></p>` : "";
 const bindResume = () => $$("[data-resume]").forEach(b => b.onclick = () => busy(b, async () => { await api("sms/resume", "POST"); await reload(); toast("Envoi des SMS repris"); }));
-const ICONS = { phone: "M6.500 3.500h3l1.500 4.500-2 1.500a11 11 0 0 0 5.500 5.500l1.500-2 4.500 1.500v3a2 2 0 0 1-2 2A15.500 15.500 0 0 1 4.500 5.500a2 2 0 0 1 2-2z", whatsapp: "M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.6-4.3A8.5 8.5 0 1 1 20.5 11.5zM9 8.5c0 3.5 3 6.5 6.5 6.5", telephone: "M4 4.5h16v11.5H10l-4.5 4v-4H4zM8.500 10h.01M12 10h.01M15.500 10h.01", mail: "M3.500 5.500h17v13h-17zM4 6.500l8 6.500 8-6.500",
+const ICONS = { adult: "M12 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM5 20c0-4 3-6 7-6s7 2 7 6", child: "M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 5c-.5-2 1.500-3 3-2M9 12h.01M15 12h.01M9 16c1.500 1.500 4.500 1.500 6 0", phone: "M6.500 3.500h3l1.500 4.500-2 1.500a11 11 0 0 0 5.500 5.500l1.500-2 4.500 1.500v3a2 2 0 0 1-2 2A15.500 15.500 0 0 1 4.500 5.500a2 2 0 0 1 2-2z", whatsapp: "M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.6-4.3A8.5 8.5 0 1 1 20.5 11.5zM9 8.5c0 3.5 3 6.5 6.5 6.5", telephone: "M4 4.5h16v11.5H10l-4.5 4v-4H4zM8.500 10h.01M12 10h.01M15.500 10h.01", mail: "M3.500 5.500h17v13h-17zM4 6.500l8 6.500 8-6.500",
   share: "M12 15V3.500M8 7l4-3.500L16 7M6 11H4.5v9.500h15V11H18", copy: "M9 9h11v11H9zM5.500 15H4V4h11v1.500", go: "M9 5l7 7-7 7", send: "M20.500 3.500L3 10.500l7 3 3 7zM10 13.500l4.5-4.5" };
 const icon = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg>`;
 // Un ordinateur n'envoie pas de SMS : la ligne reste visible, grisée. Un iPad se présente comme un Mac, avec un écran tactile.
@@ -414,8 +415,10 @@ function contactRow(h) {
 const MARKS = { "": "…", oui: "✓", peutetre: "?", non: "✕" };
 const comes = h => ["oui", "peutetre"].includes(h.answer);
 const size = h => h.answer === "non" ? 0 : comes(h) ? h.r_adults + h.r_children : h.adults + h.children;
-// Total du foyer, avec la part d'enfants : « 3 (dont 1 enfant) ».
-const sizeText = h => { const kids = comes(h) ? h.r_children : h.children; return h.answer === "non" ? "" : `<b>${size(h)}</b><span class="narrow${kids ? " who" : ""}"> ${L(size(h) > 1 ? "personnes" : "personne")}</span>${kids ? ` (${L("dont {n}", { n: plural(kids, "enfant") })})` : ""}${comes(h) ? "" : ` <span class="muted small guess">${L("estimation")}</span>`}`; };
+// Adultes, puis enfants entre parenthèses, en icônes : le texte complet est dans l'étiquette. guess : estimation, sans réponse.
+const headCount = (adults, kids, guess) => { const text = people(adults, kids) + (guess ? ` (${L("estimation")})` : "");
+  return `<span class="heads${guess ? " muted" : ""}" role="img" title="${text}" aria-label="${text}">${guess ? "~ " : ""}${icon("adult")}<b>${adults}</b>${kids ? ` (${icon("child")}<b>${kids}</b>)` : ""}</span>`; };
+const sizeText = h => h.answer === "non" ? "" : comes(h) ? headCount(h.r_adults, h.r_children) : headCount(h.adults, h.children, true);
 const dieting = h => h.diet && h.answer !== "non";
 // Coordonnées présentes, sans les montrer. Aucune : ce foyer ne peut être joint que par son lien, remis en main propre.
 const reachMark = (k, label) => `<span role="img" title="${L(label)}" aria-label="${L(label)}">${icon(k)}</span>`;
@@ -435,7 +438,7 @@ function totalRow(rows) {
   const states = ["oui", "peutetre", "", "non"].map(a => [a, rows.filter(h => h.answer === a).length]).filter(x => x[1]);
   return `<tr class="total">${bulk() ? "<td></td>" : ""}<td class="c-name" colspan="2"><b>${L(rows.length < E.households.length ? "Total affiché" : "Total")}</b> <span class="muted">${plural(rows.length, "foyer")}</span></td>
     <td class="c-answer"><span class="marks">${states.map(([a, n]) => { const label = `${L(ANSWERS[a][0])}${colon()}${plural(n, "foyer")}`; return `<span class="tag state ${ANSWERS[a][1]}" role="img" title="${label}" aria-label="${label}">${MARKS[a]} ${n}</span>`; }).join("")}</span></td>
-    <td class="c-size"><b>${all}</b><span class="narrow"> ${L(all > 1 ? "personnes" : "personne")}</span>${kids ? ` (${L("dont {n}", { n: plural(kids, "enfant") })})` : ""}${guess ? ` <span class="muted small guess">${L("{n} en estimation", { n: guess })}</span>` : ""}</td>${openPolls().length ? "<td></td>" : ""}<td></td>
+    <td class="c-size">${headCount(all - kids, kids)}${guess ? ` <span class="muted small guess">${L("{n} en estimation", { n: guess })}</span>` : ""}</td>${openPolls().length ? "<td></td>" : ""}<td></td>
     <td class="c-diet">${diets ? `<span class="tag diet"><span class="wide">${diets}</span><span class="narrow">${plural(diets, "régime")}</span></span>` : ""}</td><td></td><td></td></tr>`;
 }
 const lastSent = h => h.mail?.status === "envoye" ? `<span class="small ok-sent"><span class="narrow">${L("Dernier envoi")}${colon()}</span>${stamp(h.mail.updated)}, ${L(CHANNELS[h.mail.channel])}</span>` : mailTag(h);

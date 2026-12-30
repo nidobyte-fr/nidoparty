@@ -12,6 +12,7 @@
   l'autre : le bouton d'envoi y est grisé, et toucher « Aucun » permet d'en ajouter un. Un tri les met en haut.
 - **Sondages** : la liste des invités indique « À voter » ou « A voté » tant qu'un sondage est ouvert. « Demander son avis » passe
   dans l'onglet Sondages, foyer par foyer.
+- **Personnes** : la liste des invités compte les adultes puis les enfants, avec des icônes. « ~ » signale une estimation.
 
 ## 0.6.9
 
