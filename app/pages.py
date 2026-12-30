@@ -115,12 +115,47 @@ def euros(cents, lang="fr"):
     return whole + (f",{cents % 100:02d}" if cents % 100 else "") + "\u00a0€"
 
 
-def _share(share, lang):
-    money = lambda cents: f"<strong>{euros(cents, lang)}</strong>"  # noqa: E731
-    moves = "".join(f'<p>{tr(lang, "Vous devez {amount} à {name}." if out else "{name} vous doit {amount}.", amount=money(amount), name=escape(name))}</p>'
-                    for out, name, amount in share["moves"])
-    return f"""<section><h2>{tr(lang, "Partage des frais")}</h2>{moves or f'<p>{tr(lang, "Tout est réglé pour vous.")}</p>'}
-<p class="small">{tr(lang, "Votre part est de {owed}, vous avez avancé {paid}.", owed=euros(share["owed"], lang), paid=euros(share["paid"], lang))}</p></section>"""
+def _pay(token, move, lang):
+    """Un remboursement à faire : combien, à qui, comment, puis le signaler."""
+    name = escape(move["name"])
+    how = ""
+    if move["pay_to"]:
+        how += f"""<p>{tr(lang, "Avec Wero : ouvrez l'application de votre banque ou Wero, choisissez d'envoyer de l'argent, puis indiquez ce contact.")}</p>
+<p class="url">{escape(move["pay_to"])}</p>"""
+    if move["pay_url"]:
+        how += f'<p><a class="button" href="{escape(move["pay_url"])}" target="_blank" rel="noopener noreferrer">{tr(lang, "Payer avec le lien de {name}", name=name)}</a></p>'
+    return f"""<div class="due"><p class="sum">{tr(lang, "À payer à {name}", name=name)} <strong>{euros(move["amount"], lang)}</strong></p>
+{how or f'<p>{tr(lang, "Voyez avec {name} comment payer : espèces, virement, Wero.", name=name)}</p>'}
+<form method="post" action="{escape(token)}/paiement/{move["id"]}"><input type="hidden" name="montant" value="{move["amount"]}"><button class="button light">{tr(lang, "J'ai payé")}</button></form>
+<p class="small">{tr(lang, "À toucher une fois l'argent envoyé : ce bouton prévient, il ne paie pas.")}</p></div>"""
+
+
+def _cost(cost, lang):
+    total = euros(cost["amount"], lang)
+    if not cost["paid"]:
+        about = tr(lang, "{amount} en tout, pas encore payé : rien à verser pour l'instant.", amount=total)
+    elif cost["payer"]:
+        about = tr(lang, "{amount} en tout, payé par {name}.", amount=total, name=escape(cost["payer"]))
+    else:
+        about = tr(lang, "{amount} en tout, payé par vous.", amount=total)
+    if cost["share"]:
+        about += " " + tr(lang, "Vos parts : {mine} sur {all}.", mine=cost["parts"], all=cost["of"])
+    return f'<li{"" if cost["paid"] else " class=later"}><span>{escape(cost["label"])}<small>{about}</small></span><b>{euros(cost["share"], lang)}</b></li>'
+
+
+def _share(share, token, lang):
+    """Partage des frais : d'abord ce qu'il y a à faire, puis d'où vient le montant."""
+    todo = "".join(_pay(token, m, lang) for m in share["moves"] if m["out"])
+    todo += "".join(f'<p>{tr(lang, "{name} vous doit {amount}.", amount=f"<strong>{euros(m['amount'], lang)}</strong>", name=escape(m["name"]))}</p>' for m in share["moves"] if not m["out"])
+    todo = todo or f'<p class="ok">{tr(lang, "Vous n'avez rien à payer pour le moment.")}</p>'
+    rows = [(tr(lang, "Votre part de ce qui est payé"), share["owed"])] + ([(tr(lang, "Ce que vous avez payé pour la fête"), share["paid"])] if share["paid"] else [])
+    for d in share["done"]:
+        label = tr(lang, "Remboursé à {name}" if d["out"] else "Remboursé par {name}", name=escape(d["name"]))
+        rows.append((label + (f' <small>{tr(lang, "annoncé, à vérifier")}</small>' if d["declared"] else ""), d["amount"]))
+    sums = "".join(f"<li><span>{label}</span><b>{euros(amount, lang)}</b></li>" for label, amount in rows)
+    return f"""<section id="frais"><h2>{tr(lang, "Partage des frais")}</h2><p>{tr(lang, "Certaines dépenses de la fête sont partagées. Voici celles qui vous concernent et ce qu'il vous reste à faire.")}</p>{todo}
+<h3>{tr(lang, "Votre part dans chaque dépense")}</h3><ul class="costs">{"".join(_cost(c, lang) for c in share["costs"])}</ul>
+<h3>{tr(lang, "Vos comptes")}</h3><ul class="costs">{sums}</ul></section>"""
 
 
 def split_diets(text):
@@ -276,7 +311,7 @@ def invitation(event, house, closed=False, saved=False, error="", css="../style.
     asks = "" if closed else "".join(_poll(p, house, lang, "ok" if poll_ok == f"s{p['id']}" else "ko" if poll_ko == f"s{p['id']}" else "") for p in polls)
     device = f"""<section><details><summary>{tr(lang, "Ouvrir cette page sur un autre appareil")}</summary><p>{tr(lang, "Photographiez ce code avec l'autre appareil. Il contient votre lien personnel : ne le partagez pas.")}</p>
 <img class="qr" src="{escape(house["token"])}/qr.png" alt="{tr(lang, "QR code de votre lien personnel")}" loading="lazy"></details></section>""" if link and not (pending or fresh) else ""
-    return _document(event["title"], event["theme"], css, head + asks + form + (_share(share, lang) if share else "") + device, _og(event, lang, site and photo and site + photo), lang, photo)
+    return _document(event["title"], event["theme"], css, head + asks + form + (_share(share, house["token"], lang) if share else "") + device, _og(event, lang, site and photo and site + photo), lang, photo)
 
 
 def subject(event, kind):

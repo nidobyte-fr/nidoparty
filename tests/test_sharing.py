@@ -1,8 +1,11 @@
 import random
+import re
+import sqlite3
 
 import pytest
 
 from app import ctx, sharing
+from app.store import Store
 
 
 @pytest.fixture
@@ -58,7 +61,8 @@ def test_ce_que_voit_l_invite(host, guest, party, friends, add):
     idle = host.post(f"/api/events/{party}/sharers", json={"name": "Hors partage", "household_id": ctx.store.one("SELECT id FROM households WHERE token=?", other)["id"]})
     assert idle.status_code == 200  # participe, mais aucune dépense ne le concerne
     page = guest.get(f"/i/{token}").text
-    assert "Vous devez <strong>50\u00a0€</strong> à Camille." in page and "Cadeau surprise" not in page and "Dominique" not in page
+    assert "À payer à Camille <strong>50\u00a0€</strong>" in page and "Cadeau surprise" in page and "Vos parts : 2 sur 4." in page and "Dominique" not in page
+    assert "Voyez avec Camille comment payer" in page and "Avec Wero" not in page
     assert "Partage des frais" not in guest.get(f"/i/{other}").text
 
 
@@ -68,7 +72,8 @@ def test_saisies_refusees(host, party, friends):
     stranger = host.post(f"/api/events/{far}/sharers", json={"name": "X"}).json()["id"]
     assert spend(host, party, stranger, [camille], 100).status_code == 400
     assert spend(host, party, camille, [stranger], 100).status_code == 400
-    assert spend(host, party, camille, [], 100).status_code == 422 and spend(host, party, camille, [dom], 0).status_code == 422
+    assert spend(host, party, None, [camille], 100).status_code == 422 and spend(host, party, camille, [dom], 0).status_code == 422
+    assert spend(host, party, camille, [camille], 100, kind="remboursement").status_code == 422 and spend(host, party, None, [dom], 100, kind="remboursement").status_code == 422
     house = ctx.store.one("SELECT id FROM households")["id"]
     assert host.post(f"/api/events/{party}/sharers", json={"name": "Bis", "household_id": house}).status_code == 409
     assert host.post(f"/api/events/{far}/sharers", json={"name": "Bis", "household_id": house}).status_code == 404
@@ -78,3 +83,75 @@ def test_saisies_refusees(host, party, friends):
     assert len(host.get(f"/api/events/{party}").json()["sharing"]["sharers"]) == 3
     host.delete(f"/api/expenses/{made}")
     assert host.delete(f"/api/sharers/{alex}").status_code == 200
+
+
+def reveal(host, party):
+    event = host.get(f"/api/events/{party}").json()["event"]
+    host.put(f"/api/events/{party}", json={k: event[k] for k in ("title", "day", "start", "stop")} | {"show_shares": True})
+
+
+def test_depense_a_payer(host, guest, party, friends):
+    """À payer, une dépense partagée annonce une part mais ne crée aucune dette ; sans partage, elle ne regarde pas les invités."""
+    (camille, alex, _), token = friends
+    reveal(host, party)
+    spend(host, party, None, [], 700, label="Secret")
+    line = host.post(f"/api/events/{party}/lines", json={"label": "Barnum"}).json()["id"]
+    made = spend(host, party, camille, [camille, alex], 9000, label="Solde", line_id=line, paid=False).json()["id"]
+    seen = host.get(f"/api/events/{party}").json()["sharing"]
+    assert seen["settlements"] == [] and seen["total"] == 0 and [s["coming"] for s in seen["sharers"]] == [3000, 6000, 0] and seen["expenses"][0]["payer_id"] is None
+    page = guest.get(f"/i/{token}").text
+    assert "Barnum : Solde" in page and "pas encore payé" in page and "rien à payer" in page and "Secret" not in page
+    host.put(f"/api/expenses/{made}", json={"label": "Solde", "line_id": line, "amount": 9000, "payer_id": camille, "shared_by": [camille, alex]})
+    assert host.get(f"/api/events/{party}").json()["sharing"]["settlements"] == [{"from": alex, "to": camille, "amount": 6000}]
+
+
+def test_l_invite_annonce_son_paiement(host, guest, party, friends, add):
+    (camille, alex, dom), token = friends
+    spend(host, party, camille, [camille, alex, dom], 10000)
+    pay = lambda to, amount, who=token: guest.post(f"/i/{who}/paiement/{to}", data={"montant": amount})  # noqa: E731
+    assert pay(camille, 5000).status_code == 404  # partage non montré
+    reveal(host, party)
+    for url in ("javascript:alert(1)", "http://exemple.fr/x"):
+        assert host.put(f"/api/sharers/{camille}", json={"name": "Camille", "pay_url": url}).status_code == 422
+    assert host.put(f"/api/sharers/{camille}", json={"name": "Camille", "pay_to": "camille@exemple.fr", "pay_url": "https://exemple.fr/camille"}).status_code == 200
+    page = guest.get(f"/i/{token}").text
+    assert "Avec Wero" in page and "camille@exemple.fr" in page and 'href="https://exemple.fr/camille"' in page and f"{token}/paiement/{camille}" in page
+    _, other = add(name="Hors partage")
+    for wrong in (pay(camille, 4999), pay(dom, 5000), pay("x", "y"), pay(camille, 5000, other)):
+        assert wrong.status_code == 303
+    assert len(host.get(f"/api/events/{party}").json()["sharing"]["expenses"]) == 1
+    assert pay(camille, 5000).headers["location"] == f"../../{token}#frais" and pay(camille, 5000).status_code == 303  # deux appuis, un seul paiement
+    seen = host.get(f"/api/events/{party}").json()["sharing"]
+    told = [e for e in seen["expenses"] if e["declared"]]
+    assert len(told) == 1 and seen["settlements"] == [{"from": dom, "to": camille, "amount": 2500}]
+    page = guest.get(f"/i/{token}").text
+    assert "rien à payer" in page and "annoncé, à vérifier" in page and "camille@exemple.fr" not in page
+    host.put(f"/api/expenses/{told[0]['id']}", json={k: told[0][k] for k in ("label", "kind", "amount", "day", "payer_id")} | {"shared_by": told[0]["for"]})
+    assert "à vérifier" not in guest.get(f"/i/{token}").text
+
+
+def test_reprise_des_anciens_paiements(tmp_path):
+    """Base de la 0.6.6 : les paiements des prestations rejoignent les dépenses, sans compter deux fois ceux qui y avaient été recopiés."""
+    path = tmp_path / "vieux.db"
+    Store(path).close()
+    db = sqlite3.connect(path)
+    db.executescript("""DROP TABLE expenses;
+        CREATE TABLE expenses (id INTEGER PRIMARY KEY, event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE, kind TEXT NOT NULL DEFAULT 'frais', label TEXT NOT NULL,
+          amount INTEGER NOT NULL, day TEXT NOT NULL DEFAULT '', payer_id INTEGER NOT NULL REFERENCES sharers(id) ON DELETE CASCADE);
+        CREATE TABLE payments (id INTEGER PRIMARY KEY, line_id INTEGER NOT NULL REFERENCES lines(id) ON DELETE CASCADE, label TEXT NOT NULL, amount INTEGER NOT NULL,
+          due TEXT NOT NULL DEFAULT '', paid TEXT NOT NULL DEFAULT '');
+        INSERT INTO events (id, title, created) VALUES (1, 'Fête', 0);
+        INSERT INTO lines (id, event_id, label, created) VALUES (4, 1, 'Traiteur', 0);
+        INSERT INTO sharers (id, event_id, name) VALUES (1, 1, 'A'), (2, 1, 'B');
+        INSERT INTO expenses VALUES (1, 1, 'frais', 'Traiteur : Acompte', 3000, '2099-01-01', 1), (2, 1, 'frais', 'Courses', 500, '', 2);
+        INSERT INTO expense_for VALUES (1, 1), (1, 2), (2, 1);
+        INSERT INTO payments VALUES (1, 4, 'Acompte', 3000, '2098-12-01', '2099-01-01'), (2, 4, 'Solde', 7000, '2099-08-01', '');""")
+    db.close()
+    for _ in range(2):
+        store = Store(path)
+        seen = sharing.load(store, 1)
+        assert sorted((e["label"], e["amount"], e["due"], e["day"], e["paid"], e["payer_id"], e["line_id"], tuple(e["for"])) for e in seen["expenses"]) == [
+            ("Acompte", 3000, "2098-12-01", "2099-01-01", 1, 1, 4, (1, 2)), ("Courses", 500, "", "", 1, 2, None, (1,)), ("Solde", 7000, "2099-08-01", "", 0, None, 4, ())]
+        assert store.rows("PRAGMA foreign_key_check") == [] and store.one("PRAGMA foreign_keys")["foreign_keys"] == 1
+        assert not store.one("SELECT 1 FROM sqlite_master WHERE name='payments'") and re.search(r"REFERENCES expenses\(", store.one("SELECT sql FROM sqlite_master WHERE name='expense_for'")["sql"])
+        store.close()

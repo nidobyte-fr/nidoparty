@@ -11,7 +11,10 @@ header { background:var(--deep); color:#fff; padding:52px 28px 32px; text-align:
 /* En-tête réduit : collé en haut, sous le grand en-tête tant que celui-ci est visible. La bande sombre derrière la première carte prolonge l'en-tête. */
 .mini { position:sticky; top:0; z-index:2; height:50px; margin-top:-50px; padding:0 18px; background:var(--deep); color:#fff; font-weight:600; line-height:50px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .lang { position:absolute; top:12px; right:14px; color:#fff; font-size:.9rem; padding:8px; } header { position:relative; }
-.bandeau { display:block; width:100%; max-height:420px; object-fit:cover; }
+/* Le titre est posé sur le bas de l'image ; le dégradé le garde lisible quelle que soit la photo. */
+.bandeau { display:block; width:100%; min-height:240px; max-height:420px; object-fit:cover; }
+.bandeau + header { margin-top:-170px; padding-top:76px; background:linear-gradient(transparent,color-mix(in srgb,var(--deep) 70%,transparent) 76px,var(--deep) 138px); text-shadow:0 1px 3px #0006; }
+.bandeau + header .lang { background:color-mix(in srgb,var(--deep) 80%,transparent); border-radius:8px; padding:4px 10px; }
 header p { margin:0 0 10px; overflow-wrap:anywhere; }
 h1 { font-size:clamp(1.8rem,8vw,2.7rem); line-height:1.12; margin:0; overflow-wrap:anywhere; text-wrap:balance; }
 h2 { font-size:1.3rem; margin:0 0 12px; }
@@ -53,6 +56,12 @@ form .button { width:100%; } .button:hover { background:var(--deep); }
 :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
 .contact { margin-top:20px; } .small { font-size:.85rem; color:var(--muted); margin:18px 0 0; }
 .ok,.error { border-radius:10px; padding:12px 14px; } .ok { background:#def3e7; color:#0b5135; } .error { background:#fbe3e0; color:#8c1d15; }
+/* Partage des frais */
+.due { border:1px solid var(--accent); border-radius:12px; padding:16px; margin:0 0 16px; } .due .small { margin:10px 0 0; } .due form { margin:0; }
+.sum { display:flex; justify-content:space-between; align-items:baseline; gap:12px; font-weight:600; } .sum strong { font-size:1.5rem; white-space:nowrap; }
+.costs { list-style:none; margin:0; padding:0; } .costs li { display:flex; justify-content:space-between; gap:14px; padding:10px 0; border-top:1px solid var(--line); overflow-wrap:anywhere; } .costs b { white-space:nowrap; } .costs li > span > small { display:block; } .later b { color:var(--muted); font-weight:400; }
+/* Large : l'en-tête réduit prend la largeur des cartes. */
+@media (min-width:648px) { .mini { margin:-50px 14px 0; border-radius:0 0 12px 12px; } }
 /* Nuit : suit l'appareil de l'invité, sans script. */
 @media (prefers-color-scheme:dark) {
   :root { color-scheme:dark; --card:#1b1d27; --text:#e8e9f1; --muted:#a5a8bb; --line:#343747; }

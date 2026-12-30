@@ -81,7 +81,7 @@ signature et contact. Un message rappelle ce qui manque.
   Rien n'est envoyé à Google tant que l'invité ne touche pas ce lien.
 - **Mot ou question aux invités** : le titre du champ libre de leur réponse, par exemple « Une chanson pour la
   soirée ? ». Vide, il devient « Un mot pour », suivi de votre signature.
-- **Image de la fête** : une photo ou une illustration, en bandeau au-dessus du titre. Elle est
+- **Image de la fête** : une photo ou une illustration, en bandeau derrière le titre. Elle est
   réduite avant l'envoi, et le lieu de la prise de vue est retiré. L'aperçu d'un lien partagé peut aussi la montrer.
   Une illustration est proposée si vous n'avez pas d'image.
 - **Régimes et allergies** : une liste à cocher, avec une ligne libre pour préciser. Le bloc est replié, et s'ouvre seul si l'invité a déjà indiqué quelque chose.
@@ -223,15 +223,39 @@ Touchez une prestation proposée pour l'ajouter, puis ouvrez-la pour noter les d
 devis** reprend son prestataire et son prix dans le budget. Un devis non retenu ne compte pas dans le
 prévu.
 
-## Partage des frais
+**Ajouter un paiement**, sous chaque prestation, note un acompte ou un solde, à payer ou payé. C'est une dépense
+rattachée à la prestation : elle apparaît aussi dans **Dépenses**, et la prestation montre ce qu'il reste à payer.
+Supprimer une prestation retire ce qui restait à payer ; ce qui est déjà payé reste dans **Dépenses**.
 
-Dans l'onglet **Dépenses**, choisissez les participants, un groupe entier, un foyer ou un nom, puis notez les dépenses avec la
-personne qui a payé et celles qui partagent. Une part vaut 1 par défaut ; un foyer repris des invités
-compte une part par adulte. L'onglet indique qui doit combien à qui, avec peu de virements.
+## Dépenses
 
-Ce partage est séparé du budget : un paiement noté dans **Prestations** n'y entre que si vous le
-reprenez dans une dépense. Vous pouvez montrer à chaque invité participant sa propre part sur sa page.
-Un invité qui ne figure dans aucune dépense ne voit rien.
+L'onglet réunit tout ce que la fête coûte. Une dépense a :
+
+- un **état** : **À payer**, avec une échéance facultative, ou **Payé**, avec sa date et la personne qui a payé ;
+- une **prestation**, facultative : la dépense en est alors un paiement ;
+- un **partage**, facultatif : les participants cochés en prennent chacun une part.
+
+### Partager entre plusieurs personnes
+
+**Participants au partage** : choisissez un groupe entier, un foyer ou un nom. Une part vaut 1 par défaut ; un foyer
+repris des invités compte une part par adulte. Une dépense partagée compte dans les remboursements une fois payée.
+L'onglet indique alors qui doit combien à qui, avec peu de virements.
+
+### Se rembourser
+
+Dans **Participants au partage**, **Pour le rembourser** garde le téléphone ou l'adresse mail que la personne utilise
+avec **Wero**, et un lien de paiement si elle en a un, comme PayPal.me. NidoFête ne paie rien et ne contacte aucun service :
+la page affiche ces moyens à ceux qui doivent de l'argent à cette personne, et à eux seuls.
+
+Wero ne publie pas de lien permanent pour payer un particulier : l'invité ouvre lui-même l'application de sa banque ou Wero,
+puis indique le contact et le montant affichés.
+
+### Ce que voit l'invité
+
+Avec **Montrer le partage aux participants**, chacun voit sur sa page ce qu'il doit, à qui et comment payer, puis les dépenses
+qu'il partage, qui les a payées et sa part. Il ne voit ni les autres dépenses, ni les comptes des autres. **J'ai payé** note le remboursement,
+marqué « annoncé par l'invité » : touchez **Bien reçu** après vérification, ou ouvrez-le pour le supprimer.
+Un invité qui ne partage aucune dépense ne voit rien.
 
 ## Import CSV
 
@@ -260,8 +284,9 @@ L'onglet s'ouvre sur **À faire** : inscriptions à valider, foyers à inviter o
 ## Nombre d'invités et budget
 
 Un foyer compte pour sa réponse s'il en a donné une, sinon pour l'estimation. Les « non » ne comptent
-pas. Une prestation au **prix par personne** suit ce nombre. **Prévu** additionne toutes les prestations sauf les
-annulées ; **Réservé** seulement celles à l'état Réservé ; **Payé** les paiements qui ont une date.
+pas. Une prestation au **prix par personne** suit ce nombre. **Prévu** additionne le prix des prestations, ou
+leurs paiements s'ils le dépassent, et les dépenses sans prestation. D'une prestation annulée, seul ce qui est payé compte. **Réservé**
+compte les prestations à l'état Réservé et toutes les dépenses notées ; **Déjà payé**, les dépenses à l'état Payé.
 
 ## Données personnelles
 
