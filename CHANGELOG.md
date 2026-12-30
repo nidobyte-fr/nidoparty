@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.10
+
+- **Inscriptions par un lien commun** : le choix (personne, après accord, librement) est aussi dans Réglages > Cette fête. Le lien,
+  le QR code et le partage ne s'affichent que si les inscriptions sont ouvertes.
+- **Inscriptions en attente** : en haut de la liste des invités, avec Valider et Refuser, sans compter dans les totaux. La page de
+  l'invité affiche « Inscription en attente », puis « Inscription confirmée ».
+- **Où dormir** : une case à part montre les recherches autour de la ville dès la page d'inscription. L'adresse de la fête et vos
+  adresses conseillées n'y figurent pas.
+- **Contact** : la liste des invités signale les foyers qui ont un téléphone ou une adresse mail, et ceux qui n'ont ni l'un ni
+  l'autre : le bouton d'envoi y est grisé, et toucher « Aucun » permet d'en ajouter un. Un tri les met en haut.
+- **Sondages** : la liste des invités indique « À voter » ou « A voté » tant qu'un sondage est ouvert. « Demander son avis » passe
+  dans l'onglet Sondages, foyer par foyer.
+- **Personnes** : la liste des invités compte les adultes puis les enfants, avec des icônes. « ~ » signale une estimation.
+
 ## 0.6.9
 
 - **Où dormir** : une case dans Réglages > Cette fête ajoute à la page des invités vos adresses conseillées et des recherches

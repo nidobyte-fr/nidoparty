@@ -58,12 +58,12 @@ def _line(text):
     return out + escape(text[end:])
 
 
-def section(event, house, lang, host):
-    """host : nom de l'hôte, déjà échappé."""
+def section(event, house, lang, host, joined=True):
+    """host : nom de l'hôte, déjà échappé. joined : personne inscrite, qui voit aussi les adresses conseillées."""
     dates = stay(event)
     if not event["lodging"] or house["answer"] == "non" or dates and dates[1] < date.today():
         return ""
-    advice, town = [_line(t.strip()) for t in event["lodging_list"].splitlines() if t.strip()], " ".join(event["lodging_town"].split())
+    advice, town = [_line(t.strip()) for t in event["lodging_list"].splitlines() if joined and t.strip()], " ".join(event["lodging_town"].split())
     body = ""
     if advice:
         body += f'<h3>{tr(lang, "Conseillé par {name}", name=host)}</h3><ul class="advice">{"".join(f"<li>{a}</li>" for a in advice)}</ul>'

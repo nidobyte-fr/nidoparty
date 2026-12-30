@@ -51,6 +51,8 @@ def test_inscription_puis_validation(host, guest, party, signup, shared):
     assert host.post(f"/api/households/{r['id']}/accept", json={}).status_code == 409
     state = seen(host, party)
     assert not state["requests"] and state["people"]["yes"] == 3 and state["households"][0]["adults"] == 2
+    after = guest.get(f"/i/{token}").text
+    assert "Inscription en attente" in mine and "Inscription confirmée" in after and "Inscription en attente" not in after
     mine = guest.get(f"/i/{token}").text
     assert "1 rue du Test" in mine and "noté" not in mine
 
