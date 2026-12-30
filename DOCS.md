@@ -105,8 +105,8 @@ repris de l'adresse de la fête quand elle les contient. La page de chaque invit
 Booking et Airbnb reçoivent la ville, les dates et le nombre de personnes : arrivée le premier jour, départ le dernier,
 ou le lendemain si la fête tient sur un jour. L'invité peut les changer sur le site. Google Maps ne reçoit que la ville.
 
-**Gîtes de France** désigne chaque commune par un numéro, que NidoParty ne peut pas deviner. Pour l'utiliser, ouvrez leur liste des
-communes depuis les réglages, touchez la vôtre et collez l'adresse de la page dans **Lien Gîtes de France de cette ville**. Les
+**Gîtes de France** désigne chaque commune par un numéro, que NidoParty ne peut pas deviner. Pour l'utiliser, dépliez
+**Ajouter Gîtes de France** dans les réglages, ouvrez leur liste des communes, touchez la vôtre et collez l'adresse de la page. Les
 boutons Gîtes et Chambres d'hôtes y mènent alors, dates et nombre de personnes compris. Changer de ville efface ce lien.
 
 Rien n'est envoyé à ces sites tant que l'invité n'ouvre pas un lien, et l'adresse de la fête n'y figure jamais. NidoParty
