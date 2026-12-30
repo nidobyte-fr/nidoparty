@@ -21,7 +21,7 @@ def test_tous_les_textes_de_l_organisateur_sont_traduits():
 def test_tous_les_messages_du_serveur_sont_traduits():
     script = (APP / "web/texts.js").read_text()
     code = "".join(p.read_text() for p in APP.glob("*.py") if p.name != "public.py")
-    messages = set(re.findall(r'(?:HTTPException\(\d+, |MailError\(|ImportFailed\(|_trouble\()"([^"{]+)"', code))
+    messages = set(re.findall(r'(?:HTTPException\(\d+, |MailError\(|ImportFailed\(|Refused\(|_trouble\()"([^"{]+)"', code))
     assert len(messages) > 20 and not [m for m in messages if f'"{m}": ' not in script]
 
 

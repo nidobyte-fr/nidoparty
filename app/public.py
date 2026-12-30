@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import secrets
 import time
+from datetime import date
 from pathlib import Path
 from urllib.parse import parse_qs
 
@@ -183,6 +184,47 @@ async def answer(token: str, request: Request):
 @app.post("/i/{token}/sondage/{poll}")
 async def vote(token: str, poll: str, request: Request):
     return await run_in_threadpool(_vote, token, poll, await _body(request))
+
+
+@app.post("/i/{token}/paiement/{to}")
+async def pay(token: str, to: str, request: Request):
+    return await run_in_threadpool(_pay, token, to, await _body(request))
+
+
+def _pay(token, to, raw):
+    """L'invité annonce avoir remboursé quelqu'un : la somme exacte qu'il lui doit, rien d'autre. L'organisateur vérifie ensuite."""
+    house, event = _find(token)
+    if not event["show_shares"]:
+        raise HTTPException(404)
+    amount = _form(house, raw).get("montant", [""])[0]
+    with ctx.store.tx():  # un second appui ne trouve plus rien à payer
+        share = sharing.for_household(sharing.load(ctx.store, event["id"]), house["id"])
+        if any(m["out"] and (str(m["id"]), str(m["amount"])) == (to, amount) for m in (share or {"moves": ()})["moves"]):
+            row = ctx.store.insert("expenses", event_id=event["id"], kind="remboursement", label="Remboursement", amount=int(amount), day=date.today().isoformat(),
+                                   payer_id=share["id"], declared=1)
+            ctx.store.insert("expense_for", expense_id=row, sharer_id=int(to))
+    return RedirectResponse(f"../../{token}#frais", 303)
+
+
+@app.post("/i/{token}/remboursement")
+async def refund(token: str, request: Request):
+    return await run_in_threadpool(_refund, token, await _body(request))
+
+
+def _refund(token, raw):
+    """L'invité qui a avancé de l'argent dit comment le lui rendre."""
+    house, event = _find(token)
+    share = sharing.for_household(sharing.load(ctx.store, event["id"]), house["id"]) if event["show_shares"] else None
+    if not share or not share["lent"]:
+        raise HTTPException(404)
+    form = _form(house, raw)
+    to, url = (" ".join(form.get(k, [""])[0].replace("\x00", "").split()) for k in ("wero", "lien"))
+    if url and "://" not in url:
+        url = f"https://{url}"
+    good = len(to) <= 200 and len(url) <= 500 and re.fullmatch(sharing.PAY_URL, url)
+    if good:
+        ctx.store.update("sharers", share["id"], pay_to=to, pay_url=url)
+    return RedirectResponse(f"../{token}?{'ok' if good else 'ko'}=lien#frais", 303)
 
 
 def _form(house, raw):

@@ -73,7 +73,7 @@ def test_port_invites_ne_montre_rien_d_autre(guest, add, party):
         assert r.status_code == 404 and "Camille" not in r.text, path
     r = guest.get(f"/i/{token}")
     assert r.status_code == 200 and "script" not in r.headers["content-security-policy"] and r.headers["referrer-policy"] == "no-referrer"
-    assert {r.path for r in public.app.routes} == {"/health", "/robots.txt", "/style.css", "/i/{token}", "/i/{token}/fete.ics", "/i/{token}/qr.png", "/i/{token}/photo.jpg", "/e/{token}/photo.jpg", "/i/{token}/sondage/{poll}", "/e/{token}"}
+    assert {r.path for r in public.app.routes} == {"/health", "/robots.txt", "/style.css", "/i/{token}", "/i/{token}/fete.ics", "/i/{token}/qr.png", "/i/{token}/photo.jpg", "/e/{token}/photo.jpg", "/i/{token}/sondage/{poll}", "/i/{token}/paiement/{to}", "/i/{token}/remboursement", "/e/{token}"}
 
 
 # --- Invités ------------------------------------------------------------------
@@ -181,22 +181,43 @@ def test_export_reimportable(host, guest, add, party):
 # --- Budget -------------------------------------------------------------------
 def test_budget(host, guest, add, party):
     add()
-    line = {"label": "Traiteur", "status": "reserve", "amount": 2550, "per_person": True,
-            "payments": [{"label": "Acompte", "amount": 3000, "due": "2099-01-01", "paid": "2099-01-01"}, {"label": "Solde", "amount": 4650, "due": "2099-08-28"}]}
+    line = {"label": "Traiteur", "status": "reserve", "amount": 2550, "per_person": True}
     made = host.post(f"/api/events/{party}/lines", json=line).json()["id"]
     host.post(f"/api/events/{party}/lines", json={"label": "Sono", "status": "devis", "amount": 10000})
     host.post(f"/api/events/{party}/lines", json={"label": "Autre", "status": "annule", "amount": 99999})
-    assert host.get(f"/api/events/{party}").json()["money"] == {"planned": 17650, "booked": 7650, "paid": 3000}
-    assert host.put(f"/api/lines/{made}", json=line | {"payments": []}).status_code == 200
-    assert host.get(f"/api/events/{party}").json()["money"]["paid"] == 0
-    assert host.post(f"/api/events/{party}/lines", json=line | {"payments": [{"label": "x", "amount": 1, "due": "2099-02-30"}]}).status_code == 422
+    seen = lambda: host.get(f"/api/events/{party}").json()  # noqa: E731
+    pay = lambda **e: host.post(f"/api/events/{party}/expenses", json={"line_id": made} | e)  # noqa: E731
+    assert seen()["money"] == {"planned": 17650, "booked": 7650, "paid": 0}
+    assert pay(label="Acompte", amount=3000, day="2099-01-01").status_code == 200
+    rest = pay(label="Solde", amount=4650, due="2099-08-28", paid=False).json()["id"]
+    assert seen()["money"] == {"planned": 17650, "booked": 7650, "paid": 3000} and seen()["lines"][0]["paid"] == 3000
+    pay(label="Courses", amount=1000, line_id=None)  # sans prestation : s'ajoute au budget
+    assert seen()["money"] == {"planned": 18650, "booked": 8650, "paid": 4000}
+    host.put(f"/api/expenses/{rest}", json={"label": "Solde", "amount": 5650, "line_id": made})  # plus cher que prévu
+    assert seen()["money"] == {"planned": 19650, "booked": 9650, "paid": 9650}
+    assert host.put(f"/api/lines/{made}", json=line).status_code == 200 and seen()["money"]["paid"] == 9650
+    host.put(f"/api/lines/{made}", json=line | {"status": "annule"})  # un acompte versé reste dépensé
+    assert seen()["money"] == {"planned": 19650, "booked": 9650, "paid": 9650}
+    assert pay(label="x", amount=1, due="2099-02-30").status_code == 422
+    far = host.post("/api/events", json={"title": "Autre"}).json()["id"]
+    assert host.post(f"/api/events/{far}/expenses", json={"label": "x", "amount": 1, "line_id": made}).status_code == 400
+
+
+def test_prestation_supprimee(host, party):
+    line = host.post(f"/api/events/{party}/lines", json={"label": "Sono", "amount": 500}).json()["id"]
+    for paid in (True, False):
+        host.post(f"/api/events/{party}/expenses", json={"label": "Acompte", "amount": 200, "line_id": line, "paid": paid})
+    host.delete(f"/api/lines/{line}")
+    seen = host.get(f"/api/events/{party}").json()
+    assert [(e["label"], e["line_id"], e["paid"]) for e in seen["sharing"]["expenses"]] == [("Sono : Acompte", None, 1)] and seen["money"]["paid"] == 200
 
 
 def test_suppression_efface_tout(host, add, party):
     add()
-    host.post(f"/api/events/{party}/lines", json={"label": "Sono", "payments": [{"label": "x", "amount": 1}]})
+    host.post(f"/api/events/{party}/lines", json={"label": "Sono"})
+    host.post(f"/api/events/{party}/expenses", json={"label": "x", "amount": 1, "line_id": 1})
     assert host.delete(f"/api/events/{party}").status_code == 200
-    assert all(ctx.store.one(f"SELECT COUNT(*) n FROM {t}")["n"] == 0 for t in ("events", "households", "lines", "payments", "quotes", "mails"))
+    assert all(ctx.store.one(f"SELECT COUNT(*) n FROM {t}")["n"] == 0 for t in ("events", "households", "lines", "expenses", "quotes", "mails"))
 
 
 # --- Réglages -----------------------------------------------------------------

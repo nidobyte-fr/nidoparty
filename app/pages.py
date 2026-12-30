@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from datetime import date, datetime, timedelta, timezone
 from html import escape
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from .texts import tr
 
@@ -22,7 +22,6 @@ DIET_GROUPS = {
              "Sans fruits à coque": "Fruits à coque", "Sans fruits de mer": "Fruits de mer"},
 }
 DIETS = [d for group in DIET_GROUPS.values() for d in group]
-CHANGE = "Pour un changement, contactez l'organisateur."
 NO_DATE = "La date n'est pas encore fixée. Donnez votre avis dans le sondage, vous répondrez ensuite."
 
 
@@ -60,9 +59,12 @@ def _lines(text):
     return "<br>".join(escape(text).splitlines())
 
 
-def _document(title, theme, css, body, extra="", lang="fr", photo=""):
-    """photo : adresse de l'image de la fête, en bandeau au-dessus du titre."""
+def _document(title, theme, css, body, extra="", lang="fr", photo="", frame=""):
+    """photo : adresse de l'image de la fête, en bandeau derrière le titre. frame : son cadrage, en attributs SVG car la page interdit les styles en ligne."""
     image = f'<img class="bandeau" src="{escape(photo)}" alt="">' if photo else ""
+    if photo and frame:
+        x, y, w, h = map(float, frame.split())
+        image = f'<svg class="bandeau" viewBox="0 0 3 2" aria-hidden="true"><image href="{escape(photo)}" x="{x}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="xMidYMid slice"/></svg>'
     return f"""<!DOCTYPE html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>{escape(title)}</title>{extra}
@@ -108,6 +110,11 @@ def _poll(poll, house, lang, state=""):
 <button class="button">{tr(lang, "Modifier mon vote" if voted else "Voter")}</button></form></section>"""
 
 
+def _host(event, lang):
+    """Qui invite : la signature de la fête. Les phrases évitent « que », « de » et l'accord du verbe : le nom peut commencer par une voyelle ou en réunir deux."""
+    return escape(event["host"]) or tr(lang, "l'organisateur")
+
+
 def euros(cents, lang="fr"):
     if lang == "en":
         return f"€{cents // 100:,}" + (f".{cents % 100:02d}" if cents % 100 else "")
@@ -115,12 +122,56 @@ def euros(cents, lang="fr"):
     return whole + (f",{cents % 100:02d}" if cents % 100 else "") + "\u00a0€"
 
 
-def _share(share, lang):
-    money = lambda cents: f"<strong>{euros(cents, lang)}</strong>"  # noqa: E731
-    moves = "".join(f'<p>{tr(lang, "Vous devez {amount} à {name}." if out else "{name} vous doit {amount}.", amount=money(amount), name=escape(name))}</p>'
-                    for out, name, amount in share["moves"])
-    return f"""<section><h2>{tr(lang, "Partage des frais")}</h2>{moves or f'<p>{tr(lang, "Tout est réglé pour vous.")}</p>'}
-<p class="small">{tr(lang, "Votre part est de {owed}, vous avez avancé {paid}.", owed=euros(share["owed"], lang), paid=euros(share["paid"], lang))}</p></section>"""
+def _pay(token, move, lang):
+    """Un remboursement à faire : combien, à qui, comment, puis le signaler."""
+    name = escape(move["name"])
+    how = ""
+    if move["pay_to"]:
+        how += f"""<p>{tr(lang, "Avec Wero : ouvrez l'application de votre banque ou Wero, choisissez d'envoyer de l'argent, puis indiquez ce contact.")}</p>
+<p class="url">{escape(move["pay_to"])}</p>"""
+    if move["pay_url"]:
+        how += f'<p><a class="button" href="{escape(move["pay_url"])}" target="_blank" rel="noopener noreferrer">{tr(lang, "Payer avec le lien de {name}", name=name)}</a> <small>{escape(urlsplit(move["pay_url"]).hostname or "")}</small></p>'
+    return f"""<div class="due"><p class="sum">{tr(lang, "À payer à {name}", name=name)} <strong>{euros(move["amount"], lang)}</strong></p>
+{how or f'<p>{tr(lang, "Voyez avec {name} comment payer : espèces, virement, Wero.", name=name)}</p>'}
+<form method="post" action="{escape(token)}/paiement/{move["id"]}"><input type="hidden" name="montant" value="{move["amount"]}"><button class="button light">{tr(lang, "J'ai payé")}</button></form>
+<p class="small">{tr(lang, "À toucher une fois l'argent envoyé : ce bouton prévient, il ne paie pas.")}</p></div>"""
+
+
+def _cost(cost, lang):
+    total = euros(cost["amount"], lang)
+    if not cost["paid"]:
+        about = tr(lang, "{amount} en tout, pas encore payé : rien à verser pour l'instant.", amount=total)
+    elif cost["payer"]:
+        about = tr(lang, "{amount} en tout, payé par {name}.", amount=total, name=escape(cost["payer"]))
+    else:
+        about = tr(lang, "{amount} en tout, payé par vous.", amount=total)
+    if cost["share"]:
+        about += " " + tr(lang, "Vos parts : {mine} sur {all}.", mine=cost["parts"], all=cost["of"])
+    return f'<li{"" if cost["paid"] else " class=later"}><span>{escape(cost["label"])}<small>{about}</small></span><b>{euros(cost["share"], lang)}</b></li>'
+
+
+def _refund(share, token, lang, state, host):
+    """Pour qui a avancé de l'argent : comment le lui rendre."""
+    status = {"ok": f'<p class="ok" role="status">{tr(lang, "C'est enregistré.")}</p>', "ko": f'<p class="error" role="alert">{tr(lang, "Lien refusé : copiez l'adresse complète, qui commence par https://.")}</p>'}.get(state, "")
+    return f"""<h3>{tr(lang, "Comment vous rembourser")}</h3>{status}<p>{tr(lang, "Visible seulement par {name} et par les personnes qui vous doivent de l'argent.", name=host)}</p>
+<form method="post" action="{escape(token)}/remboursement"><label for="wero">{tr(lang, "Votre téléphone ou mail Wero")} <small>{tr(lang, "facultatif")}</small><input id="wero" name="wero" type="text" maxlength="200" value="{escape(share["pay_to"])}"></label>
+<label for="lien">{tr(lang, "Votre lien de paiement")} <small>{tr(lang, "facultatif, PayPal.me par exemple")}</small><input id="lien" name="lien" type="text" inputmode="url" maxlength="500" value="{escape(share["pay_url"])}"></label>
+<button class="button light">{tr(lang, "Enregistrer")}</button></form>"""
+
+
+def _share(share, token, lang, state, host):
+    """Partage des frais : d'abord ce qu'il y a à faire, puis d'où vient le montant."""
+    todo = "".join(_pay(token, m, lang) for m in share["moves"] if m["out"])
+    todo += "".join(f'<p>{tr(lang, "{name} vous doit {amount}.", amount=f"<strong>{euros(m['amount'], lang)}</strong>", name=escape(m["name"]))}</p>' for m in share["moves"] if not m["out"])
+    todo = todo or f'<p class="ok">{tr(lang, "Vous n'avez rien à payer pour le moment.")}</p>'
+    rows = [(tr(lang, "Votre part de ce qui est payé"), share["owed"])] + ([(tr(lang, "Ce que vous avez payé pour la fête"), share["paid"])] if share["paid"] else [])
+    for d in share["done"]:
+        label = tr(lang, "Remboursé à {name}" if d["out"] else "Remboursé par {name}", name=escape(d["name"]))
+        rows.append((label + (f' <small>{tr(lang, "annoncé, à vérifier")}</small>' if d["declared"] else ""), d["amount"]))
+    sums = "".join(f"<li><span>{label}</span><b>{euros(amount, lang)}</b></li>" for label, amount in rows)
+    return f"""<section id="frais"><h2>{tr(lang, "Partage des frais")}</h2><p>{tr(lang, "Certaines dépenses de la fête sont partagées. Voici celles qui vous concernent et ce qu'il vous reste à faire.")}</p>{todo}{_refund(share, token, lang, state, host) if share["lent"] else ""}
+<h3>{tr(lang, "Votre part dans chaque dépense")}</h3><ul class="costs">{"".join(_cost(c, lang) for c in share["costs"])}</ul>
+<h3>{tr(lang, "Vos comptes")}</h3><ul class="costs">{sums}</ul></section>"""
 
 
 def split_diets(text):
@@ -184,7 +235,7 @@ def _og(event, lang, image=""):
 def _ask(event, lang):
     if event["ask"]:
         return escape(event["ask"])
-    return tr(lang, "Un mot pour {name}", name=escape(event["host"])) if event["host"] else tr(lang, "Un mot pour l'organisateur")
+    return tr(lang, "Un mot pour {name}", name=_host(event, lang))
 
 
 def _reply(event, v, lang):
@@ -219,7 +270,7 @@ def join(event, lang="fr", closed=False, polls=(), known="", once="", error="", 
     again = f"""<section><h2>{tr(lang, "Déjà inscrit sur cet appareil")}</h2><p><a class="button" href="../i/{escape(known)}">{tr(lang, "Voir ou modifier ma réponse")}</a></p>
 <p class="small">{tr(lang, "Pour inscrire quelqu'un d'autre, remplissez le formulaire ci-dessous.")}</p></section>""" if known and not closed else ""
     if closed:
-        form = f'<section><h2>{tr(lang, "Les réponses sont closes")}</h2><p>{tr(lang, CHANGE)}</p>{_contact(event, lang)}</section>'
+        form = f'<section><h2>{tr(lang, "Les réponses sont closes")}</h2><p>{tr(lang, "Pour un changement, contactez {name}.", name=_host(event, lang))}</p>{_contact(event, lang)}</section>'
     else:
         first = asks_date_first(event, polls)
         status = f'<p class="error" role="alert">{escape(tr(lang, error))}</p>' if error else ""
@@ -227,11 +278,11 @@ def join(event, lang="fr", closed=False, polls=(), known="", once="", error="", 
         form = f"""<section id="reponse"><h2>{tr(lang, "Inscrivez-vous")}</h2>{status}{hint}
 <form method="post" action="{escape(token)}"><input type="hidden" name="once" value="{escape(once)}">
 <label for="name">{tr(lang, "Votre nom ou celui de votre foyer")}<input id="name" name="name" type="text" required maxlength="120" autocomplete="name" value="{escape(v["name"])}"></label>
-<label for="reach">{tr(lang, "Téléphone ou adresse mail")} <small>{tr(lang, "facultatif, pour que l'organisateur puisse vous joindre")}</small><input id="reach" name="reach" type="text" maxlength="200" value="{escape(v["reach"])}"></label>
+<label for="reach">{tr(lang, "Téléphone ou adresse mail")} <small>{tr(lang, "facultatif, pour rester en contact avec {name}", name=_host(event, lang))}</small><input id="reach" name="reach" type="text" maxlength="200" value="{escape(v["reach"])}"></label>
 {"" if first else _reply(event, v, lang)}
 <button class="button">{tr(lang, "M'inscrire")}</button></form>{_contact(event, lang)}
 <p class="small">{tr(lang, "Une seule inscription par foyer suffit. Vos réponses servent uniquement à organiser cette fête.")}</p></section>"""
-    return _document(event["title"], event["theme"], css, head + again + form, _og(event, lang, site and photo and site + photo), lang, photo)
+    return _document(event["title"], event["theme"], css, head + again + form, _og(event, lang, site and photo and site + photo), lang, photo, event["frame"])
 
 
 def _keep(house, link, sending, lang):
@@ -258,12 +309,12 @@ def invitation(event, house, closed=False, saved=False, error="", css="../style.
     about = _words(event) + _facts(event, lang, pending and bool(event["place"]) and not event["join_place"]) + calendar
     head = f"""<header>{_switch(house["token"], lang) if switch else ""}<p>{tr(lang, "Invitation pour {name}", name=escape(house["name"]))}</p><h1>{escape(event["title"])}</h1></header>{_bar(event)}{f"<section>{about}</section>" if about else ""}"""
     if pending or fresh:
-        state = "Votre inscription est enregistrée." if not pending else "{name} doit encore confirmer votre inscription. Revenez sur cette page pour voir la suite." if event["host"] else "Votre inscription sera bientôt confirmée. Revenez sur cette page pour voir la suite."
-        head += f"""<section id="inscription"><h2>{tr(lang, "C'est noté, merci !")}</h2><p>{tr(lang, state, name=escape(event["host"]))}</p>{_keep(house, link, sending, lang)}</section>"""
+        state = "Votre inscription est enregistrée." if not pending else "Il reste à {name} à confirmer votre inscription. Revenez sur cette page pour voir la suite."
+        head += f"""<section id="inscription"><h2>{tr(lang, "C'est noté, merci !")}</h2><p>{tr(lang, state, name=_host(event, lang))}</p>{_keep(house, link, sending, lang)}</section>"""
     contact = _contact(event, lang)
     if closed:
         given = f' {tr(lang, "Votre réponse :")} <strong>{tr(lang, ANSWERS[house["answer"]])}</strong>.' if house["answer"] else ""
-        form = f'<section><h2>{tr(lang, "Les réponses sont closes")}</h2><p>{tr(lang, CHANGE)}{given}</p>{contact}</section>'
+        form = f'<section><h2>{tr(lang, "Les réponses sont closes")}</h2><p>{tr(lang, "Pour un changement, contactez {name}.", name=_host(event, lang))}{given}</p>{contact}</section>'
     elif not house["answer"] and asks_date_first(event, polls):
         form = f'<section><h2>{tr(lang, "Serez-vous là ?")}</h2><p>{tr(lang, NO_DATE)}</p>{contact}</section>'
     else:
@@ -276,7 +327,7 @@ def invitation(event, house, closed=False, saved=False, error="", css="../style.
     asks = "" if closed else "".join(_poll(p, house, lang, "ok" if poll_ok == f"s{p['id']}" else "ko" if poll_ko == f"s{p['id']}" else "") for p in polls)
     device = f"""<section><details><summary>{tr(lang, "Ouvrir cette page sur un autre appareil")}</summary><p>{tr(lang, "Photographiez ce code avec l'autre appareil. Il contient votre lien personnel : ne le partagez pas.")}</p>
 <img class="qr" src="{escape(house["token"])}/qr.png" alt="{tr(lang, "QR code de votre lien personnel")}" loading="lazy"></details></section>""" if link and not (pending or fresh) else ""
-    return _document(event["title"], event["theme"], css, head + asks + form + (_share(share, lang) if share else "") + device, _og(event, lang, site and photo and site + photo), lang, photo)
+    return _document(event["title"], event["theme"], css, head + asks + form + (_share(share, house["token"], lang, "ok" if poll_ok == "lien" else "ko" if poll_ko == "lien" else "", _host(event, lang)) if share else "") + device, _og(event, lang, site and photo and site + photo), lang, photo, event["frame"])
 
 
 def subject(event, kind):
@@ -389,7 +440,7 @@ def ics(event, house):
         span = [f"DTSTART:{utc(start)}", f"DTEND:{utc(stop)}"]
     else:  # sans heure de début, journées entières ; la date de fin est exclue (RFC 5545, 3.6.1)
         span = [f"DTSTART;VALUE=DATE:{event['day'].replace('-', '')}", f"DTEND;VALUE=DATE:{next_day:%Y%m%d}"]
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Nidobyte//NidoFete//FR", "BEGIN:VEVENT", f"UID:fete-{event['id']}-{house['id']}-{int(event['created'])}@nidofete",
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Nidobyte//NidoParty//FR", "BEGIN:VEVENT", f"UID:fete-{event['id']}-{house['id']}-{int(event['created'])}@nidofete",
              f"DTSTAMP:{utc(datetime.now())}", *span, f"SUMMARY:{_ics(event['title'])}"]
     if event["place"]:
         lines.append(f"LOCATION:{_ics(event['place'])}")

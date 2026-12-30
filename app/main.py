@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import os
 import sqlite3
 import time
@@ -16,7 +17,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
-from . import NAME, VERSION, alerts, checks, ctx, guests, mailer, pages, phones, picture, polls, qr, sharing, texter
+from . import NAME, VERSION, alerts, checks, ctx, guests, mailer, pages, phones, picture, polls, qr, sharing, texter, transfer
 from .store import SECRETS, new_token
 
 WEB = Path(__file__).parent / "web"
@@ -207,15 +208,22 @@ class Letter(BaseModel):
     text: text(1000, 1)
 
 
+class Frame(BaseModel):
+    """Place de l'image dans un bandeau de 3 sur 2, qu'elle couvre en entier."""
+    x: float = Field(le=0.001, ge=-1000)
+    y: float = Field(le=0.001, ge=-1000)
+    w: float = Field(gt=0, le=1000)
+    h: float = Field(gt=0, le=1000)
+
+    @model_validator(mode="after")
+    def covers(self):
+        if self.x + self.w < 2.999 or self.y + self.h < 1.999:
+            raise ValueError("l'image ne couvre pas le bandeau")
+        return self
+
+
 class Accept(BaseModel):
     into: int | None = None  # foyer déjà dans la liste, sinon l'inscription en devient un
-
-
-class Payment(BaseModel):
-    label: text(100, 1)
-    amount: Cents
-    due: Day = ""
-    paid: Day = ""
 
 
 class Quote(BaseModel):
@@ -235,7 +243,6 @@ class Line(BaseModel):
     amount: Cents = 0
     per_person: bool = False
     notes: text(1000) = ""
-    payments: list[Payment] = Field([], max_length=20)
     quotes: list[Quote] = Field([], max_length=20)
 
     @model_validator(mode="after")
@@ -292,6 +299,8 @@ class Sharer(BaseModel):
     name: text(120, 1)
     household_id: int | None = None
     parts: int = Field(1, ge=1, le=50)
+    pay_to: text(200) = ""
+    pay_url: Annotated[text(500), StringConstraints(pattern=sharing.PAY_URL)] = ""
 
 
 class Expense(BaseModel):
@@ -299,8 +308,23 @@ class Expense(BaseModel):
     kind: Literal["frais", "remboursement"] = "frais"
     amount: Annotated[Cents, Field(ge=1)]
     day: Day = ""
-    payer_id: int
-    shared_by: list[int] = Field(min_length=1, max_length=500)
+    due: Day = ""
+    paid: bool = True
+    payer_id: int | None = None
+    line_id: int | None = None  # prestation dont c'est un paiement
+    shared_by: list[int] = Field([], max_length=500)  # vide : pas de partage
+
+    @model_validator(mode="after")
+    def whole(self):
+        if self.kind == "remboursement":
+            self.paid, self.line_id, self.due = True, None, ""
+            if self.payer_id is None or len(set(self.shared_by)) != 1 or self.payer_id in self.shared_by:
+                raise ValueError("un remboursement va d'une personne à une autre")
+        elif not self.paid:
+            self.payer_id, self.day = None, ""
+        elif self.shared_by and self.payer_id is None:
+            raise ValueError("une dépense partagée et payée a un payeur")
+        return self
 
 
 class Settings(BaseModel):
@@ -363,19 +387,20 @@ def _people(houses):
     return total | {"expected": total["adults"] + total["children"]}
 
 
-def _money(lines, people):
+def _money(lines, bills, people):
+    """Budget : le prix de chaque prestation, ou ses paiements s'ils le dépassent, et les dépenses sans prestation. Annulée, une prestation ne coûte que ce qui est payé."""
     total = {"planned": 0, "booked": 0, "paid": 0}
     for x in lines:
         x["total"] = x["amount"] * (people["expected"] if x["per_person"] else 1)
         for q in x["quotes"]:
             q["total"] = q["amount"] * (people["expected"] if q["per_person"] else 1)
-        x["paid"] = sum(p["amount"] for p in x["payments"] if p["paid"])
-        total["paid"] += x["paid"]
-        if x["status"] != "annule":
-            total["planned"] += x["total"]
-        if x["status"] == "reserve":
-            total["booked"] += x["total"]
-    return total
+        mine = [b for b in bills if b["line_id"] == x["id"]]
+        x["paid"], billed = sum(b["amount"] for b in mine if b["paid"]), sum(b["amount"] for b in mine)
+        x["cost"] = x["paid"] if x["status"] == "annule" else max(x["total"], billed)
+        total["planned"] += x["cost"]
+        total["booked"] += min(x["cost"], billed) if x["status"] in ("idee", "devis") else x["cost"]
+    loose = sum(b["amount"] for b in bills if b["line_id"] is None)
+    return {"planned": total["planned"] + loose, "booked": total["booked"] + loose, "paid": sum(b["amount"] for b in bills if b["paid"])}
 
 
 @app.get("/api/state")
@@ -402,15 +427,14 @@ def show_event(event_id: int):
         r["match"] = guests.match(r, houses, settings["phone_prefix"])
         del r["token"]
     lines = ctx.store.rows("SELECT * FROM lines WHERE event_id=? ORDER BY id", event_id)
-    pay = ctx.store.rows("SELECT p.* FROM payments p JOIN lines l ON l.id=p.line_id WHERE l.event_id=? ORDER BY p.due='', p.due, p.id", event_id)
+    shared = sharing.load(ctx.store, event_id)
     quotes = ctx.store.rows("SELECT q.* FROM quotes q JOIN lines l ON l.id=q.line_id WHERE l.event_id=? ORDER BY q.id", event_id)
     for x in lines:
-        x["payments"] = [p for p in pay if p["line_id"] == x["id"]]
         x["quotes"] = [q for q in quotes if q["line_id"] == x["id"]]
     people, link = _people(houses), mailer.join_link(settings, event)
     del event["join_token"]
     return {"requests": requests, "join": {"link": link, "texts": pages.common(event, link, people["yes"]) if link else {}}, "event": event | {"closed": ctx.is_closed(event), "when": pages.when(event), "when_en": pages.when(event, "en")}, "households": houses, "lines": lines, "people": people,
-            "money": _money(lines, people), "polls": votes, "sharing": sharing.load(ctx.store, event_id), "pending": sum(bool(h["mail"]) and h["mail"]["status"] in ("attente", "encours") for h in houses)}
+            "money": _money(lines, [e for e in shared["expenses"] if e["kind"] == "frais"], people), "polls": votes, "sharing": shared, "pending": sum(bool(h["mail"]) and h["mail"]["status"] in ("attente", "encours") for h in houses)}
 
 
 def _texts(event, settings, house):
@@ -513,7 +537,7 @@ def _save_picture(event_id, raw):
         raise HTTPException(400, str(err)) from err
     with ctx.store.tx():
         ctx.store.run("INSERT INTO pictures VALUES (?,?) ON CONFLICT(event_id) DO UPDATE SET data=excluded.data", event_id, data)
-        ctx.store.update("events", event_id, picture=hashlib.sha256(data).hexdigest()[:12])
+        ctx.store.update("events", event_id, picture=hashlib.sha256(data).hexdigest()[:12], frame="")
     return {"ok": True}
 
 
@@ -522,7 +546,15 @@ def delete_picture(event_id: int):
     _event(event_id)
     with ctx.store.tx():
         ctx.store.run("DELETE FROM pictures WHERE event_id=?", event_id)
-        ctx.store.update("events", event_id, picture="")
+        ctx.store.update("events", event_id, picture="", frame="")
+    return {"ok": True}
+
+
+@app.put("/api/events/{event_id}/picture/frame")
+def frame_picture(event_id: int, body: Frame):
+    if not _event(event_id)["picture"]:
+        raise HTTPException(404, "Élément introuvable, rechargez la page")
+    ctx.store.update("events", event_id, frame=" ".join(f"{n:.4f}" for n in (body.x, body.y, body.w, body.h)))
     return {"ok": True}
 
 
@@ -533,7 +565,7 @@ SAMPLE = {"id": 0, "token": "apercu", "name": "Famille Exemple", "adults": 2, "c
 def preview(event_id: int, kind: Literal["page", "invitation", "rappel", "sondage"] = "page"):
     event, votes = _event(event_id), polls.load(ctx.store, event_id, open_only=True)
     if kind == "page":
-        return HTMLResponse(pages.invitation(event, SAMPLE, css="../../style.css", polls=votes, lang=event["lang"], photo="picture.jpg"))
+        return HTMLResponse(pages.invitation(event, SAMPLE, css="../../style.css", polls=votes, lang=event["lang"], photo="picture.jpg" if event["picture"] else ""))
     _, _, html = pages.mail(event, SAMPLE, kind, "https://exemple.invalid/", [p["question"] for p in votes])
     return HTMLResponse(html)
 
@@ -737,16 +769,13 @@ def resume_sms():
 
 # --- Budget -------------------------------------------------------------------
 def _save_line(event_id, body, line_id=None):
-    data = body.model_dump(exclude={"payments", "quotes"})
+    data = body.model_dump(exclude={"quotes"})
     with ctx.store.tx():
         if line_id:
             ctx.store.update("lines", line_id, **data)
-            ctx.store.run("DELETE FROM payments WHERE line_id=?", line_id)
             ctx.store.run("DELETE FROM quotes WHERE line_id=?", line_id)
         else:
             line_id = ctx.store.insert("lines", event_id=event_id, created=time.time(), **data)
-        for p in body.payments:
-            ctx.store.insert("payments", line_id=line_id, **p.model_dump())
         for q in body.quotes:
             ctx.store.insert("quotes", line_id=line_id, **q.model_dump())
     return {"id": line_id}
@@ -765,8 +794,13 @@ def edit_line(line_id: int, body: Line):
 
 @app.delete("/api/lines/{line_id}")
 def delete_line(line_id: int):
-    _row("lines", line_id)
-    ctx.store.run("DELETE FROM lines WHERE id=?", line_id)
+    """Ce qui restait à payer s'en va avec la prestation. Ce qui est payé l'est vraiment : la dépense reste, sans prestation, avec son nom."""
+    with ctx.store.tx():
+        line = _row("lines", line_id)
+        ctx.store.run("DELETE FROM expenses WHERE line_id=? AND paid=0", line_id)
+        for e in ctx.store.rows("SELECT id, label FROM expenses WHERE line_id=?", line_id):
+            ctx.store.update("expenses", e["id"], label=f"{line['label']} : {e['label']}"[:120])
+        ctx.store.run("DELETE FROM lines WHERE id=?", line_id)
     return {"ok": True}
 
 
@@ -827,7 +861,7 @@ def delete_poll(poll_id: int):
     return {"ok": True}
 
 
-# --- Partage des frais --------------------------------------------------------
+# --- Dépenses et partage --------------------------------------------------------
 def _sharer(event_id, body):
     if body.household_id is not None and _row("households", body.household_id)["event_id"] != event_id:
         raise HTTPException(404, "Foyer introuvable")
@@ -846,7 +880,7 @@ def add_sharer(event_id: int, body: Sharer):
 @app.put("/api/sharers/{sharer_id}")
 def edit_sharer(sharer_id: int, body: Sharer):
     old = _row("sharers", sharer_id)
-    ctx.store.update("sharers", sharer_id, name=body.name, parts=body.parts, household_id=old["household_id"])
+    ctx.store.update("sharers", sharer_id, **body.model_dump() | {"household_id": old["household_id"]})
     return {"ok": True}
 
 
@@ -861,11 +895,13 @@ def delete_sharer(sharer_id: int):
 
 
 def _save_expense(event_id, body, expense_id=None):
-    data, shared_by = body.model_dump(exclude={"shared_by"}), set(body.shared_by)
+    data, shared_by = body.model_dump(exclude={"shared_by"}) | {"declared": 0}, set(body.shared_by)  # enregistrer vaut vérification
     with ctx.store.tx():
         known = {r["id"] for r in ctx.store.rows("SELECT id FROM sharers WHERE event_id=?", event_id)}
-        if not shared_by | {body.payer_id} <= known:
+        if not (shared_by | {body.payer_id}) - {None} <= known:
             raise HTTPException(400, "Participant inconnu, rechargez la page")
+        if body.line_id is not None and _row("lines", body.line_id)["event_id"] != event_id:
+            raise HTTPException(400, "Prestation inconnue, rechargez la page")
         if expense_id:
             ctx.store.update("expenses", expense_id, **data)
             ctx.store.run("DELETE FROM expense_for WHERE expense_id=?", expense_id)
@@ -892,6 +928,41 @@ def delete_expense(expense_id: int):
     _row("expenses", expense_id)
     ctx.store.run("DELETE FROM expenses WHERE id=?", expense_id)
     return {"ok": True}
+
+
+# --- Export et import de fêtes ------------------------------------------------
+MODELS = {"events": Event, "households": Household, "lines": Line, "quotes": Quote, "sharers": Sharer, "poll": Poll, "expense": Expense, "frame": Frame}
+
+
+@app.get("/api/parties/export")
+def export_parties(ids: Annotated[str, StringConstraints(pattern=r"^(\d{1,9}(,\d{1,9})*)?$")] = ""):
+    """Un fichier avec les fêtes demandées, ou toutes."""
+    wanted = [int(n) for n in ids.split(",")] if ids else [r["id"] for r in ctx.store.rows("SELECT id FROM events ORDER BY id")]
+    data = json.dumps(transfer.dump(ctx.store, wanted), ensure_ascii=False)
+    return Response(data, media_type="application/json", headers={"Content-Disposition": f'attachment; filename="nidoparty-{date.today().isoformat()}.json"'})
+
+
+@app.post("/api/parties/import")
+async def import_parties(request: Request, pick: Annotated[str, StringConstraints(pattern=r"^(\d{1,4}(,\d{1,4})*)?$")] = ""):
+    """Sans choix, dit seulement ce que contient le fichier. pick : rang des fêtes à ajouter."""
+    parts, size = [], 0
+    async for chunk in request.stream():
+        parts.append(chunk)
+        size += len(chunk)
+        if size > transfer.MAX_SIZE:
+            raise HTTPException(413, "Fichier trop lourd : 40 Mo au plus")
+    return await run_in_threadpool(_import_parties, b"".join(parts), pick)
+
+
+def _import_parties(raw, pick):
+    try:
+        found = transfer.read(raw)
+        if not pick:
+            return {"parties": [transfer.about(ctx.store, p) for p in found]}
+        chosen = {int(n) for n in pick.split(",")}
+        return {"ids": transfer.load(ctx.store, [p for n, p in enumerate(found) if n in chosen], MODELS)}
+    except transfer.Refused as err:
+        raise HTTPException(400, str(err)) from err
 
 
 # --- Réglages -----------------------------------------------------------------

@@ -1,5 +1,5 @@
-name: "NidoFête"
-version: "0.6.6"
+name: "NidoParty"
+version: "0.6.7"
 slug: "nidofete"
 image: "ghcr.io/nidobyte-fr/nidofete"
 stage: experimental
@@ -18,7 +18,7 @@ boot: auto
 ingress: true
 ingress_port: 8099
 panel_icon: mdi:party-popper
-panel_title: "NidoFête"
+panel_title: "NidoParty"
 
 # Pages des invités, servies par un serveur séparé qui ne connaît que les liens
 # personnels. C'est ce port, et lui seul, que votre proxy inverse doit exposer.

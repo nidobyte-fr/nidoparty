@@ -1,8 +1,8 @@
-# NidoFête
+# NidoParty
 
 ## Démarrer
 
-1. Ouvrez **NidoFête** dans le panneau latéral et créez votre fête.
+1. Ouvrez **NidoParty** dans le panneau latéral et créez votre fête.
 2. Dans **Invitation**, complétez la date, le lieu et le message, puis **Voir la page des invités**.
 3. Dans **Invités**, ajoutez les foyers un par un, ou importez un fichier CSV.
 4. Dans **Réglages > Application**, renseignez l'adresse publique (voir plus bas).
@@ -81,13 +81,15 @@ signature et contact. Un message rappelle ce qui manque.
   Rien n'est envoyé à Google tant que l'invité ne touche pas ce lien.
 - **Mot ou question aux invités** : le titre du champ libre de leur réponse, par exemple « Une chanson pour la
   soirée ? ». Vide, il devient « Un mot pour », suivi de votre signature.
-- **Image de la fête** : une photo ou une illustration, en bandeau au-dessus du titre. Elle est
+- **Signature** : le nom de qui invite. Il remplace « l'organisateur » partout où l'invité le lirait.
+- **Image de la fête** : une photo ou une illustration, en bandeau derrière le titre. Elle est
   réduite avant l'envoi, et le lieu de la prise de vue est retiré. L'aperçu d'un lien partagé peut aussi la montrer.
-  Une illustration est proposée si vous n'avez pas d'image.
+  Une illustration est proposée si vous n'avez pas d'image. Le bandeau montre une partie de l'image, en 3 sur 2 : **Cadrer l'image**,
+  ouvert après chaque envoi, permet de la faire glisser et de l'agrandir, avec le titre par-dessus. Sans réglage, elle est centrée.
 - **Régimes et allergies** : une liste à cocher, avec une ligne libre pour préciser. Le bloc est replié, et s'ouvre seul si l'invité a déjà indiqué quelque chose.
 - **QR codes** : celui du lien d'inscription, à imprimer ou à montrer, se trouve en haut des onglets
   **Invités** et **Invitation**. Au bas de sa page, chaque invité a aussi le sien pour l'ouvrir sur un autre appareil.
-  Ces images sont faites par NidoFête, sans service extérieur, et demandent l'adresse publique.
+  Ces images sont faites par NidoParty, sans service extérieur, et demandent l'adresse publique.
 
 ## Langues
 
@@ -105,14 +107,14 @@ besoin, et une ligne par moyen d'envoi :
 
 - **WhatsApp** et **SMS** ouvrent votre appli avec le destinataire et le message déjà remplis. Vous relisez, puis
   vous envoyez. SMS est grisé sur un ordinateur ; WhatsApp y ouvre WhatsApp Web ou l'appli installée.
-- **Mail** part tout de suite de NidoFête si les [mails automatiques](#mails-automatiques) sont vérifiés. Sinon, il
+- **Mail** part tout de suite de NidoParty si les [mails automatiques](#mails-automatiques) sont vérifiés. Sinon, il
   ouvre l'appli de mail de l'appareil. Si l'appareil n'en a pas, rien ne s'ouvre.
 - **Copier le message** et **Copier le lien** servent pour toute autre appli.
 
 Il faut l'adresse publique, et dans la fiche un numéro de portable ou une adresse mail. Le bouton suit la
 situation : **Inviter**, **Relancer**, **Demander son avis** sur un sondage, ou **Renvoyer**.
 
-NidoFête ne peut pas savoir si vous avez envoyé un message par WhatsApp ou SMS : au retour, touchez **Oui, le noter**
+NidoParty ne peut pas savoir si vous avez envoyé un message par WhatsApp ou SMS : au retour, touchez **Oui, le noter**
 pour que le foyer compte comme invité.
 
 Le texte se modifie avant chaque envoi. Pour le changer partout, remplissez **Message court** dans
@@ -123,7 +125,7 @@ Invitation, avec `{nom}`, `{fete}`, `{date}` et `{lien}`.
 - **Cette fête** : date limite de réponse, messages aux invités, langue des invités, suppression de la fête.
 - **Application** : adresse publique, envois automatiques, alertes. Ces réglages servent à toutes vos fêtes.
 
-Décochez **NidoFête peut écrire aux invités** pour qu'aucun mail ni SMS ne parte de NidoFête pour une fête, pas même le
+Décochez **NidoParty peut écrire aux invités** pour qu'aucun mail ni SMS ne parte de NidoParty pour une fête, pas même le
 lien après une inscription. Les messages en attente sont annulés. Vous pouvez toujours écrire vous-même depuis votre
 appareil, et les alertes Free, qui n'écrivent qu'à vous, continuent.
 
@@ -175,7 +177,7 @@ liaison avec le téléphone n'est pas chiffrée : gardez-la sur votre réseau. L
 sms-gate.app et un serveur privé sont aussi possibles ; avec le premier, numéros et messages passent par
 ses serveurs.
 
-L'auteur de l'appli déconseille l'envoi en masse, à cause des restrictions des opérateurs. NidoFête
+L'auteur de l'appli déconseille l'envoi en masse, à cause des restrictions des opérateurs. NidoParty
 garde donc des limites :
 
 | Limite | Au départ | Maximum |
@@ -223,15 +225,42 @@ Touchez une prestation proposée pour l'ajouter, puis ouvrez-la pour noter les d
 devis** reprend son prestataire et son prix dans le budget. Un devis non retenu ne compte pas dans le
 prévu.
 
-## Partage des frais
+**Ajouter un paiement**, sous chaque prestation, note un acompte ou un solde, à payer ou payé. C'est une dépense
+rattachée à la prestation : elle apparaît aussi dans **Dépenses**, et la prestation montre ce qu'il reste à payer.
+Supprimer une prestation retire ce qui restait à payer ; ce qui est déjà payé reste dans **Dépenses**.
 
-Dans l'onglet **Dépenses**, choisissez les participants, un groupe entier, un foyer ou un nom, puis notez les dépenses avec la
-personne qui a payé et celles qui partagent. Une part vaut 1 par défaut ; un foyer repris des invités
-compte une part par adulte. L'onglet indique qui doit combien à qui, avec peu de virements.
+## Dépenses
 
-Ce partage est séparé du budget : un paiement noté dans **Prestations** n'y entre que si vous le
-reprenez dans une dépense. Vous pouvez montrer à chaque invité participant sa propre part sur sa page.
-Un invité qui ne figure dans aucune dépense ne voit rien.
+L'onglet réunit tout ce que la fête coûte. Une dépense a :
+
+- un **état** : **À payer**, avec une échéance facultative, ou **Payé**, avec sa date et la personne qui a payé ;
+- une **prestation**, facultative : la dépense en est alors un paiement ;
+- un **partage**, facultatif : les participants cochés en prennent chacun une part.
+
+### Partager entre plusieurs personnes
+
+**Participants au partage** : choisissez un groupe entier, un foyer ou un nom. Une part vaut 1 par défaut ; un foyer
+repris des invités compte une part par adulte. Une dépense partagée compte dans les remboursements une fois payée.
+L'onglet indique alors qui doit combien à qui, avec peu de virements.
+
+### Se rembourser
+
+Dans **Participants au partage**, **Pour le rembourser** garde le téléphone ou l'adresse mail que la personne utilise
+avec **Wero**, et un lien de paiement si elle en a un, comme PayPal.me. NidoParty ne paie rien et ne contacte aucun service :
+la page affiche ces moyens à ceux qui doivent de l'argent à cette personne, et à eux seuls.
+
+Un invité qui a avancé de l'argent peut aussi les remplir lui-même sur sa page, si le partage y est montré. NidoParty ne peut pas
+vérifier qu'un numéro ou une adresse est bien inscrit à Wero.
+
+Wero ne publie pas de lien permanent pour payer un particulier : l'invité ouvre lui-même l'application de sa banque ou Wero,
+puis indique le contact et le montant affichés.
+
+### Ce que voit l'invité
+
+Avec **Montrer le partage aux participants**, chacun voit sur sa page ce qu'il doit, à qui et comment payer, puis les dépenses
+qu'il partage, qui les a payées et sa part. Il ne voit ni les autres dépenses, ni les comptes des autres. **J'ai payé** note le remboursement,
+marqué « annoncé par l'invité » : touchez **Bien reçu** après vérification, ou ouvrez-le pour le supprimer.
+Un invité qui ne partage aucune dépense ne voit rien.
 
 ## Import CSV
 
@@ -260,8 +289,20 @@ L'onglet s'ouvre sur **À faire** : inscriptions à valider, foyers à inviter o
 ## Nombre d'invités et budget
 
 Un foyer compte pour sa réponse s'il en a donné une, sinon pour l'estimation. Les « non » ne comptent
-pas. Une prestation au **prix par personne** suit ce nombre. **Prévu** additionne toutes les prestations sauf les
-annulées ; **Réservé** seulement celles à l'état Réservé ; **Payé** les paiements qui ont une date.
+pas. Une prestation au **prix par personne** suit ce nombre. **Prévu** additionne le prix des prestations, ou
+leurs paiements s'ils le dépassent, et les dépenses sans prestation. D'une prestation annulée, seul ce qui est payé compte. **Réservé**
+compte les prestations à l'état Réservé et toutes les dépenses notées ; **Déjà payé**, les dépenses à l'état Payé.
+
+## Exporter ou importer des fêtes
+
+Dans **Réglages > Application**, cochez les fêtes à **exporter**, toutes par défaut. Le fichier JSON contient les invités, leurs réponses et
+leurs liens, les sondages, les prestations, les dépenses, l'image et l'historique des envois. Il ne contient ni les réglages de l'application ni leurs
+mots de passe, et les messages encore en attente n'y sont pas.
+
+**Importer un fichier** montre les fêtes qu'il contient et vous laisse choisir. L'import ajoute, sans rien remplacer ni effacer. Sur une autre
+installation, les liens déjà envoyés restent valables si l'adresse publique est la même. Une fête déjà présente est importée comme une copie, avec de nouveaux liens.
+
+Le fichier contient des coordonnées et des liens personnels : ne le partagez pas.
 
 ## Données personnelles
 
@@ -282,7 +323,7 @@ réseau local ; depuis Internet, passez par un proxy HTTPS.
 Le navigateur ne propose l'installation que si la page a sa propre adresse en **HTTPS**. Il faut donc
 l'accès direct ci-dessus, avec son mot de passe, derrière un proxy HTTPS. Ensuite :
 
-- **Android, Chrome** : bouton **Installer** dans les réglages de NidoFête, ou menu du navigateur ;
+- **Android, Chrome** : bouton **Installer** dans les réglages de NidoParty, ou menu du navigateur ;
 - **iPhone, Safari** : **Partager > Sur l'écran d'accueil**.
 
 Le mot de passe est redemandé tous les 90 jours. Une connexion au serveur reste nécessaire : l'appli ne

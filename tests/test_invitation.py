@@ -77,3 +77,20 @@ def test_qr_codes(host, guest, party, add):
     assert f"{token}/qr.png" in guest.get(f"/i/{token}").text
     for answer in (guest.get(f"/i/{token}/qr.png"), host.get(f"/api/events/{party}/join.png")):
         assert answer.headers["content-type"] == "image/png" and answer.content.startswith(b"\x89PNG")
+
+
+@pytest.mark.parametrize("lang", ["fr", "en"])
+def test_le_nom_de_l_hote_remplace_l_organisateur(lang):
+    """Sur toutes les pages, une fête signée ne parle jamais de « l'organisateur »."""
+    from app import main, pages
+    from app.store import Store
+    store = Store(":memory:")
+    store.insert("events", title="Fête", created=0, host="Alex & Lou", join_token="x", day="2099-01-01")
+    signed = store.one("SELECT * FROM events")
+    share = {"id": 1, "pay_to": "", "pay_url": "", "lent": True, "owed": 0, "paid": 5, "costs": [], "moves": [], "done": []}
+    house = main.SAMPLE | {"phone": "", "email": ""}
+    for event, there in ((signed, True), (signed | {"host": ""}, False)):
+        for page in (pages.join(event, lang), pages.join(event, lang, closed=True), pages.invitation(event, house, closed=True, lang=lang), pages.invitation(event, house, share=share, lang=lang),
+                     pages.invitation(event, house | {"pending": 1}, lang=lang)):
+            named = "l'organisateur" in page or "the organiser" in page
+            assert named != there and ("Alex &amp; Lou" in page) == there

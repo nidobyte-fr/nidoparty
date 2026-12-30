@@ -39,7 +39,7 @@ def test_inscription_puis_validation(host, guest, party, signup, shared):
     assert "Inscrivez-vous" in page and "&lt;Camille&gt;" in page and "1 rue du Test" not in page
     token = signup()
     mine = guest.get(f"/i/{token}?ok=1").text
-    assert "Invitation pour Alex Martin" in mine and "sera bientôt confirmée" in mine and "votre réponse est enregistrée" in mine
+    assert "Invitation pour Alex Martin" in mine and "à confirmer votre inscription" in mine and "votre réponse est enregistrée" in mine
     assert "1 rue du Test" not in mine and "LOCATION" not in guest.get(f"/i/{token}/fete.ics").text
     state = seen(host, party)
     (r,) = state["requests"]
@@ -172,7 +172,7 @@ def test_messages_a_partager(host, party, shared, add):
 def test_page_en_anglais(guest, shared, signup):
     english = {"accept-language": "en"}
     page = guest.get(shared(), headers=english).text + guest.get(f"/i/{signup()}", headers=english).text
-    assert "Sign up" in page and "will be confirmed soon" in page and not re.search(r"Votre|Inscri|réponse|Communiqué", page)
+    assert "Sign up" in page and "still has to be confirmed" in page and not re.search(r"Votre|Inscri|réponse|Communiqué", page)
 
 
 def queue():

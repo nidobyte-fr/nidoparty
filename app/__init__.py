@@ -1,4 +1,4 @@
-"""NidoFête."""
+"""NidoParty."""
 
-NAME = "NidoFête"
-VERSION = "0.6.6"
+NAME = "NidoParty"
+VERSION = "0.6.7"

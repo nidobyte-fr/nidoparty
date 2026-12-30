@@ -9,6 +9,13 @@ import sqlite3
 import threading
 import time
 
+# Toute somme d'argent de la fête est une dépense, à payer ou payée. Rattachée à une prestation (line_id), c'en est un paiement. Partagée
+# (expense_for), elle compte dans les soldes une fois payée. Un remboursement va de payer_id à la personne d'expense_for ; declared : annoncé
+# par l'invité, pas encore vérifié par l'organisateur.
+EXPENSES = """(
+  id INTEGER PRIMARY KEY, event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE, kind TEXT NOT NULL DEFAULT 'frais', label TEXT NOT NULL,
+  amount INTEGER NOT NULL, day TEXT NOT NULL DEFAULT '', due TEXT NOT NULL DEFAULT '', paid INTEGER NOT NULL DEFAULT 1,
+  payer_id INTEGER REFERENCES sharers(id) ON DELETE CASCADE, line_id INTEGER REFERENCES lines(id) ON DELETE SET NULL, declared INTEGER NOT NULL DEFAULT 0)"""
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS events (
   id INTEGER PRIMARY KEY, title TEXT NOT NULL, day TEXT NOT NULL DEFAULT '', start TEXT NOT NULL DEFAULT '', stop TEXT NOT NULL DEFAULT '',
@@ -34,9 +41,6 @@ CREATE TABLE IF NOT EXISTS lines (
   id INTEGER PRIMARY KEY, event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE, label TEXT NOT NULL, provider TEXT NOT NULL DEFAULT '',
   contact TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'idee', amount INTEGER NOT NULL DEFAULT 0, per_person INTEGER NOT NULL DEFAULT 0,
   notes TEXT NOT NULL DEFAULT '', created REAL NOT NULL);
-CREATE TABLE IF NOT EXISTS payments (
-  id INTEGER PRIMARY KEY, line_id INTEGER NOT NULL REFERENCES lines(id) ON DELETE CASCADE, label TEXT NOT NULL, amount INTEGER NOT NULL,
-  due TEXT NOT NULL DEFAULT '', paid TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS quotes (
   id INTEGER PRIMARY KEY, line_id INTEGER NOT NULL REFERENCES lines(id) ON DELETE CASCADE, provider TEXT NOT NULL, contact TEXT NOT NULL DEFAULT '',
   amount INTEGER NOT NULL DEFAULT 0, per_person INTEGER NOT NULL DEFAULT 0, notes TEXT NOT NULL DEFAULT '', chosen INTEGER NOT NULL DEFAULT 0);
@@ -55,9 +59,7 @@ CREATE TABLE IF NOT EXISTS votes (
 CREATE TABLE IF NOT EXISTS sharers (
   id INTEGER PRIMARY KEY, event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
   household_id INTEGER UNIQUE REFERENCES households(id) ON DELETE SET NULL, name TEXT NOT NULL, parts INTEGER NOT NULL DEFAULT 1);
-CREATE TABLE IF NOT EXISTS expenses (
-  id INTEGER PRIMARY KEY, event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE, kind TEXT NOT NULL DEFAULT 'frais', label TEXT NOT NULL,
-  amount INTEGER NOT NULL, day TEXT NOT NULL DEFAULT '', payer_id INTEGER NOT NULL REFERENCES sharers(id) ON DELETE CASCADE);
+CREATE TABLE IF NOT EXISTS expenses """ + EXPENSES + """;
 CREATE TABLE IF NOT EXISTS expense_for (
   expense_id INTEGER NOT NULL REFERENCES expenses(id) ON DELETE CASCADE, sharer_id INTEGER NOT NULL REFERENCES sharers(id) ON DELETE CASCADE,
   PRIMARY KEY (expense_id, sharer_id));
@@ -75,10 +77,13 @@ ADDED = [("events", "show_shares", "INTEGER NOT NULL DEFAULT 0"), ("events", "sm
          ("events", "ask", "TEXT NOT NULL DEFAULT ''"), ("events", "picture", "TEXT NOT NULL DEFAULT ''"),
          ("events", "join_token", "TEXT NOT NULL DEFAULT ''"), ("events", "join_open", "INTEGER NOT NULL DEFAULT 0"),
          ("events", "join_place", "INTEGER NOT NULL DEFAULT 0"), ("events", "end_day", "TEXT NOT NULL DEFAULT ''"), ("events", "notify", "INTEGER NOT NULL DEFAULT 1"),
-         ("polls", "groups", "TEXT NOT NULL DEFAULT '[]'"), ("events", "join_check", "INTEGER NOT NULL DEFAULT 1"), ("households", "pending", "INTEGER NOT NULL DEFAULT 0"),
-         ("mails", "channel", "TEXT NOT NULL DEFAULT 'mail'"), ("mails", "ref", "TEXT NOT NULL DEFAULT ''")]
+         ("events", "frame", "TEXT NOT NULL DEFAULT ''"), ("polls", "groups", "TEXT NOT NULL DEFAULT '[]'"), ("events", "join_check", "INTEGER NOT NULL DEFAULT 1"), ("households", "pending", "INTEGER NOT NULL DEFAULT 0"),
+         ("mails", "channel", "TEXT NOT NULL DEFAULT 'mail'"), ("mails", "ref", "TEXT NOT NULL DEFAULT ''"),
+         ("sharers", "pay_to", "TEXT NOT NULL DEFAULT ''"), ("sharers", "pay_url", "TEXT NOT NULL DEFAULT ''")]
 # ask : titre du champ libre de la réponse. join_* : lien commun d'inscription (join_check : l'organisateur valide chaque inscription). pending : inscription que l'organisateur n'a pas encore validée.
 # end_day : dernier jour, vide si la fête tient sur un jour. notify : l'appli peut écrire aux invités. groups : groupes à qui le sondage s'adresse, en JSON ; vide, tout le monde.
+# frame : cadrage de l'image, « x y largeur hauteur » dans un bandeau de 3 sur 2 ; vide, elle est centrée.
+# pay_to, pay_url : comment rembourser cette personne, numéro ou adresse mail Wero et lien de paiement.
 # Montants en centimes. Réponse : '' (pas encore), oui, non, peutetre. Mails : attente, encours, envoye, erreur.
 # Canal d'un message : mail, sms (passerelle), ou whatsapp et telephone (envoyé à la main, noté par l'organisateur).
 SETTINGS = {"public_url": "", "smtp_host": "", "smtp_port": 587, "smtp_security": "starttls", "smtp_user": "", "smtp_password": "",
@@ -105,8 +110,31 @@ class Store:
         for table, column, kind in ADDED:
             if column not in {c["name"] for c in self.rows(f"PRAGMA table_info({table})")}:
                 self.run(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+        self._one_ledger()
         # Un SMS en cours a un identifiant : son suivi reprend. Un mail coupé par un redémarrage a pu aboutir : il n'est pas refait tout seul.
         self.run("UPDATE mails SET status='erreur', message='Envoi interrompu, peut-être reçu' WHERE status='encours' AND channel='mail'")
+
+    def _one_ledger(self):
+        """Jusqu'à la 0.6.6, les paiements des prestations et les dépenses partagées étaient deux listes sans lien : elles n'en font plus qu'une."""
+        if "line_id" in {c["name"] for c in self.rows("PRAGMA table_info(expenses)")}:
+            return
+        self.db.execute("PRAGMA foreign_keys=OFF")  # sans quoi remplacer la table effacerait qui partage quoi
+        with self.tx():
+            self.run(f"CREATE TABLE expenses_new {EXPENSES}")
+            self.run("INSERT INTO expenses_new (id, event_id, kind, label, amount, day, payer_id) SELECT id, event_id, kind, label, amount, day, payer_id FROM expenses")
+            self.run("DROP TABLE expenses")
+            self.run("ALTER TABLE expenses_new RENAME TO expenses")
+            for p in self.rows("SELECT p.*, l.event_id, l.label AS line FROM payments p JOIN lines l ON l.id=p.line_id ORDER BY p.id"):
+                # Paiement déjà repris à la main dans une dépense : c'est la même somme, elle ne compte qu'une fois.
+                same = p["paid"] and next((e for e in self.rows("SELECT * FROM expenses WHERE event_id=? AND kind='frais' AND line_id IS NULL AND amount=? AND day=?",
+                                                                p["event_id"], p["amount"], p["paid"])
+                                           if e["label"] in {f"{p['line']}{colon}{p['label']}"[:120].strip() for colon in (" : ", "\u00a0: ", ": ")}), None)
+                if same:
+                    self.update("expenses", same["id"], line_id=p["line_id"], label=p["label"], due=p["due"])
+                else:
+                    self.insert("expenses", event_id=p["event_id"], line_id=p["line_id"], label=p["label"], amount=p["amount"], due=p["due"], day=p["paid"], paid=int(bool(p["paid"])))
+            self.run("DROP TABLE payments")
+        self.db.execute("PRAGMA foreign_keys=ON")
 
     def close(self):
         with self.lock:
