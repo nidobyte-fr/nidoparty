@@ -50,7 +50,7 @@ textarea { resize:vertical; } label.f { display:block; font-weight:600; margin-t
 .guests th button { border:0; background:none; padding:6px 0; min-height:36px; color:var(--muted); font-size:.87rem; font-weight:600; white-space:nowrap; cursor:pointer; } .guests th button:hover,.guests th[aria-sort] button { color:var(--accent); } .guests th span { display:inline-block; width:14px; margin-left:4px; font-size:.7rem; }
 .guests .item { display:inline; width:auto; margin-right:8px; } .guests .item b { font-size:1.05rem; overflow-wrap:break-word; } .guests .c-grp { overflow-wrap:break-word; } .guests .c-act .row { justify-content:flex-end; } .guests input { display:block; }
 .tag.state { font-size:.87rem; font-weight:600; padding:2px 10px; } .tag.diet { background:var(--soft); color:var(--accent); font-weight:600; font-size:.87rem; } .narrow,#g-sort { display:none; }
-.guests .c-reach { white-space:nowrap; color:var(--muted); } .guests .c-reach .ic { margin:0 6px 0 0; }
+.guests .c-reach { white-space:nowrap; color:var(--muted); } .guests .c-reach .ic { margin:0 6px 0 0; } .guests button.tag { position:relative; border:0; font:inherit; font-size:.8rem; cursor:pointer; text-decoration:underline; text-underline-offset:3px; } .guests button.tag::after { content:""; position:absolute; inset:-10px -6px; }
 .guests .total .tag.diet { background:var(--card); }
 @media (min-width:1080px) { .guests .marks { flex-wrap:nowrap; } .guests td { padding-top:6px; padding-bottom:6px; } .guests .c-act .row:not(:has(.small)) { flex-wrap:nowrap; gap:6px; } .guests .c-act .btn { min-height:36px; padding:4px 10px; font-size:.87rem; white-space:nowrap; } }
 .guests .total td { background:var(--soft); } .marks { display:flex; flex-wrap:wrap; gap:4px; } .marks .tag { padding:2px 7px; white-space:nowrap; } .guess { display:inline-block; }
@@ -407,7 +407,8 @@ function contactRow(h) {
   if (w) return `<span class="row"><span class="small">${L("Message envoyé par {by} ?", { by: L(CHANNELS[w.channel]) })}</span><button class="btn" data-sent="${h.id}">${L("Oui, le noter")}</button><button class="btn" data-unsent="${h.id}">${L("Non")}</button></span>`;
   if (!h.link) return "";
   const label = L(CALLS[nextKind(h)] || (h.invited || h.answer ? "Renvoyer" : "Envoyer"));
-  return `<span class="row"><button class="btn" data-send="${h.id}" title="${label}" aria-label="${esc(label + colon() + h.name)}">${icon("send")}<span class="lbl">${label}</span></button><button class="btn" data-copy="${h.id}" title="${L("Copier le lien")}" aria-label="${esc(L("Copier le lien") + colon() + h.name)}">${icon("copy")}<span class="lbl">${L("Copier le lien")}</span></button></span>`;
+  const off = reachable(h) ? "" : L("Ni téléphone ni adresse mail");
+  return `<span class="row"><button class="btn" data-send="${h.id}" ${off ? "disabled" : ""} title="${off || label}" aria-label="${esc(label + colon() + h.name + (off && ` (${off})`))}">${icon("send")}<span class="lbl">${label}</span></button><button class="btn" data-copy="${h.id}" title="${L("Copier le lien")}" aria-label="${esc(L("Copier le lien") + colon() + h.name)}">${icon("copy")}<span class="lbl">${L("Copier le lien")}</span></button></span>`;
 }
 const MARKS = { "": "…", oui: "✓", peutetre: "?", non: "✕" };
 const comes = h => ["oui", "peutetre"].includes(h.answer);
@@ -417,7 +418,8 @@ const sizeText = h => { const kids = comes(h) ? h.r_children : h.children; retur
 const dieting = h => h.diet && h.answer !== "non";
 // Coordonnées présentes, sans les montrer. Aucune : ce foyer ne peut être joint que par son lien, remis en main propre.
 const reachMark = (k, label) => `<span role="img" title="${L(label)}" aria-label="${L(label)}">${icon(k)}</span>`;
-const reachCell = h => `<td class="c-reach">${h.phone || h.email ? (h.phone ? reachMark("phone", "Téléphone renseigné") : "") + (h.email ? reachMark("mail", "Adresse mail renseignée") : "") : `<span class="tag warn" title="${L("Ni téléphone ni adresse mail")}"><span class="wide">${L("Aucun")}</span><span class="narrow">${L("Sans contact")}</span></span>`}</td>`;
+const reachable = h => !!(h.phone || h.email);
+const reachCell = h => { const none = `<span class="wide">${L("Aucun")}</span><span class="narrow">${L("Sans contact")}</span>`; return `<td class="c-reach">${reachable(h) ? (h.phone ? reachMark("phone", "Téléphone renseigné") : "") + (h.email ? reachMark("mail", "Adresse mail renseignée") : "") : h.pending ? `<span class="tag warn">${none}</span>` : `<button type="button" class="tag warn" data-add="${h.id}" title="${L("Ajouter un contact")}" aria-label="${esc(L("Ajouter un contact") + colon() + h.name)}">${none}</button>`}</td>`; };
 // Ligne de totaux, en tête de liste : elle suit la recherche et le filtre. Mêmes règles que le Résumé.
 function totalRow(rows) {
   const sum = (list, of) => list.reduce((n, h) => n + of(h), 0), kids = sum(rows, h => h.answer === "non" ? 0 : comes(h) ? h.r_children : h.children);
@@ -450,6 +452,7 @@ function listGuests() {
     $("[data-see]", tr).onclick = () => requestForm(r); $("[data-yes]", tr).onclick = e => r.match ? requestForm(r) : accept(e.target, r, null); refuse($("[data-no]", tr), r); });
   const house = id => E.households.find(h => h.id == id);
   $$("[data-send]", view).forEach(b => b.onclick = () => sendSheet(house(b.dataset.send)));
+  $$("[data-add]", view).forEach(b => b.onclick = () => { houseForm(house(b.dataset.add)); $("#h-phone").focus(); $("#h-phone").scrollIntoView({ block: "center" }); });
   $$("[data-copy]", view).forEach(b => b.onclick = () => busy(b, () => copy(house(b.dataset.copy).link)));
   $$("[data-unsent]", view).forEach(b => b.onclick = () => { written.delete(+b.dataset.unsent); listGuests(); });
   $$("[data-sent]", view).forEach(b => b.onclick = () => busy(b, () => noteSent(+b.dataset.sent)));
@@ -516,7 +519,7 @@ function houseForm(h) {
   const isNew = !h; h ||= { name: "", grp: "", adults: 1, children: 0, email: "", phone: "", notes: "", invite: "oui", answer: "", r_adults: 0, r_children: 0, diet: "", answered: 0 };
   const groups = [...new Set([...["Hôte", "Famille", "Amis", "Collègues", "Voisins"].map(x => L(x)), ...groupsOf(E.households).filter(Boolean)])];
   open(`<form><div class="dlg"><h2>${isNew ? L("Ajouter un foyer") : esc(h.name)}</h2>
-    ${isNew ? "" : h.link ? `<div class="quote" style="padding:12px 14px;margin-top:12px"><h3>${L("Lien personnel")}</h3><p class="help">${L("Il mène à l'invitation et à la réponse de ce foyer.")}</p><div class="row" style="margin-top:10px"><button type="button" class="btn primary" id="h-send">${icon("send")}${L(h.invited || h.answer ? "Renvoyer" : "Envoyer")}</button><button type="button" class="btn" id="h-copy">${icon("copy")}${L("Copier le lien")}</button><button type="button" class="btn" id="h-renew">${L("Remplacer le lien")}</button></div></div>` : `<p class="help">${L("Le lien personnel apparaîtra ici une fois l'adresse publique renseignée dans les réglages.")}</p>`}
+    ${isNew ? "" : h.link ? `<div class="quote" style="padding:12px 14px;margin-top:12px"><h3>${L("Lien personnel")}</h3><p class="help">${L("Il mène à l'invitation et à la réponse de ce foyer.")}</p><div class="row" style="margin-top:10px"><button type="button" class="btn primary" id="h-send" ${reachable(h) ? "" : "disabled"}>${icon("send")}${L(h.invited || h.answer ? "Renvoyer" : "Envoyer")}</button><button type="button" class="btn" id="h-copy">${icon("copy")}${L("Copier le lien")}</button><button type="button" class="btn" id="h-renew">${L("Remplacer le lien")}</button></div>${reachable(h) ? "" : `<p class="help">${L("Pour l'envoyer, ajoutez un téléphone ou une adresse mail puis enregistrez. Vous pouvez aussi copier le lien.")}</p>`}</div>` : `<p class="help">${L("Le lien personnel apparaîtra ici une fois l'adresse publique renseignée dans les réglages.")}</p>`}
     ${field("h-name", "Personne ou foyer", h.name, 'required maxlength="120"', "Ce nom apparaît sur l'invitation.")}
     <div class="two">${field("h-grp", "Groupe", h.grp, 'maxlength="60" list="h-groups"')}${pick("h-invite", "Invitation", [["oui", "Sûr"], ["avoir", "À voir"]], h.invite)}</div><datalist id="h-groups">${groups.map(g => `<option value="${esc(g)}">`).join("")}</datalist>
     <div class="two keep">${field("h-adults", "Adultes estimés", h.adults, 'type="number" min="0" max="50" required')}${field("h-children", "Enfants estimés", h.children, 'type="number" min="0" max="50" required')}</div>

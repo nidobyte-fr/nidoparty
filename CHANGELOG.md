@@ -9,7 +9,7 @@
 - **Où dormir** : une case à part montre les recherches autour de la ville dès la page d'inscription. L'adresse de la fête et vos
   adresses conseillées n'y figurent pas.
 - **Contact** : la liste des invités signale les foyers qui ont un téléphone ou une adresse mail, et ceux qui n'ont ni l'un ni
-  l'autre. Un tri les met en haut.
+  l'autre : le bouton d'envoi y est grisé, et toucher « Aucun » permet d'en ajouter un. Un tri les met en haut.
 
 ## 0.6.9
 
