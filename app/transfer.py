@@ -12,7 +12,7 @@ import time
 from . import VERSION, picture
 from .store import new_token
 
-FORMAT, EDITION = "nidofete", 1
+FORMAT, EDITION = "nidoparty", 1
 MAX_SIZE = 40_000_000  # octets
 MAX_ROWS = 20_000  # lignes par fête et par table
 TOKEN = re.compile(r"[\w-]{20,60}", re.A)
@@ -60,12 +60,12 @@ def read(raw):
     except (ValueError, RecursionError):
         data = None
     if not isinstance(data, dict) or data.get("format") != FORMAT or not isinstance(data.get("parties"), list):
-        raise Refused("Ce fichier n'est pas un export de NidoFête")
+        raise Refused("Ce fichier n'est pas un export de NidoParty")
     if data.get("edition") != EDITION:
-        raise Refused("Ce fichier vient d'une version plus récente : mettez NidoFête à jour")
+        raise Refused("Ce fichier vient d'une version plus récente : mettez NidoParty à jour")
     parties = data["parties"]
     if not parties or not all(isinstance(p, dict) and isinstance(p.get("event"), dict) and isinstance(p["event"].get("title"), str) for p in parties):
-        raise Refused("Ce fichier n'est pas un export de NidoFête")
+        raise Refused("Ce fichier n'est pas un export de NidoParty")
     return parties
 
 

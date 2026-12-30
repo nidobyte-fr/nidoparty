@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NidoFête</title>
+<title>NidoParty</title>
 <link rel="manifest" href="api/manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" href="api/icon/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="api/icon/icon-180.png">
@@ -91,7 +91,7 @@ summary { cursor:pointer; } summary h2 { display:inline; } details[open] > summa
 </head>
 <body>
 <main>
-  <div class="top"><h1><span id="name">NidoFête</span> <span class="version"></span></h1><span class="tools"><button class="btn icon" id="lang" type="button"></button><button class="btn icon" id="theme" type="button"></button><a class="btn icon" id="gh" href="https://github.com/nidobyte-fr/hassio-addons/tree/dev/NidoFete" target="_blank" rel="noopener noreferrer" title="GitHub" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48 0-.24-.01-.87-.01-1.7-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.94.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85 0 1.34-.01 2.42-.01 2.74 0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg></a></span><select id="events" hidden></select><button class="btn" id="new" hidden></button></div>
+  <div class="top"><h1><span id="name">NidoParty</span> <span class="version"></span></h1><span class="tools"><button class="btn icon" id="lang" type="button"></button><button class="btn icon" id="theme" type="button"></button><a class="btn icon" id="gh" href="https://github.com/nidobyte-fr/hassio-addons/tree/dev/NidoFete" target="_blank" rel="noopener noreferrer" title="GitHub" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48 0-.24-.01-.87-.01-1.7-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.94.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85 0 1.34-.01 2.42-.01 2.74 0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg></a></span><select id="events" hidden></select><button class="btn" id="new" hidden></button></div>
   <nav role="tablist" id="tabs" hidden></nav>
   <section id="view"></section>
 </main>
@@ -778,7 +778,7 @@ function partyView() {
   const e = E.event;
   view.innerHTML = `${parts()}<p class="help" style="margin:0 0 12px">${L("Ces réglages ne valent que pour « {title} ».", { title: esc(e.title) })}</p><form><div class="card"><h2>${L("Réponses")}</h2>
       ${field("e-deadline", "Réponse souhaitée avant le", e.deadline, 'type="date"')}<label class="check"><input type="checkbox" id="e-close" ${e.close_after ? "checked" : ""}>${L("Fermer les réponses après cette date")}</label><p class="help">${L("Sinon, les invités peuvent répondre ou changer d'avis jusqu'à la fin de la fête.")}</p></div>
-    <div class="card"><h2>${L("Messages aux invités")}</h2><label class="check"><input type="checkbox" id="e-notify" ${e.notify ? "checked" : ""}>${L("NidoFête peut écrire aux invités")}</label><p class="help">${L("Décochez pour qu'aucun mail ni SMS ne parte de NidoFête pour cette fête, pas même le lien après une inscription. Ce qui attendait est annulé. Vous pouvez toujours écrire vous-même par WhatsApp, SMS ou mail, et vos alertes Free continuent.")}</p>
+    <div class="card"><h2>${L("Messages aux invités")}</h2><label class="check"><input type="checkbox" id="e-notify" ${e.notify ? "checked" : ""}>${L("NidoParty peut écrire aux invités")}</label><p class="help">${L("Décochez pour qu'aucun mail ni SMS ne parte de NidoParty pour cette fête, pas même le lien après une inscription. Ce qui attendait est annulé. Vous pouvez toujours écrire vous-même par WhatsApp, SMS ou mail, et vos alertes Free continuent.")}</p>
       ${pick("e-lang", "Langue des invités", [["fr", "Français"], ["en", "English"]], e.lang)}</div>
     <p><button class="btn primary">${L("Enregistrer")}</button></p></form>
     <div class="card"><h2>${L("Supprimer cette fête")}</h2><p class="help">${L("Efface les invités, les réponses, les sondages et le budget, sans retour possible.")}</p><button type="button" class="btn danger" id="e-del" style="margin-top:12px">${L("Supprimer")}</button></div>`;
@@ -801,7 +801,7 @@ function appView() {
       <p class="help">${L("Facultatif. Sert à envoyer son lien à chaque personne qui s'inscrit avec un portable. Les boutons en face de chaque foyer marchent sans ce réglage.")}</p>${S.sms.paused ? smsPaused() : checkNote(S.sms)}
       <h3>${L("1. Préparez un téléphone")}</h3>
       <p class="help">${L("Pour que les SMS partent tout seuls, il faut un téléphone Android avec une carte SIM, toujours allumé, et l'appli libre {app}. Elle n'est pas sur le Play Store : son fichier APK se télécharge sur GitHub.", { app: `<a href="https://docs.sms-gate.app/installation/" target="_blank" rel="noopener noreferrer">SMS Gateway</a>` })}</p>
-      <h3>${L("2. Reliez-le à NidoFête")}</h3>${pick("s-gmode", "Passerelle", [["", "Aucune"], ["local", "Téléphone sur le réseau local"], ["cloud", "Service en ligne sms-gate.app"], ["private", "Serveur privé"]], s.sms_mode)}
+      <h3>${L("2. Reliez-le à NidoParty")}</h3>${pick("s-gmode", "Passerelle", [["", "Aucune"], ["local", "Téléphone sur le réseau local"], ["cloud", "Service en ligne sms-gate.app"], ["private", "Serveur privé"]], s.sms_mode)}
       <div id="s-gate"><div id="s-gurl">${field("s-gurl-v", "Adresse", s.sms_url, 'maxlength="200" placeholder="http://192.168.1.20:8080"', "<span></span>")}</div><p class="note" id="s-gcloud" style="margin:12px 0 0">${L("Les numéros et les messages passent par les serveurs de sms-gate.app. En réseau local, ils restent chez vous.")}</p>
       <div class="two">${field("s-guser", "Identifiant", s.sms_user, 'maxlength="200" autocomplete="off"', "Affiché dans l'appli, avec le mot de passe.")}${field("s-gpass", "Mot de passe", "", `type="password" autocomplete="new-password" ${kept(s.has_sms_password)}`, s.has_sms_password ? KEPT : "")}</div>
       ${pick("s-gsim", "Carte SIM", [["0", "Celle choisie dans l'appli"], ["1", "SIM 1"], ["2", "SIM 2"]], String(s.sms_sim))}

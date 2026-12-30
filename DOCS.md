@@ -1,8 +1,8 @@
-# NidoFête
+# NidoParty
 
 ## Démarrer
 
-1. Ouvrez **NidoFête** dans le panneau latéral et créez votre fête.
+1. Ouvrez **NidoParty** dans le panneau latéral et créez votre fête.
 2. Dans **Invitation**, complétez la date, le lieu et le message, puis **Voir la page des invités**.
 3. Dans **Invités**, ajoutez les foyers un par un, ou importez un fichier CSV.
 4. Dans **Réglages > Application**, renseignez l'adresse publique (voir plus bas).
@@ -89,7 +89,7 @@ signature et contact. Un message rappelle ce qui manque.
 - **Régimes et allergies** : une liste à cocher, avec une ligne libre pour préciser. Le bloc est replié, et s'ouvre seul si l'invité a déjà indiqué quelque chose.
 - **QR codes** : celui du lien d'inscription, à imprimer ou à montrer, se trouve en haut des onglets
   **Invités** et **Invitation**. Au bas de sa page, chaque invité a aussi le sien pour l'ouvrir sur un autre appareil.
-  Ces images sont faites par NidoFête, sans service extérieur, et demandent l'adresse publique.
+  Ces images sont faites par NidoParty, sans service extérieur, et demandent l'adresse publique.
 
 ## Langues
 
@@ -107,14 +107,14 @@ besoin, et une ligne par moyen d'envoi :
 
 - **WhatsApp** et **SMS** ouvrent votre appli avec le destinataire et le message déjà remplis. Vous relisez, puis
   vous envoyez. SMS est grisé sur un ordinateur ; WhatsApp y ouvre WhatsApp Web ou l'appli installée.
-- **Mail** part tout de suite de NidoFête si les [mails automatiques](#mails-automatiques) sont vérifiés. Sinon, il
+- **Mail** part tout de suite de NidoParty si les [mails automatiques](#mails-automatiques) sont vérifiés. Sinon, il
   ouvre l'appli de mail de l'appareil. Si l'appareil n'en a pas, rien ne s'ouvre.
 - **Copier le message** et **Copier le lien** servent pour toute autre appli.
 
 Il faut l'adresse publique, et dans la fiche un numéro de portable ou une adresse mail. Le bouton suit la
 situation : **Inviter**, **Relancer**, **Demander son avis** sur un sondage, ou **Renvoyer**.
 
-NidoFête ne peut pas savoir si vous avez envoyé un message par WhatsApp ou SMS : au retour, touchez **Oui, le noter**
+NidoParty ne peut pas savoir si vous avez envoyé un message par WhatsApp ou SMS : au retour, touchez **Oui, le noter**
 pour que le foyer compte comme invité.
 
 Le texte se modifie avant chaque envoi. Pour le changer partout, remplissez **Message court** dans
@@ -125,7 +125,7 @@ Invitation, avec `{nom}`, `{fete}`, `{date}` et `{lien}`.
 - **Cette fête** : date limite de réponse, messages aux invités, langue des invités, suppression de la fête.
 - **Application** : adresse publique, envois automatiques, alertes. Ces réglages servent à toutes vos fêtes.
 
-Décochez **NidoFête peut écrire aux invités** pour qu'aucun mail ni SMS ne parte de NidoFête pour une fête, pas même le
+Décochez **NidoParty peut écrire aux invités** pour qu'aucun mail ni SMS ne parte de NidoParty pour une fête, pas même le
 lien après une inscription. Les messages en attente sont annulés. Vous pouvez toujours écrire vous-même depuis votre
 appareil, et les alertes Free, qui n'écrivent qu'à vous, continuent.
 
@@ -177,7 +177,7 @@ liaison avec le téléphone n'est pas chiffrée : gardez-la sur votre réseau. L
 sms-gate.app et un serveur privé sont aussi possibles ; avec le premier, numéros et messages passent par
 ses serveurs.
 
-L'auteur de l'appli déconseille l'envoi en masse, à cause des restrictions des opérateurs. NidoFête
+L'auteur de l'appli déconseille l'envoi en masse, à cause des restrictions des opérateurs. NidoParty
 garde donc des limites :
 
 | Limite | Au départ | Maximum |
@@ -246,10 +246,10 @@ L'onglet indique alors qui doit combien à qui, avec peu de virements.
 ### Se rembourser
 
 Dans **Participants au partage**, **Pour le rembourser** garde le téléphone ou l'adresse mail que la personne utilise
-avec **Wero**, et un lien de paiement si elle en a un, comme PayPal.me. NidoFête ne paie rien et ne contacte aucun service :
+avec **Wero**, et un lien de paiement si elle en a un, comme PayPal.me. NidoParty ne paie rien et ne contacte aucun service :
 la page affiche ces moyens à ceux qui doivent de l'argent à cette personne, et à eux seuls.
 
-Un invité qui a avancé de l'argent peut aussi les remplir lui-même sur sa page, si le partage y est montré. NidoFête ne peut pas
+Un invité qui a avancé de l'argent peut aussi les remplir lui-même sur sa page, si le partage y est montré. NidoParty ne peut pas
 vérifier qu'un numéro ou une adresse est bien inscrit à Wero.
 
 Wero ne publie pas de lien permanent pour payer un particulier : l'invité ouvre lui-même l'application de sa banque ou Wero,
@@ -323,7 +323,7 @@ réseau local ; depuis Internet, passez par un proxy HTTPS.
 Le navigateur ne propose l'installation que si la page a sa propre adresse en **HTTPS**. Il faut donc
 l'accès direct ci-dessus, avec son mot de passe, derrière un proxy HTTPS. Ensuite :
 
-- **Android, Chrome** : bouton **Installer** dans les réglages de NidoFête, ou menu du navigateur ;
+- **Android, Chrome** : bouton **Installer** dans les réglages de NidoParty, ou menu du navigateur ;
 - **iPhone, Safari** : **Partager > Sur l'écran d'accueil**.
 
 Le mot de passe est redemandé tous les 90 jours. Une connexion au serveur reste nécessaire : l'appli ne

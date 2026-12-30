@@ -2,6 +2,8 @@
 
 ## 0.6.7
 
+- **NidoFête devient NidoParty.** Rien à réinstaller : la mise à jour garde les fêtes, les réglages et les liens déjà envoyés.
+  L'identifiant technique reste `nidofete` pour l'instant.
 - **Dépenses et prestations réunies** : une dépense est à payer ou payée, peut être le paiement d'une prestation et être
   partagée ou non. Chaque prestation montre ce qu'il reste à payer. Les paiements déjà notés sont repris.
 - **Page de l'invité** : ce qu'il doit, à qui et comment payer, puis sa part dans chaque dépense partagée. Il signale son

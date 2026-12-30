@@ -440,7 +440,7 @@ def ics(event, house):
         span = [f"DTSTART:{utc(start)}", f"DTEND:{utc(stop)}"]
     else:  # sans heure de début, journées entières ; la date de fin est exclue (RFC 5545, 3.6.1)
         span = [f"DTSTART;VALUE=DATE:{event['day'].replace('-', '')}", f"DTEND;VALUE=DATE:{next_day:%Y%m%d}"]
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Nidobyte//NidoFete//FR", "BEGIN:VEVENT", f"UID:fete-{event['id']}-{house['id']}-{int(event['created'])}@nidofete",
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Nidobyte//NidoParty//FR", "BEGIN:VEVENT", f"UID:fete-{event['id']}-{house['id']}-{int(event['created'])}@nidofete",
              f"DTSTAMP:{utc(datetime.now())}", *span, f"SUMMARY:{_ics(event['title'])}"]
     if event["place"]:
         lines.append(f"LOCATION:{_ics(event['place'])}")

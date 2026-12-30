@@ -939,7 +939,7 @@ def export_parties(ids: Annotated[str, StringConstraints(pattern=r"^(\d{1,9}(,\d
     """Un fichier avec les fêtes demandées, ou toutes."""
     wanted = [int(n) for n in ids.split(",")] if ids else [r["id"] for r in ctx.store.rows("SELECT id FROM events ORDER BY id")]
     data = json.dumps(transfer.dump(ctx.store, wanted), ensure_ascii=False)
-    return Response(data, media_type="application/json", headers={"Content-Disposition": f'attachment; filename="nidofete-{date.today().isoformat()}.json"'})
+    return Response(data, media_type="application/json", headers={"Content-Disposition": f'attachment; filename="nidoparty-{date.today().isoformat()}.json"'})
 
 
 @app.post("/api/parties/import")

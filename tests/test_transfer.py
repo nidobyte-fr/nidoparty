@@ -75,7 +75,7 @@ def test_au_choix(host, party):
     assert [r["title"] for r in ctx.store.rows("SELECT title FROM events ORDER BY id")] == ["Les 40 ans de <Camille>", "Autre", "Autre"]
 
 
-@pytest.mark.parametrize("raw", [b"", b"[]", b"{}", b"\xff", b'{"format": "nidofete", "edition": 1, "parties": []}', b'{"format": "nidofete", "edition": 2, "parties": [{}]}', b'{"format": "nidofete", "edition": 1, "parties": [{"event": {}}]}'])
+@pytest.mark.parametrize("raw", [b"", b"[]", b"{}", b"\xff", b'{"format": "nidoparty", "edition": 1, "parties": []}', b'{"format": "nidoparty", "edition": 2, "parties": [{}]}', b'{"format": "nidoparty", "edition": 1, "parties": [{"event": {}}]}'])
 def test_fichiers_refuses(host, raw):
     assert host.post("/api/parties/import", content=raw).status_code == 400
 

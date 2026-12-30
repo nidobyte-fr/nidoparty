@@ -1,4 +1,4 @@
-# NidoFête (add-on Home Assistant)
+# NidoParty (add-on Home Assistant)
 
 Organise une fête à la maison : qui est invité, qui vient, combien ça coûte.
 
