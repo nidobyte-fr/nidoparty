@@ -35,7 +35,7 @@ Dans **Invités**, la liste est un tableau : un clic sur un titre de colonne tri
 
 Chaque foyer a deux boutons : un pour envoyer ou renvoyer son lien (voir plus bas), et **Copier le lien**. Sur téléphone, ce sont deux icônes : un avion et deux feuilles. La date du dernier envoi y apparaît en triant par **Dernier envoi**.
 
-Sur un téléphone, glissez le doigt vers la gauche ou la droite pour passer d'un onglet à l'autre.
+Sur un téléphone, les onglets sont en bas de l'écran. Glissez le doigt vers la gauche ou la droite pour passer d'un onglet à l'autre.
 
 ## Lien d'inscription
 

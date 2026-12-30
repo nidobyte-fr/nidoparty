@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.11
+
+- **Téléphone** : les onglets sont fixés en bas de l'écran, avec une icône et leur nom. Changer d'onglet ramène en haut de la page.
+- **Invités** : l'en-tête du tableau reste visible pendant le défilement.
+
 ## 0.6.10
 
 - **Inscriptions par un lien commun** : le choix (personne, après accord, librement) est aussi dans Réglages > Cette fête. Le lien,
