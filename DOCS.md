@@ -64,7 +64,7 @@ accord, ou librement. La fenêtre du lien d'inscription montre et change les mê
 - **Refuser** l'efface, avec son lien personnel.
 
 L'invité n'est pas prévenu de votre décision : sa page l'indique. Le lieu reste masqué jusqu'à la validation,
-sauf si vous cochez **Montrer le lieu avant la validation**. Le reste de l'invitation est visible par toute
+sauf si vous cochez **Montrer le lieu et « Où dormir » dès la page d'inscription**. Le reste de l'invitation est visible par toute
 personne qui a le lien. S'il circule trop, décochez **Inscriptions ouvertes** ou remplacez-le.
 
 Sans cette case, la personne rejoint tout de suite votre liste et voit le lieu : toute personne qui a le lien peut donc
@@ -116,6 +116,8 @@ Rien n'est envoyé à ces sites tant que l'invité n'ouvre pas un lien, et l'adr
 ne réserve rien, ne touche aucune commission et ne connaît ni les prix ni les disponibilités. Ces sites peuvent changer la
 forme de leurs liens : il faut alors refaire la recherche sur place. Le bloc disparaît pour qui répond non, après la fête,
 et tant qu'une inscription à valider n'a pas accès au lieu.
+Il n'apparaît sur la page d'inscription commune que si vous cochez **Montrer le lieu et « Où dormir » dès la page d'inscription** : la ville y serait
+visible par toute personne qui a le lien.
 
 ## Langues
 

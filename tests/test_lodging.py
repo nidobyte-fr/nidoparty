@@ -59,6 +59,14 @@ def test_ville_cachee_avant_la_validation(guest, stay, add):
     assert "Rennes" not in guest.get(f"/i/{token}").text
 
 
+def test_page_d_inscription(host, guest, stay):
+    """La ville n'y paraît que si l'organisateur montre le lieu à tous."""
+    link = lambda place: host.post(f"/api/events/{stay}/join", json={"open": True, "check": False, "show_place": place}) and guest.get(f"/e/{ctx.store.one('SELECT join_token FROM events WHERE id=?', stay)['join_token']}").text  # noqa: E731
+    assert "Rennes" not in link(False)
+    page = link(True)
+    assert 'id="dormir"' in page and "checkin=2099-08-28" in page
+
+
 def test_adresses_conseillees(guest, stay, add):
     ctx.store.update("events", stay, lodging_town="", lodging_list="Hôtel <b>, https://www.exemple.fr/a?b=1&c=2.\n\nChez Jo javascript:alert(1)")
     page = guest.get(f"/i/{add()[1]}").text

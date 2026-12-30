@@ -272,6 +272,7 @@ def join(event, lang="fr", closed=False, polls=(), known="", once="", error="", 
     token, v = event["join_token"], NEW | (values or {})
     about = _words(event) + _facts(event, lang, bool(event["place"]) and not event["join_place"])
     head = f"""<header>{_switch(token, lang)}<p>{tr(lang, "Vous êtes invités")}</p><h1>{escape(event["title"])}</h1></header>{_bar(event)}{f"<section>{about}</section>" if about else ""}"""
+    where = lodging.section(event, v | {"answer": ""}, lang, _host(event, lang)) if event["join_place"] else ""  # la ville dit déjà où
     again = f"""<section><h2>{tr(lang, "Déjà inscrit sur cet appareil")}</h2><p><a class="button" href="../i/{escape(known)}">{tr(lang, "Voir ou modifier ma réponse")}</a></p>
 <p class="small">{tr(lang, "Pour inscrire quelqu'un d'autre, remplissez le formulaire ci-dessous.")}</p></section>""" if known and not closed else ""
     if closed:
@@ -287,7 +288,7 @@ def join(event, lang="fr", closed=False, polls=(), known="", once="", error="", 
 {"" if first else _reply(event, v, lang)}
 <button class="button">{tr(lang, "M'inscrire")}</button></form>{_contact(event, lang)}
 <p class="small">{tr(lang, "Une seule inscription par foyer suffit. Vos réponses servent uniquement à organiser cette fête.")}</p></section>"""
-    return _document(event["title"], event["theme"], css, head + again + form, _og(event, lang, site and photo and site + photo), lang, photo, event["frame"])
+    return _document(event["title"], event["theme"], css, head + again + form + where, _og(event, lang, site and photo and site + photo), lang, photo, event["frame"])
 
 
 def _keep(house, link, sending, lang):
