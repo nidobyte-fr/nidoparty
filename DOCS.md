@@ -21,7 +21,8 @@ Avec l'add-on, le port 8099 est fermé : la page de l'organisateur passe par Hom
 
 Dans votre proxy inverse (Nginx Proxy Manager, Synology, Caddy...), créez un nom, par exemple
 `fete.exemple.fr`, avec un certificat, dirigé vers `http://adresse-de-home-assistant:8098`. Indiquez
-ensuite `https://fete.exemple.fr` dans **Réglages > Application > Adresse publique**. Si les journaux d'accès du
+ensuite `https://fete.exemple.fr` dans **Réglages > Application > Adresse publique**. Le nom ne peut pas
+contenir de tiret bas ( _ ) : prenez un tiret simple. Si les journaux d'accès du
 proxy sont conservés, ils contiennent les liens personnels : protégez-les ou désactivez-les pour ce nom.
 
 ## Liens personnels

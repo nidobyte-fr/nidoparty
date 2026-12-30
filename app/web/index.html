@@ -119,18 +119,29 @@ const FIELDS = { sms_text: "message court, qui doit contenir {lien}", sms_url: "
 let S = null, E = null, tab = "home", part = "event", filter = { q: "", answer: "all", sort: "name", down: false }, picked = new Set();
 const dlg = $("#dlg"), view = $("#view");
 
+// Le serveur a refusé une adresse : dire ce qui bloque et quoi corriger.
+function addressHelp(v) {
+  if (!/^https?:\/\//.test(v)) return L("Elle doit commencer par https:// ou http://");
+  if (/\s/.test(v)) return L("Elle contient un espace, à retirer");
+  if (/[?#]/.test(v)) return L("Retirez le ? ou le # et ce qui suit");
+  const host = v.split("/")[2], bad = host.replace(/:\d+$/, "").match(/[^A-Za-z0-9.-]/u);
+  if (host.includes("_")) return L("Le tiret bas ( _ ) n'est pas permis dans un nom de site. Prenez un tiret simple ( - ), ici et dans votre proxy : {name}", { name: host.replaceAll("_", "-") });
+  if (bad) return L("Le nom du site contient « {c} ». Utilisez des lettres sans accent, des chiffres, des points et des tirets", { c: bad[0] });
+  return L("Exemple : {name}", { name: "https://fete.exemple.fr" });
+}
 async function api(path, method = "GET", body) {
   let r;
   try { r = await fetch("api/" + path, { method, headers: { "x-nidofete": "1", ...(body && !(body instanceof Blob) ? { "content-type": "application/json" } : {}) }, body: body && (body instanceof Blob ? body : JSON.stringify(body)) }); }
   catch { throw new Error("Le serveur ne répond pas"); }
   const data = await r.json().catch(() => ({}));
   if (r.status === 401 && path !== "login") { const first = !S; login(); throw new Error(first ? "" : "Connexion nécessaire"); }
-  if (!r.ok) { const f = Array.isArray(data.detail) && FIELDS[data.detail[0].loc.filter(x => typeof x === "string").pop()];
-    throw new Error(typeof data.detail === "string" ? T(data.detail) : f ? L("Valeur refusée : {f}", { f: L(f) }) : L("Valeur refusée, vérifiez les champs")); }
+  if (!r.ok) { const key = Array.isArray(data.detail) && data.detail[0].loc.filter(x => typeof x === "string").pop(), f = key && FIELDS[key];
+    const help = ["public_url", "sms_url"].includes(key) ? `. ${addressHelp(String(body?.[key] ?? "").trim())}` : "";
+    throw new Error(typeof data.detail === "string" ? T(data.detail) : f ? L("Valeur refusée : {f}", { f: L(f) }) + help : L("Valeur refusée, vérifiez les champs")); }
   return data;
 }
 let timer;
-function toast(text) { const t = $("#toast"); t.textContent = T(text); if (t.matches(":popover-open")) t.hidePopover(); t.showPopover(); clearTimeout(timer); timer = setTimeout(() => t.hidePopover(), 5000); }
+function toast(text) { const t = $("#toast"); t.textContent = T(text); if (t.matches(":popover-open")) t.hidePopover(); t.showPopover(); clearTimeout(timer); timer = setTimeout(() => t.hidePopover(), text.length > 80 ? 12000 : 5000); }
 async function busy(btn, work) { if (btn) btn.disabled = true; try { return await work(); } catch (e) { if (e.message) toast(e.message); } finally { if (btn) btn.disabled = false; } }
 const euro = c => (c / 100).toLocaleString(LOC(), { style: "currency", currency: "EUR", minimumFractionDigits: c % 100 ? 2 : 0 });
 const cents = t => { t = String(t).replace(/[\s\u00a0\u202f€]/g, "").replace(",", "."); if (!t) return 0; if (!/^\d+(\.\d{1,2})?$/.test(t)) throw new Error("Montant incompris, exemple : 1250,50"); return Math.round(parseFloat(t) * 100); };
