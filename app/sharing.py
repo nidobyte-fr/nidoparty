@@ -31,14 +31,15 @@ def settle(balances):
 
 def load(store, event_id):
     """Toutes les dépenses de la fête, et les comptes entre participants pour celles qui sont partagées et payées."""
-    sharers = store.rows("SELECT * FROM sharers WHERE event_id=? ORDER BY id", event_id)
+    sharers = store.rows("SELECT s.*, COALESCE(h.name, s.name) AS name FROM sharers s LEFT JOIN households h ON h.id=s.household_id WHERE s.event_id=? ORDER BY s.id", event_id)
     expenses = store.rows("SELECT e.*, l.label AS line FROM expenses e LEFT JOIN lines l ON l.id=e.line_id WHERE e.event_id=? ORDER BY e.day='', e.day DESC, e.id DESC", event_id)
     links = store.rows("SELECT x.* FROM expense_for x JOIN expenses e ON e.id=x.expense_id WHERE e.event_id=?", event_id)
     parts = {s["id"]: s["parts"] for s in sharers}
     paid, owed, coming, balance = ({s["id"]: 0 for s in sharers} for _ in range(4))
     for e in expenses:
-        e["for"] = [x["sharer_id"] for x in links if x["expense_id"] == e["id"]]
-        e["shares"] = split(e["amount"], {k: parts[k] for k in e["for"]}) if e["for"] else {}
+        e["parts"] = {x["sharer_id"]: x["parts"] or parts[x["sharer_id"]] for x in links if x["expense_id"] == e["id"]}
+        e["for"] = list(e["parts"])
+        e["shares"] = split(e["amount"], e["parts"]) if e["for"] else {}
         counts = bool(e["for"]) and bool(e["paid"]) and e["payer_id"] is not None
         for k, share in e["shares"].items():
             if counts:
@@ -61,8 +62,8 @@ def for_household(shared, house_id):
     if not mine:
         return None
     people = {s["id"]: s for s in shared["sharers"]}
-    costs = [{"label": f"{e['line']} : {e['label']}" if e["line"] else e["label"], "amount": e["amount"], "paid": bool(e["paid"]), "share": e["shares"].get(me["id"], 0), "parts": me["parts"],
-              "of": sum(people[k]["parts"] for k in e["for"]), "payer": "" if e["payer_id"] in (None, me["id"]) else people[e["payer_id"]]["name"]}
+    costs = [{"label": f"{e['line']} : {e['label']}" if e["line"] else e["label"], "amount": e["amount"], "paid": bool(e["paid"]), "share": e["shares"].get(me["id"], 0), "parts": e["parts"].get(me["id"], 0),
+              "of": sum(e["parts"].values()), "payer": "" if e["payer_id"] in (None, me["id"]) else people[e["payer_id"]]["name"]}
              for e in mine if e["kind"] == "frais"]
     moves = []
     for m in shared["settlements"]:

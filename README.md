@@ -15,10 +15,16 @@ Organise une fête à la maison : qui est invité, qui vient, combien ça coûte
 - **Alerte par SMS** à chaque réponse, pour les abonnés Free Mobile
 - **Sondages** pour choisir une date, un lieu ou autre chose
 - **Prestations et budget** : devis à comparer, prix par personne, acomptes et échéances
-- **Partage des frais** entre plusieurs personnes, avec les remboursements à faire
+- **Partage des frais** facultatif entre plusieurs foyers, avec les remboursements à faire
 
 La page de l'organisateur et celles des invités sont servies par deux serveurs
 séparés : seul le second est à exposer sur Internet.
 
 Architectures : `amd64`, `aarch64`. Fonctionne aussi en Docker sans Home
 Assistant. Voir [DOCS.md](DOCS.md).
+
+## Licence
+
+[MIT](../LICENSE), © Nidobyte. Bibliothèques : [FastAPI](https://github.com/fastapi/fastapi) et
+[Pydantic](https://github.com/pydantic/pydantic) (MIT), [Starlette](https://github.com/Kludex/starlette),
+[Uvicorn](https://github.com/Kludex/uvicorn) et [Segno](https://github.com/heuer/segno) (BSD-3-Clause).

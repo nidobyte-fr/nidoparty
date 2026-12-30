@@ -146,7 +146,7 @@ def _cost(cost, lang):
     else:
         about = tr(lang, "{amount} en tout, payé par vous.", amount=total)
     if cost["share"]:
-        about += " " + tr(lang, "Vos parts : {mine} sur {all}.", mine=cost["parts"], all=cost["of"])
+        about += " " + tr(lang, "Vous comptez pour {mine} sur {all}.", mine=cost["parts"], all=cost["of"])
     return f'<li{"" if cost["paid"] else " class=later"}><span>{escape(cost["label"])}<small>{about}</small></span><b>{euros(cost["share"], lang)}</b></li>'
 
 

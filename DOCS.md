@@ -21,7 +21,8 @@ Avec l'add-on, le port 8099 est fermé : la page de l'organisateur passe par Hom
 
 Dans votre proxy inverse (Nginx Proxy Manager, Synology, Caddy...), créez un nom, par exemple
 `fete.exemple.fr`, avec un certificat, dirigé vers `http://adresse-de-home-assistant:8098`. Indiquez
-ensuite `https://fete.exemple.fr` dans **Réglages > Application > Adresse publique**. Si les journaux d'accès du
+ensuite `https://fete.exemple.fr` dans **Réglages > Application > Adresse publique**. Le nom ne peut pas
+contenir de tiret bas ( _ ) : prenez un tiret simple. Si les journaux d'accès du
 proxy sont conservés, ils contiennent les liens personnels : protégez-les ou désactivez-les pour ce nom.
 
 ## Liens personnels
@@ -235,29 +236,36 @@ L'onglet réunit tout ce que la fête coûte. Une dépense a :
 
 - un **état** : **À payer**, avec une échéance facultative, ou **Payé**, avec sa date et la personne qui a payé ;
 - une **prestation**, facultative : la dépense en est alors un paiement ;
-- un **partage**, facultatif : les participants cochés en prennent chacun une part.
+- un **partage**, si vous l'avez activé : les participants cochés en prennent chacun une part.
 
-### Partager entre plusieurs personnes
+### Partager entre plusieurs foyers
 
-**Participants au partage** : choisissez un groupe entier, un foyer ou un nom. Une part vaut 1 par défaut ; un foyer
-repris des invités compte une part par adulte. Une dépense partagée compte dans les remboursements une fois payée.
-L'onglet indique alors qui doit combien à qui, avec peu de virements.
+Le partage est une option de chaque fête : cochez **Plusieurs foyers paient ensemble** dans **Réglages > Cette fête**. Décochée,
+le partage disparaît de Dépenses et des pages des invités, sans rien effacer.
+
+Dans chaque dépense, **Partager cette dépense** montre la liste de vos foyers : cochez-les un par un, par groupe, ou reprenez
+ceux de la dernière dépense partagée. Un foyer compte pour son nombre d'adultes, que vous pouvez corriger pour cette dépense :
+un foyer qui compte pour 2 paie deux fois plus qu'une personne seule. Le tableau donne ensuite pour chacun :
+
+- **A payé** : ce qu'il a avancé pour les dépenses partagées ;
+- **Sa part** : ce qu'il doit prendre à sa charge dans celles qui sont déjà payées ;
+- **Sa part à venir** : la même chose pour celles qui restent à payer. Elle ne crée pas encore de dette.
+
+L'onglet indique aussi qui doit combien à qui, avec peu de virements.
 
 ### Se rembourser
 
-Dans **Participants au partage**, **Pour le rembourser** garde le téléphone ou l'adresse mail que la personne utilise
-avec **Wero**, et un lien de paiement si elle en a un, comme PayPal.me. NidoParty ne paie rien et ne contacte aucun service :
-la page affiche ces moyens à ceux qui doivent de l'argent à cette personne, et à eux seuls.
+Vos propres moyens de paiement se règlent dans **Réglages > Cette fête > Pour vous rembourser** : le téléphone ou l'adresse mail
+que vous utilisez avec **Wero**, et un lien de paiement si vous en avez un, comme PayPal.me. Un invité qui a avancé de l'argent
+indique les siens sur sa page. Ils sont montrés à ceux qui doivent de l'argent à cette personne, et à eux seuls.
 
-Un invité qui a avancé de l'argent peut aussi les remplir lui-même sur sa page, si le partage y est montré. NidoParty ne peut pas
-vérifier qu'un numéro ou une adresse est bien inscrit à Wero.
-
+NidoParty ne paie rien, ne contacte aucun service et ne peut pas vérifier qu'un numéro ou une adresse est bien inscrit à Wero.
 Wero ne publie pas de lien permanent pour payer un particulier : l'invité ouvre lui-même l'application de sa banque ou Wero,
 puis indique le contact et le montant affichés.
 
 ### Ce que voit l'invité
 
-Avec **Montrer le partage aux participants**, chacun voit sur sa page ce qu'il doit, à qui et comment payer, puis les dépenses
+Avec **Montrer à chaque participant ce qu'il doit**, chacun voit sur sa page ce qu'il doit, à qui et comment payer, puis les dépenses
 qu'il partage, qui les a payées et sa part. Il ne voit ni les autres dépenses, ni les comptes des autres. **J'ai payé** note le remboursement,
 marqué « annoncé par l'invité » : touchez **Bien reçu** après vérification, ou ouvrez-le pour le supprimer.
 Un invité qui ne partage aucune dépense ne voit rien.
