@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import os
 import sqlite3
 import time
@@ -16,7 +17,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
-from . import NAME, VERSION, alerts, checks, ctx, guests, mailer, pages, phones, picture, polls, qr, sharing, texter
+from . import NAME, VERSION, alerts, checks, ctx, guests, mailer, pages, phones, picture, polls, qr, sharing, texter, transfer
 from .store import SECRETS, new_token
 
 WEB = Path(__file__).parent / "web"
@@ -927,6 +928,41 @@ def delete_expense(expense_id: int):
     _row("expenses", expense_id)
     ctx.store.run("DELETE FROM expenses WHERE id=?", expense_id)
     return {"ok": True}
+
+
+# --- Export et import de fêtes ------------------------------------------------
+MODELS = {"events": Event, "households": Household, "lines": Line, "quotes": Quote, "sharers": Sharer, "poll": Poll, "expense": Expense, "frame": Frame}
+
+
+@app.get("/api/parties/export")
+def export_parties(ids: Annotated[str, StringConstraints(pattern=r"^(\d{1,9}(,\d{1,9})*)?$")] = ""):
+    """Un fichier avec les fêtes demandées, ou toutes."""
+    wanted = [int(n) for n in ids.split(",")] if ids else [r["id"] for r in ctx.store.rows("SELECT id FROM events ORDER BY id")]
+    data = json.dumps(transfer.dump(ctx.store, wanted), ensure_ascii=False)
+    return Response(data, media_type="application/json", headers={"Content-Disposition": f'attachment; filename="nidofete-{date.today().isoformat()}.json"'})
+
+
+@app.post("/api/parties/import")
+async def import_parties(request: Request, pick: Annotated[str, StringConstraints(pattern=r"^(\d{1,4}(,\d{1,4})*)?$")] = ""):
+    """Sans choix, dit seulement ce que contient le fichier. pick : rang des fêtes à ajouter."""
+    parts, size = [], 0
+    async for chunk in request.stream():
+        parts.append(chunk)
+        size += len(chunk)
+        if size > transfer.MAX_SIZE:
+            raise HTTPException(413, "Fichier trop lourd : 40 Mo au plus")
+    return await run_in_threadpool(_import_parties, b"".join(parts), pick)
+
+
+def _import_parties(raw, pick):
+    try:
+        found = transfer.read(raw)
+        if not pick:
+            return {"parties": [transfer.about(ctx.store, p) for p in found]}
+        chosen = {int(n) for n in pick.split(",")}
+        return {"ids": transfer.load(ctx.store, [p for n, p in enumerate(found) if n in chosen], MODELS)}
+    except transfer.Refused as err:
+        raise HTTPException(400, str(err)) from err
 
 
 # --- Réglages -----------------------------------------------------------------

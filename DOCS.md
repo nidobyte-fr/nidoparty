@@ -81,6 +81,7 @@ signature et contact. Un message rappelle ce qui manque.
   Rien n'est envoyé à Google tant que l'invité ne touche pas ce lien.
 - **Mot ou question aux invités** : le titre du champ libre de leur réponse, par exemple « Une chanson pour la
   soirée ? ». Vide, il devient « Un mot pour », suivi de votre signature.
+- **Signature** : le nom de qui invite. Il remplace « l'organisateur » partout où l'invité le lirait.
 - **Image de la fête** : une photo ou une illustration, en bandeau derrière le titre. Elle est
   réduite avant l'envoi, et le lieu de la prise de vue est retiré. L'aperçu d'un lien partagé peut aussi la montrer.
   Une illustration est proposée si vous n'avez pas d'image. Le bandeau montre une partie de l'image, en 3 sur 2 : **Cadrer l'image**,
@@ -291,6 +292,17 @@ Un foyer compte pour sa réponse s'il en a donné une, sinon pour l'estimation. 
 pas. Une prestation au **prix par personne** suit ce nombre. **Prévu** additionne le prix des prestations, ou
 leurs paiements s'ils le dépassent, et les dépenses sans prestation. D'une prestation annulée, seul ce qui est payé compte. **Réservé**
 compte les prestations à l'état Réservé et toutes les dépenses notées ; **Déjà payé**, les dépenses à l'état Payé.
+
+## Exporter ou importer des fêtes
+
+Dans **Réglages > Application**, cochez les fêtes à **exporter**, toutes par défaut. Le fichier JSON contient les invités, leurs réponses et
+leurs liens, les sondages, les prestations, les dépenses, l'image et l'historique des envois. Il ne contient ni les réglages de l'application ni leurs
+mots de passe, et les messages encore en attente n'y sont pas.
+
+**Importer un fichier** montre les fêtes qu'il contient et vous laisse choisir. L'import ajoute, sans rien remplacer ni effacer. Sur une autre
+installation, les liens déjà envoyés restent valables si l'adresse publique est la même. Une fête déjà présente est importée comme une copie, avec de nouveaux liens.
+
+Le fichier contient des coordonnées et des liens personnels : ne le partagez pas.
 
 ## Données personnelles
 

@@ -249,7 +249,16 @@ $("#events").onchange = e => busy(null, () => start(e.target.value));
 $("#new").onclick = () => newEvent();
 setInterval(async () => { if (!S || !E || document.hidden || dlg.open || !["home", "guests"].includes(tab) || view.contains(document.activeElement)) return; try { await reload(); } catch { } }, 20000);
 
-function welcome() { view.innerHTML = empty("Préparez votre première fête", "Donnez-lui un nom et une date. Tout reste modifiable.", `<button class="btn primary" id="go">${L("Créer une fête")}</button>`); $("#go").onclick = newEvent; }
+function welcome() { view.innerHTML = empty("Préparez votre première fête", "Donnez-lui un nom et une date. Tout reste modifiable.", `<button class="btn primary" id="go">${L("Créer une fête")}</button> <button class="btn" id="t-in">${L("Importer des fêtes")}</button>`); $("#go").onclick = newEvent; $("#t-in").onclick = pickFile; }
+function pickFile() { const i = document.createElement("input"); i.type = "file"; i.accept = ".json,application/json"; i.onchange = () => { if (i.files[0]) busy($("#t-in"), () => partiesForm(i.files[0])); }; i.click(); }
+async function partiesForm(file) {
+  const body = new Blob([file]), { parties } = await api("parties/import", "POST", body);
+  open(`<form><div class="dlg"><h2>${L("Importer des fêtes")}</h2><p class="help">${L("Choisissez ce que vous reprenez. Rien n'est remplacé ni effacé ici.")}</p>
+    <div id="t-pick">${parties.map((x, n) => `<label class="check"><input type="checkbox" value="${n}" ${x.known ? "" : "checked"}><span>${esc(x.title)} <span class="muted small">${[x.day && day(x.day), plural(x.households, "foyer")].filter(Boolean).join(", ")}</span>${x.known ? `<br><span class="muted small">${L("Déjà ici : l'importer en fait une copie, avec de nouveaux liens pour les invités.")}</span>` : ""}</span></label>`).join("")}</div></div>
+    <div class="foot"><button type="button" class="btn" data-close>${L("Annuler")}</button><button class="btn primary">${L("Importer")}</button></div></form>`);
+  $("form", dlg).onsubmit = e => { e.preventDefault(); busy($(".primary", dlg), async () => { const ids = $$("#t-pick input:checked").map(i => i.value); if (!ids.length) throw new Error("Choisissez au moins une fête");
+    const r = await api(`parties/import?pick=${ids.join(",")}`, "POST", body); dlg.close(); tab = "home"; await start(r.ids[0]); toast(plural(r.ids.length, "fête importée", "fêtes importées")); }); };
+}
 function newEvent() {
   open(`<form><div class="dlg"><h2>${L("Nouvelle fête")}</h2>${field("n-title", "Nom de la fête", "", 'required maxlength="120" placeholder="Exemple : Les 40 ans de Camille"')}${field("n-day", "Date", "", 'type="date"', "Laissez vide si elle n'est pas fixée.")}</div><div class="foot"><button type="button" class="btn" data-close>${L("Annuler")}</button><button class="btn primary">${L("Créer")}</button></div></form>`);
   $("form", dlg).onsubmit = e => { e.preventDefault(); busy($(".primary", dlg), async () => { const r = await api("events", "POST", { title: val("n-title"), day: val("n-day"), lang }); dlg.close(); tab = "event"; await start(r.id); }); };
@@ -751,7 +760,7 @@ function eventView() {
     ${area("e-place", "Lieu", e.place, 2, 500, "Mettez l'adresse complète : la page des invités y ajoute un lien vers la carte. Visible par toute personne qui a un lien personnel.")}${area("e-message", "Description de la fête", e.message, 5, 3000, "Affichée en haut de la page des invités et dans le mail d'invitation.")}
     ${field("e-ask", "Mot ou question aux invités", e.ask, 'maxlength="150" placeholder="Exemple : Une chanson pour la soirée ?"', "Titre du champ libre de leur réponse. Vide : « Un mot pour », suivi de votre signature.")}
     ${area("e-sms", "Message court, pour SMS et WhatsApp", e.sms_text, 3, 500, "Facultatif : vide, un texte simple est proposé. {nom}, {fete}, {date} et {lien} sont remplacés pour chaque foyer ; {lien} est obligatoire. Exemple : Salut {nom} ! Tu viens à {fete}, {date} ? Réponds ici : {lien}")}
-    <div class="two">${field("e-host", "Signature", e.host, 'maxlength="120" placeholder="Exemple : Camille et Alex"')}${field("e-contact", "Contact pour les questions", e.contact, 'maxlength="300"', "Affiché aux invités. Laissez vide pour ne rien montrer.")}</div>
+    <div class="two">${field("e-host", "Signature", e.host, 'maxlength="120" placeholder="Exemple : Camille et Alex"', "Le nom de qui invite. Vide, les invités lisent « l'organisateur ».")}${field("e-contact", "Contact pour les questions", e.contact, 'maxlength="300"', "Affiché aux invités. Laissez vide pour ne rien montrer.")}</div>
     ${pick("e-theme", "Couleur", [["nuit", "Bleu nuit"], ["jardin", "Vert jardin"], ["corail", "Corail"], ["prune", "Prune"]], e.theme)}
     <p class="row" style="margin-bottom:0"><button class="btn primary">${L("Enregistrer")}</button><button type="button" class="btn" id="e-prev">${L("Voir la page des invités")}</button></p></form>`;
   const read = () => ({ title: val("e-title"), day: val("e-day"), end_day: val("e-end"), start: val("e-start"), stop: val("e-stop"), place: val("e-place"), message: val("e-message"), ask: val("e-ask"), sms_text: val("e-sms"), host: val("e-host"), contact: val("e-contact"), theme: val("e-theme") });
@@ -805,6 +814,10 @@ function appView() {
       ${S.free_error ? `<p class="note err">${L("Dernière alerte non envoyée : {free_error}.", { free_error: esc(T(S.free_error)) })}</p>` : ""}<label class="check"><input type="checkbox" id="s-fon" ${s.free_alerts ? "checked" : ""}>${L("M'envoyer un SMS à chaque réponse")}</label><p class="help">${L("Les réponses proches sont regroupées, avec cinq minutes au moins entre deux SMS.")}</p>
       <div class="two">${field("s-fuser", "Identifiant Free Mobile", s.free_user, 'inputmode="numeric" maxlength="20" autocomplete="off"')}${field("s-fkey", "Clé d'identification", "", `${NO_FILL} spellcheck="false" autocapitalize="none" maxlength="300" ${kept(s.has_free_key)}`, s.has_free_key ? KEPT : "Visible pendant la saisie, pour la vérifier. Collez la clé seule, sans le reste de l'adresse.")}</div>${s.has_free_key ? `<p style="margin:14px 0 0"><button type="button" class="btn" id="s-tfree">${L("Envoyer une alerte Free d'essai")}</button></p>` : ""}</div>
     <p><button class="btn primary">${L("Enregistrer")}</button></p></form>
+    <div class="card" id="s-move"><h2>${L("Exporter ou importer des fêtes")}</h2><p class="help">${L("Un fichier contient tout ce qui touche à une fête : invités, réponses, sondages, prestations, dépenses et image. Il sert de copie, ou à passer sur une autre installation. Les réglages de l'application et leurs mots de passe n'y sont pas.")}</p>
+      <div id="t-list">${S.events.map(x => `<label class="check"><input type="checkbox" value="${x.id}" checked>${esc(x.title)}${x.day ? ` <span class="muted small">${day(x.day)}</span>` : ""}</label>`).join("")}</div>
+      <p class="help">${L("Ce fichier contient les coordonnées de vos invités et leurs liens personnels : gardez-le pour vous.")}</p>
+      <div class="row" style="margin-top:12px"><a class="btn" id="t-out" download>${L("Exporter")}</a><button type="button" class="btn" id="t-in">${L("Importer un fichier")}</button></div></div>
     <div class="card" id="s-app"><h2>${L("Installer l'appli")}</h2><p class="help"></p><button class="btn" type="button" id="s-install">${L("Installer")}</button></div>`;
   const gate = () => { const m = val("s-gmode"); $("#s-gate").hidden = !m; $("#s-gurl").hidden = !["local", "private"].includes(m); $("#s-gcloud").hidden = m !== "cloud"; $("#s-gurl .help").textContent = L(m === "private" ? "Adresse complète de l'API de votre serveur, en https, jusqu'à /3rdparty/v1." : "Affichée dans l'appli, partie Local Server. Donnez au téléphone une adresse fixe dans votre box."); };
   gate(); $("#s-gmode").onchange = gate; bindResume();
@@ -818,6 +831,8 @@ function appView() {
     const form = $("form", view), must = [...needs, `try-${k}`].map(id => $("#" + id));
     must.forEach(x => x.required = true); const good = form.reportValidity(); must.forEach(x => x.required = false);
     if (good) busy(e.target, async () => { tried[k] = val(`try-${k}`); await save(); try { await api(path, "POST", { to: tried[k] }); } finally { await reload(); $(`#c-${k}`)?.scrollIntoView({ block: "start" }); } toast(done); }); };
+  const picked = () => { const all = $$("#t-list input"), on = all.filter(i => i.checked), out = $("#t-out"); on.length ? out.href = `api/parties/export?ids=${on.map(i => i.value).join(",")}` : out.removeAttribute("href"); out.setAttribute("aria-disabled", !on.length); out.style.opacity = on.length ? "" : .5; };
+  picked(); $("#t-list").onchange = picked; $("#t-in").onclick = pickFile;
   appCard(); $("#s-install").onclick = () => install?.prompt();
 }
 api("health").then(h => version(h.version)).catch(() => {});  // visible aussi avant la connexion
