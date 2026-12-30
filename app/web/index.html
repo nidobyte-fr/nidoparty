@@ -624,7 +624,6 @@ function lineForm(l) {
     ${field("l-amount", "Montant en euros", plainAmount(l.amount), 'inputmode="decimal"')}<label class="check"><input type="checkbox" id="l-per" ${l.per_person ? "checked" : ""}>${L("Prix par personne attendue")}</label></div>
     ${area("l-notes", "Notes", l.notes, 2, 1000)}</div><div class="foot">${isNew ? "" : `<button type="button" class="btn danger" id="l-del" style="margin-right:auto">${L("Supprimer")}</button>`}<button type="button" class="btn" data-close>${L("Annuler")}</button><button class="btn primary">${L("Enregistrer")}</button></div></form>`);
   const qs = $("#l-quotes"), direct = () => $("#l-direct").hidden = !!$("[data-q=chosen]:checked", qs); direct();
-  box.onclick = e => { if (e.target.closest("[data-rm]")) e.target.closest(".pay").remove(); };
   qs.onclick = e => { if (e.target.closest("[data-rmq]")) { e.target.closest(".quote").remove(); direct(); } };
   qs.onchange = e => { if (e.target.dataset.q !== "chosen") return; if (e.target.checked) { $$("[data-q=chosen]", qs).forEach(x => x.checked = x === e.target); $("#l-status").value = "reserve"; } else if (val("l-status") === "reserve") $("#l-status").value = "devis"; direct(); };
   $("#l-quote").onclick = () => { qs.insertAdjacentHTML("beforeend", quote({ provider: "", contact: "", amount: 0, notes: "" })); if (val("l-status") === "idee") $("#l-status").value = "devis"; $$(".quote", qs).pop().querySelector("input").focus(); };
