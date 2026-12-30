@@ -60,9 +60,12 @@ def _lines(text):
     return "<br>".join(escape(text).splitlines())
 
 
-def _document(title, theme, css, body, extra="", lang="fr", photo=""):
-    """photo : adresse de l'image de la fête, en bandeau au-dessus du titre."""
+def _document(title, theme, css, body, extra="", lang="fr", photo="", frame=""):
+    """photo : adresse de l'image de la fête, en bandeau derrière le titre. frame : son cadrage, en attributs SVG car la page interdit les styles en ligne."""
     image = f'<img class="bandeau" src="{escape(photo)}" alt="">' if photo else ""
+    if photo and frame:
+        x, y, w, h = map(float, frame.split())
+        image = f'<svg class="bandeau" viewBox="0 0 3 2" aria-hidden="true"><image href="{escape(photo)}" x="{x}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="xMidYMid slice"/></svg>'
     return f"""<!DOCTYPE html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>{escape(title)}</title>{extra}
@@ -266,7 +269,7 @@ def join(event, lang="fr", closed=False, polls=(), known="", once="", error="", 
 {"" if first else _reply(event, v, lang)}
 <button class="button">{tr(lang, "M'inscrire")}</button></form>{_contact(event, lang)}
 <p class="small">{tr(lang, "Une seule inscription par foyer suffit. Vos réponses servent uniquement à organiser cette fête.")}</p></section>"""
-    return _document(event["title"], event["theme"], css, head + again + form, _og(event, lang, site and photo and site + photo), lang, photo)
+    return _document(event["title"], event["theme"], css, head + again + form, _og(event, lang, site and photo and site + photo), lang, photo, event["frame"])
 
 
 def _keep(house, link, sending, lang):
@@ -311,7 +314,7 @@ def invitation(event, house, closed=False, saved=False, error="", css="../style.
     asks = "" if closed else "".join(_poll(p, house, lang, "ok" if poll_ok == f"s{p['id']}" else "ko" if poll_ko == f"s{p['id']}" else "") for p in polls)
     device = f"""<section><details><summary>{tr(lang, "Ouvrir cette page sur un autre appareil")}</summary><p>{tr(lang, "Photographiez ce code avec l'autre appareil. Il contient votre lien personnel : ne le partagez pas.")}</p>
 <img class="qr" src="{escape(house["token"])}/qr.png" alt="{tr(lang, "QR code de votre lien personnel")}" loading="lazy"></details></section>""" if link and not (pending or fresh) else ""
-    return _document(event["title"], event["theme"], css, head + asks + form + (_share(share, house["token"], lang) if share else "") + device, _og(event, lang, site and photo and site + photo), lang, photo)
+    return _document(event["title"], event["theme"], css, head + asks + form + (_share(share, house["token"], lang) if share else "") + device, _og(event, lang, site and photo and site + photo), lang, photo, event["frame"])
 
 
 def subject(event, kind):

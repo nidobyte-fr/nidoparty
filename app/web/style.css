@@ -12,7 +12,7 @@ header { background:var(--deep); color:#fff; padding:52px 28px 32px; text-align:
 .mini { position:sticky; top:0; z-index:2; height:50px; margin-top:-50px; padding:0 18px; background:var(--deep); color:#fff; font-weight:600; line-height:50px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .lang { position:absolute; top:12px; right:14px; color:#fff; font-size:.9rem; padding:8px; } header { position:relative; }
 /* Le titre est posé sur le bas de l'image ; le dégradé le garde lisible quelle que soit la photo. */
-.bandeau { display:block; width:100%; min-height:240px; max-height:420px; object-fit:cover; }
+.bandeau { display:block; width:100%; min-height:240px; aspect-ratio:3/2; object-fit:cover; }
 .bandeau + header { margin-top:-170px; padding-top:76px; background:linear-gradient(transparent,color-mix(in srgb,var(--deep) 70%,transparent) 76px,var(--deep) 138px); text-shadow:0 1px 3px #0006; }
 .bandeau + header .lang { background:color-mix(in srgb,var(--deep) 80%,transparent); border-radius:8px; padding:4px 10px; }
 header p { margin:0 0 10px; overflow-wrap:anywhere; }

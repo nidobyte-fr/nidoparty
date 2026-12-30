@@ -68,3 +68,17 @@ def test_image_refusee_ou_retiree(host, guest, party, add):
     host.post(f"/api/events/{party}/picture", content=jpeg())
     host.delete(f"/api/events/{party}")
     assert not ctx.store.rows("SELECT * FROM pictures")
+
+
+def test_cadrage(host, guest, party, add):
+    _, token = add()
+    frame = lambda **f: host.put(f"/api/events/{party}/picture/frame", json={"x": 0, "y": -1, "w": 3, "h": 4} | f).status_code  # noqa: E731
+    assert frame() == 404 and "picture.jpg" not in host.get(f"/api/events/{party}/preview").text  # pas encore d'image
+    host.post(f"/api/events/{party}/picture", content=jpeg())
+    assert frame() == 200
+    for wrong in ({"y": -2.5}, {"x": 1}, {"w": 2}, {"h": 1}, {"w": 5000}, {"x": "a"}):
+        assert frame(**wrong) == 422
+    page = guest.get(f"/i/{token}").text
+    assert 'y="-1.0" width="3.0" height="4.0"' in page and "style=" not in page
+    host.post(f"/api/events/{party}/picture", content=jpeg(width=61))  # une autre image repart centrée
+    assert ctx.store.one("SELECT frame FROM events")["frame"] == "" and '<img class="bandeau"' in guest.get(f"/i/{token}").text

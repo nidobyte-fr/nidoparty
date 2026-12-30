@@ -69,6 +69,10 @@ dialog::backdrop { background:#0008; } .dlg { padding:18px 20px; } .foot { posit
 iframe { width:100%; height:62vh; border:1px solid var(--line); border-radius:8px; background:#fff; }
 .svc { border-top:1px solid var(--line); padding:12px 0; } .svc:first-of-type { border-top:0; } .svc > .row { flex-wrap:nowrap; align-items:flex-start; } .svc .list { margin-left:14px; } .svc .gauge { margin:8px 0; }
 .list > li > .item + .num { min-width:84px; } .list > li:has(.refund) { flex-wrap:wrap; } .refund { flex-basis:100%; }
+/* Cadrage de l'image : même bandeau, même dégradé et même titre que la page des invités sur un téléphone. */
+.crop { position:relative; width:min(390px,100%); aspect-ratio:3/2; margin:12px auto 0; overflow:hidden; border-radius:8px; cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; } .crop:active { cursor:grabbing; } .crop img { position:absolute; max-width:none; pointer-events:none; }
+.crop div { position:absolute; inset:auto 0 0; height:170px; padding:76px 20px 0; pointer-events:none; color:#fff; text-align:center; text-shadow:0 1px 3px #0006; background:linear-gradient(transparent,color-mix(in srgb,var(--deep) 70%,transparent) 76px,var(--deep) 138px); } .crop b { display:block; font-size:30px; line-height:1.12; margin-top:8px; }
+.shown { display:block; width:100%; max-width:340px; aspect-ratio:3/2; object-fit:cover; border-radius:8px; margin-top:12px; }
 .gauge { height:7px; border-radius:4px; background:var(--chip); overflow:hidden; margin-top:6px; } .gauge i { display:block; height:100%; background:var(--accent); }
 .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; } .quote { border:1px solid var(--line); border-radius:8px; padding:2px 12px 12px; margin-top:10px; } .quote:has([data-q=chosen]:checked) { border-color:var(--accent); background:var(--soft); }
 summary { cursor:pointer; } summary h2 { display:inline; } details[open] > summary { margin-bottom:6px; }
@@ -702,16 +706,40 @@ async function shrink(file) {
   }
   throw new Error("Image trop lourde : 2 Mo au plus");
 }
+// L'image couvre toujours le bandeau : on la fait glisser, et on l'agrandit pour choisir plus finement.
+const DEEP = { nuit: "#25255f", jardin: "#11452b", corail: "#7c2616", prune: "#4f1944" };
+async function cropForm() {
+  const e = E.event, image = new Image(); image.src = `api/events/${e.id}/picture.jpg?v=${e.picture}`; image.alt = "";
+  try { await image.decode(); } catch { throw new Error("Le serveur ne répond pas"); }
+  const ratio = image.naturalWidth / image.naturalHeight, base = ratio > 1.5 ? [2 * ratio, 2] : [3, 3 / ratio];  // taille qui couvre juste un bandeau de 3 sur 2
+  let [x, y, w] = e.frame ? e.frame.split(" ").map(Number) : [(3 - base[0]) / 2, (2 - base[1]) / 2, base[0]], zoom = Math.min(4, Math.max(1, w / base[0]));
+  open(`<div class="dlg"><h2>${L("Cadrer l'image")}</h2><p class="help">${L("Faites glisser l'image pour choisir la partie visible. Le titre est affiché comme sur un téléphone.")}</p>
+    <div class="crop" tabindex="0" role="group" aria-label="${L("Image à déplacer, aussi avec les flèches du clavier")}" style="--deep:${DEEP[e.theme]}"><div>${L("Invitation pour {name}", { name: L("Famille Exemple") })}<b>${esc(e.title)}</b></div></div>
+    <label class="f" style="max-width:390px;margin:14px auto 0">${L("Agrandir")}<input type="range" id="c-zoom" min="1" max="4" step="0.01" value="${zoom}"></label></div>
+    <div class="foot"><button class="btn" id="c-mid" style="margin-right:auto">${L("Recentrer")}</button><button class="btn" data-close>${L("Annuler")}</button><button class="btn primary" id="c-ok">${L("Enregistrer")}</button></div>`);
+  const box = $(".crop", dlg), size = () => [base[0] * zoom, base[1] * zoom], points = new Map(); box.prepend(image);
+  const draw = () => { const [w, h] = size(); x = Math.min(0, Math.max(3 - w, x)); y = Math.min(0, Math.max(2 - h, y)); Object.assign(image.style, { left: `${x / 3 * 100}%`, top: `${y / 2 * 100}%`, width: `${w / 3 * 100}%`, height: `${h / 2 * 100}%` }); };
+  const scale = z => { const old = zoom; zoom = Math.min(4, Math.max(1, z)); x = 1.5 - (1.5 - x) * zoom / old; y = 1 - (1 - y) * zoom / old; $("#c-zoom").value = zoom; draw(); };
+  const move = (dx, dy) => { x += dx; y += dy; draw(); }, gap = () => { const [a, b] = [...points.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  draw(); $("#c-zoom").oninput = ev => scale(+ev.target.value);
+  box.onpointerdown = ev => { box.setPointerCapture(ev.pointerId); points.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); };
+  box.onpointermove = ev => { const p = points.get(ev.pointerId); if (!p) return; const unit = 3 / box.clientWidth, far = points.size === 2 && gap(), dx = ev.clientX - p.x, dy = ev.clientY - p.y; p.x = ev.clientX; p.y = ev.clientY; move(dx * unit / points.size, dy * unit / points.size); if (far) scale(zoom * gap() / far); };
+  box.onpointerup = box.onpointercancel = ev => points.delete(ev.pointerId);
+  box.onkeydown = ev => { const step = { ArrowLeft: [-.05, 0], ArrowRight: [.05, 0], ArrowUp: [0, -.05], ArrowDown: [0, .05] }[ev.key]; if (step) { ev.preventDefault(); move(...step); } };
+  $("#c-mid").onclick = () => { zoom = 1; $("#c-zoom").value = 1; x = (3 - base[0]) / 2; y = (2 - base[1]) / 2; draw(); };
+  $("#c-ok").onclick = ev => busy(ev.target, async () => { const [w, h] = size(); await api(`events/${e.id}/picture/frame`, "PUT", { x, y, w, h }); dlg.close(); await reload(); toast("Cadrage enregistré"); });
+}
 function pictureCard() {
-  const e = E.event;
+  const e = E.event, src = `api/events/${e.id}/picture.jpg?v=${e.picture}`;
   return `<div class="card" id="e-pic"><h2>${L("Image de la fête")}</h2><p class="help">${L("Une photo ou une illustration, en bandeau en haut de la page des invités. Visible par toute personne qui a un lien.")}</p>
-    ${e.picture ? `<img src="api/events/${e.id}/picture.jpg?v=${e.picture}" alt="${L("Image de la fête")}" style="display:block;width:100%;max-width:340px;max-height:200px;object-fit:cover;border-radius:8px;margin-top:12px">` : `<button type="button" class="item" id="p-idea" style="margin-top:12px"><img src="api/illustration.jpg" alt="" style="display:block;width:100%;max-width:340px;border-radius:8px"><span class="btn" style="margin-top:8px">${L("Utiliser cette illustration")}</span></button>`}
-    <input type="file" id="p-file" accept="image/*" hidden><div class="row" style="margin-top:12px"><button type="button" class="btn ${e.picture ? "" : "primary"}" id="p-add">${L(e.picture ? "Changer l'image" : "Choisir mon image")}</button>${e.picture ? `<button type="button" class="btn danger" id="p-del">${L("Retirer")}</button>` : ""}</div></div>`;
+    ${e.picture ? `${e.frame ? `<svg class="shown" viewBox="0 0 3 2" role="img" aria-label="${L("Image de la fête")}"><image href="${src}" ${e.frame.split(" ").map((n, i) => `${["x", "y", "width", "height"][i]}="${n}"`).join(" ")} preserveAspectRatio="xMidYMid slice"/></svg>` : `<img class="shown" src="${src}" alt="${L("Image de la fête")}">`}` : `<button type="button" class="item" id="p-idea" style="margin-top:12px"><img src="api/illustration.jpg" alt="" style="display:block;width:100%;max-width:340px;border-radius:8px"><span class="btn" style="margin-top:8px">${L("Utiliser cette illustration")}</span></button>`}
+    <input type="file" id="p-file" accept="image/*" hidden><div class="row" style="margin-top:12px"><button type="button" class="btn ${e.picture ? "" : "primary"}" id="p-add">${L(e.picture ? "Changer l'image" : "Choisir mon image")}</button>${e.picture ? `<button type="button" class="btn" id="p-crop">${L("Cadrer l'image")}</button><button type="button" class="btn danger" id="p-del">${L("Retirer")}</button>` : ""}</div></div>`;
 }
 function bindPicture() {
   const saved = () => { if (edited) throw new Error("Enregistrez d'abord vos changements"); }, path = `events/${E.event.id}/picture`;
   $("#p-add").onclick = e => busy(e.target, async () => { saved(); $("#p-file").click(); });
-  $("#p-file").onchange = e => { const file = e.target.files[0]; e.target.value = ""; if (file) busy($("#p-add"), async () => { await api(path, "POST", await shrink(file)); await reload(); toast("Image enregistrée"); }); };
+  $("#p-file").onchange = e => { const file = e.target.files[0]; e.target.value = ""; if (file) busy($("#p-add"), async () => { await api(path, "POST", await shrink(file)); await reload(); toast("Image enregistrée"); await cropForm(); }); };
+  if ($("#p-crop")) $("#p-crop").onclick = e => busy(e.target, async () => { saved(); await cropForm(); });
   if ($("#p-idea")) $("#p-idea").onclick = () => busy($("#p-idea"), async () => { saved(); const r = await fetch("api/illustration.jpg"); if (!r.ok) throw new Error("Le serveur ne répond pas"); await api(path, "POST", await r.blob()); await reload(); toast("Image enregistrée"); });
   if ($("#p-del")) sure($("#p-del"), "Retirer l'image, confirmer", async () => { saved(); await api(path, "DELETE"); await reload(); toast("Image retirée"); });
 }

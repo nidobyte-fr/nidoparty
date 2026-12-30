@@ -83,7 +83,8 @@ signature et contact. Un message rappelle ce qui manque.
   soirée ? ». Vide, il devient « Un mot pour », suivi de votre signature.
 - **Image de la fête** : une photo ou une illustration, en bandeau derrière le titre. Elle est
   réduite avant l'envoi, et le lieu de la prise de vue est retiré. L'aperçu d'un lien partagé peut aussi la montrer.
-  Une illustration est proposée si vous n'avez pas d'image.
+  Une illustration est proposée si vous n'avez pas d'image. Le bandeau montre une partie de l'image, en 3 sur 2 : **Cadrer l'image**,
+  ouvert après chaque envoi, permet de la faire glisser et de l'agrandir, avec le titre par-dessus. Sans réglage, elle est centrée.
 - **Régimes et allergies** : une liste à cocher, avec une ligne libre pour préciser. Le bloc est replié, et s'ouvre seul si l'invité a déjà indiqué quelque chose.
 - **QR codes** : celui du lien d'inscription, à imprimer ou à montrer, se trouve en haut des onglets
   **Invités** et **Invitation**. Au bas de sa page, chaque invité a aussi le sien pour l'ouvrir sur un autre appareil.

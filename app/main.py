@@ -207,6 +207,20 @@ class Letter(BaseModel):
     text: text(1000, 1)
 
 
+class Frame(BaseModel):
+    """Place de l'image dans un bandeau de 3 sur 2, qu'elle couvre en entier."""
+    x: float = Field(le=0.001, ge=-1000)
+    y: float = Field(le=0.001, ge=-1000)
+    w: float = Field(gt=0, le=1000)
+    h: float = Field(gt=0, le=1000)
+
+    @model_validator(mode="after")
+    def covers(self):
+        if self.x + self.w < 2.999 or self.y + self.h < 1.999:
+            raise ValueError("l'image ne couvre pas le bandeau")
+        return self
+
+
 class Accept(BaseModel):
     into: int | None = None  # foyer déjà dans la liste, sinon l'inscription en devient un
 
@@ -522,7 +536,7 @@ def _save_picture(event_id, raw):
         raise HTTPException(400, str(err)) from err
     with ctx.store.tx():
         ctx.store.run("INSERT INTO pictures VALUES (?,?) ON CONFLICT(event_id) DO UPDATE SET data=excluded.data", event_id, data)
-        ctx.store.update("events", event_id, picture=hashlib.sha256(data).hexdigest()[:12])
+        ctx.store.update("events", event_id, picture=hashlib.sha256(data).hexdigest()[:12], frame="")
     return {"ok": True}
 
 
@@ -531,7 +545,15 @@ def delete_picture(event_id: int):
     _event(event_id)
     with ctx.store.tx():
         ctx.store.run("DELETE FROM pictures WHERE event_id=?", event_id)
-        ctx.store.update("events", event_id, picture="")
+        ctx.store.update("events", event_id, picture="", frame="")
+    return {"ok": True}
+
+
+@app.put("/api/events/{event_id}/picture/frame")
+def frame_picture(event_id: int, body: Frame):
+    if not _event(event_id)["picture"]:
+        raise HTTPException(404, "Élément introuvable, rechargez la page")
+    ctx.store.update("events", event_id, frame=" ".join(f"{n:.4f}" for n in (body.x, body.y, body.w, body.h)))
     return {"ok": True}
 
 
@@ -542,7 +564,7 @@ SAMPLE = {"id": 0, "token": "apercu", "name": "Famille Exemple", "adults": 2, "c
 def preview(event_id: int, kind: Literal["page", "invitation", "rappel", "sondage"] = "page"):
     event, votes = _event(event_id), polls.load(ctx.store, event_id, open_only=True)
     if kind == "page":
-        return HTMLResponse(pages.invitation(event, SAMPLE, css="../../style.css", polls=votes, lang=event["lang"], photo="picture.jpg"))
+        return HTMLResponse(pages.invitation(event, SAMPLE, css="../../style.css", polls=votes, lang=event["lang"], photo="picture.jpg" if event["picture"] else ""))
     _, _, html = pages.mail(event, SAMPLE, kind, "https://exemple.invalid/", [p["question"] for p in votes])
     return HTMLResponse(html)
 

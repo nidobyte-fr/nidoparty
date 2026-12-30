@@ -77,11 +77,12 @@ ADDED = [("events", "show_shares", "INTEGER NOT NULL DEFAULT 0"), ("events", "sm
          ("events", "ask", "TEXT NOT NULL DEFAULT ''"), ("events", "picture", "TEXT NOT NULL DEFAULT ''"),
          ("events", "join_token", "TEXT NOT NULL DEFAULT ''"), ("events", "join_open", "INTEGER NOT NULL DEFAULT 0"),
          ("events", "join_place", "INTEGER NOT NULL DEFAULT 0"), ("events", "end_day", "TEXT NOT NULL DEFAULT ''"), ("events", "notify", "INTEGER NOT NULL DEFAULT 1"),
-         ("polls", "groups", "TEXT NOT NULL DEFAULT '[]'"), ("events", "join_check", "INTEGER NOT NULL DEFAULT 1"), ("households", "pending", "INTEGER NOT NULL DEFAULT 0"),
+         ("events", "frame", "TEXT NOT NULL DEFAULT ''"), ("polls", "groups", "TEXT NOT NULL DEFAULT '[]'"), ("events", "join_check", "INTEGER NOT NULL DEFAULT 1"), ("households", "pending", "INTEGER NOT NULL DEFAULT 0"),
          ("mails", "channel", "TEXT NOT NULL DEFAULT 'mail'"), ("mails", "ref", "TEXT NOT NULL DEFAULT ''"),
          ("sharers", "pay_to", "TEXT NOT NULL DEFAULT ''"), ("sharers", "pay_url", "TEXT NOT NULL DEFAULT ''")]
 # ask : titre du champ libre de la réponse. join_* : lien commun d'inscription (join_check : l'organisateur valide chaque inscription). pending : inscription que l'organisateur n'a pas encore validée.
 # end_day : dernier jour, vide si la fête tient sur un jour. notify : l'appli peut écrire aux invités. groups : groupes à qui le sondage s'adresse, en JSON ; vide, tout le monde.
+# frame : cadrage de l'image, « x y largeur hauteur » dans un bandeau de 3 sur 2 ; vide, elle est centrée.
 # pay_to, pay_url : comment rembourser cette personne, numéro ou adresse mail Wero et lien de paiement.
 # Montants en centimes. Réponse : '' (pas encore), oui, non, peutetre. Mails : attente, encours, envoye, erreur.
 # Canal d'un message : mail, sms (passerelle), ou whatsapp et telephone (envoyé à la main, noté par l'organisateur).
