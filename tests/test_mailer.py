@@ -171,10 +171,14 @@ def test_mail_a_un_seul_foyer_refuse(host, add, party, smtp, ready):
 def test_envois_desactives_pour_une_fete(host, add, party, smtp, ready):
     house, _ = add(email="alex@exemple.fr")
     assert send(host, party, "invitation", house).json()["added"] == 1
-    assert host.put(f"/api/events/{party}", json={"title": "Fête", "notify": False}).status_code == 200
+    assert host.put(f"/api/events/{party}", json={"title": "Fête", "silent": "invitation inscription"}).status_code == 200
     assert last(house) is None  # ce qui attendait est annulé
     assert send(host, party, "invitation", house).status_code == 400
     assert host.post(f"/api/households/{house}/mail", json={"kind": "invitation", "text": "Bonjour"}).status_code == 400
+    assert send(host, party, "rappel", house).json()["added"] == 1  # les autres envois restent permis
+    assert host.put(f"/api/events/{party}", json={"title": "Fête", "silent": "invitation"}).status_code == 200 and last(house)["kind"] == "rappel"
+    assert host.put(f"/api/events/{party}", json={"title": "Fête", "silent": "invitation rappel"}).status_code == 200 and last(house) is None
+    assert host.put(f"/api/events/{party}", json={"title": "Fête", "silent": "autre"}).status_code == 422
     ctx.store.insert("mails", household_id=house, kind="invitation", channel="mail", status="attente", created=1, updated=1)
     ctx.mailer.step()
-    assert last(house)["status"] == "erreur" and "désactivés" in last(house)["message"] and not smtp.seen
+    assert last(house)["status"] == "erreur" and "désactivé" in last(house)["message"] and not smtp.seen

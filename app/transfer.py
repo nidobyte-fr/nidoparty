@@ -10,7 +10,8 @@ import re
 import time
 
 from . import VERSION, picture
-from .store import new_token
+from .sharing import WAYS
+from .store import KINDS, new_token
 
 FORMAT, EDITION = "nidoparty", 1
 MAX_SIZE = 40_000_000  # octets
@@ -109,6 +110,11 @@ def _add_party(store, party, models):
         event.pop(name, None)
     event["created"] = event.get("created") or time.time()
     event.setdefault("sharing", int(bool(party.get("sharers"))))  # absent d'un export de la 0.6.7
+    if "silent" not in event and party["event"].get("notify") == 0:  # export de la 0.6.8 : tout était coupé
+        event["silent"] = " ".join(KINDS)
+    ways = {k: event[k] for k in WAYS if k in event}
+    payee = models["payee"](**ways)
+    event |= {k: getattr(payee, k) for k in ways}
     token = event.pop("join_token", "")
     if token:  # le lien commun déjà partagé reste valable, sauf s'il sert déjà ici
         free = TOKEN.fullmatch(token) and not store.one("SELECT 1 FROM events WHERE join_token=?", token)
@@ -142,6 +148,8 @@ def _add_party(store, party, models):
                 values["groups"] = _groups(values.get("groups", "[]"))
                 values["winner"] = None
             ids[table][old] = store.insert(table, **values)
+    if not ways:  # export de la 0.6.8 ou d'avant
+        store.move_ways(event_id)
     for poll in party.get("polls", []):
         if poll.get("winner") is not None:
             store.update("polls", ids["polls"][poll["id"]], winner=ids["poll_options"][poll["winner"]])

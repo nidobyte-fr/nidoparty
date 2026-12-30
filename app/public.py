@@ -223,12 +223,14 @@ def _refund(token, raw):
     if not share or not share["lent"]:
         raise HTTPException(404)
     form = _form(house, raw)
-    to, url = (" ".join(form.get(k, [""])[0].replace("\x00", "").split()) for k in ("wero", "lien"))
+    to, pal, url = (" ".join(form.get(k, [""])[0].replace("\x00", "").split()) for k in ("wero", "paypal", "lien"))
     if url and "://" not in url:
         url = f"https://{url}"
-    good = len(to) <= 200 and len(url) <= 500 and re.fullmatch(sharing.PAY_URL, url)
+    pal = sharing.paypal(pal)
+    good = len(to) <= 200 and pal is not None and len(url) <= 500 and re.fullmatch(sharing.PAY_URL, url)
     if good:
-        ctx.store.update("sharers", share["id"], pay_to=to, pay_url=url)
+        me = ctx.store.one("SELECT host FROM sharers WHERE id=?", share["id"])
+        ctx.store.update(*(("events", event["id"]) if me["host"] else ("sharers", share["id"])), **sharing.ways(to, pal, url))
     return RedirectResponse(f"../{token}?{'ok' if good else 'ko'}=lien#frais", 303)
 
 
@@ -358,7 +360,7 @@ def _join(token, raw, request):
         if values:
             _save(house_id, values)
         personal = ctx.store.one("SELECT token FROM households WHERE id=?", house_id)["token"]
-        if event["notify"]:
+        if "inscription" not in event["silent"].split():
             _confirm(house_id, mail, reach)
         _joins[event["id"]] = recent + [time.time()]
         if TOKEN.fullmatch(once):

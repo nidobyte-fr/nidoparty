@@ -80,6 +80,7 @@ signature et contact. Un message rappelle ce qui manque.
   fête qui finit dans la nuit. Sans heure de début, l'agenda de l'invité reçoit des journées entières.
 - **Lieu** : la page ajoute un lien « Voir sur la carte », qui ouvre Google Maps. Écrivez l'adresse complète.
   Rien n'est envoyé à Google tant que l'invité ne touche pas ce lien.
+- **Où dormir** : facultatif, voir plus bas.
 - **Mot ou question aux invités** : le titre du champ libre de leur réponse, par exemple « Une chanson pour la
   soirée ? ». Vide, il devient « Un mot pour », suivi de votre signature.
 - **Signature** : le nom de qui invite. Il remplace « l'organisateur » partout où l'invité le lirait.
@@ -91,6 +92,27 @@ signature et contact. Un message rappelle ce qui manque.
 - **QR codes** : celui du lien d'inscription, à imprimer ou à montrer, se trouve en haut des onglets
   **Invités** et **Invitation**. Au bas de sa page, chaque invité a aussi le sien pour l'ouvrir sur un autre appareil.
   Ces images sont faites par NidoParty, sans service extérieur, et demandent l'adresse publique.
+
+### Où dormir
+
+Cochez **Aider les invités à trouver où dormir** dans **Réglages > Cette fête**, puis vérifiez le code postal et la ville,
+repris de l'adresse de la fête quand elle les contient. La page de chaque invité montre alors :
+
+- **vos adresses conseillées**, une par ligne, avec leurs liens cliquables ;
+- **des liens de recherche** : hôtels (Booking, Google Maps), maisons et appartements (Airbnb), gîtes et chambres d'hôtes
+  (Gîtes de France si vous collez son lien, sinon Google Maps), campings (Google Maps).
+
+Booking et Airbnb reçoivent la ville, les dates et le nombre de personnes : arrivée le premier jour, départ le dernier,
+ou le lendemain si la fête tient sur un jour. L'invité peut les changer sur le site. Google Maps ne reçoit que la ville.
+
+**Gîtes de France** désigne chaque commune par un numéro, que NidoParty ne peut pas deviner. Pour l'utiliser, dépliez
+**Ajouter Gîtes de France** dans les réglages, ouvrez leur liste des communes, touchez la vôtre et collez l'adresse de la page. Les
+boutons Gîtes et Chambres d'hôtes y mènent alors, dates et nombre de personnes compris. Changer de ville efface ce lien.
+
+Rien n'est envoyé à ces sites tant que l'invité n'ouvre pas un lien, et l'adresse de la fête n'y figure jamais. NidoParty
+ne réserve rien, ne touche aucune commission et ne connaît ni les prix ni les disponibilités. Ces sites peuvent changer la
+forme de leurs liens : il faut alors refaire la recherche sur place. Le bloc disparaît pour qui répond non, après la fête,
+et tant qu'une inscription à valider n'a pas accès au lieu.
 
 ## Langues
 
@@ -123,12 +145,16 @@ Invitation, avec `{nom}`, `{fete}`, `{date}` et `{lien}`.
 
 ## Réglages
 
-- **Cette fête** : date limite de réponse, messages aux invités, langue des invités, suppression de la fête.
+- **Cette fête** : date limite de réponse, messages aux invités, langue des invités, où dormir, partage des frais, suppression de la fête.
 - **Application** : adresse publique, envois automatiques, alertes. Ces réglages servent à toutes vos fêtes.
 
-Décochez **NidoParty peut écrire aux invités** pour qu'aucun mail ni SMS ne parte de NidoParty pour une fête, pas même le
-lien après une inscription. Les messages en attente sont annulés. Vous pouvez toujours écrire vous-même depuis votre
-appareil, et les alertes Free, qui n'écrivent qu'à vous, continuent.
+**Messages aux invités** règle chaque envoi à part, pour cette fête :
+
+- **part tout seul** : son lien personnel, à chaque personne qui s'inscrit ;
+- **part quand vous appuyez sur Envoyer** : les invitations, les rappels et les demandes d'avis sur les sondages.
+
+Un envoi décoché ne part plus de NidoParty, ni par mail ni par SMS, et ce qui attendait est annulé. Vous pouvez toujours écrire
+vous-même depuis votre appareil, et les alertes Free, qui n'écrivent qu'à vous, continuent.
 
 ## Vérification des envois automatiques
 
@@ -255,9 +281,16 @@ L'onglet indique aussi qui doit combien à qui, avec peu de virements.
 
 ### Se rembourser
 
-Vos propres moyens de paiement se règlent dans **Réglages > Cette fête > Pour vous rembourser** : le téléphone ou l'adresse mail
-que vous utilisez avec **Wero**, et un lien de paiement si vous en avez un, comme PayPal.me. Un invité qui a avancé de l'argent
+Vos propres moyens de paiement se règlent dans **Réglages > Cette fête > Comment vous rembourser** : le téléphone ou l'adresse mail
+que vous utilisez avec **Wero**, votre nom ou lien **PayPal.Me**, et un autre lien de paiement si vous en avez un. Un invité qui a avancé de l'argent
 indique les siens sur sa page. Ils sont montrés à ceux qui doivent de l'argent à cette personne, et à eux seuls.
+
+**Qui êtes-vous dans la liste ?** dit quel foyer est le vôtre : quand une dépense est payée par ce foyer, c'est à vous que les
+autres doivent leur part. Il est proposé d'office si un seul foyer est dans le groupe « Hôte ». Ce foyer est aussi proposé
+d'office dans une nouvelle dépense. Vos moyens de paiement restent les vôtres : se tromper de foyer n'efface pas ceux d'un invité.
+
+**Payer avec PayPal** ouvre la page PayPal.Me de la personne avec le montant dû, en euros, déjà rempli. Une adresse mail PayPal ne
+suffit pas : il faut avoir créé son lien PayPal.Me.
 
 NidoParty ne paie rien, ne contacte aucun service et ne peut pas vérifier qu'un numéro ou une adresse est bien inscrit à Wero.
 Wero ne publie pas de lien permanent pour payer un particulier : l'invité ouvre lui-même l'application de sa banque ou Wero,
@@ -265,7 +298,7 @@ puis indique le contact et le montant affichés.
 
 ### Ce que voit l'invité
 
-Avec **Montrer à chaque participant ce qu'il doit**, chacun voit sur sa page ce qu'il doit, à qui et comment payer, puis les dépenses
+Avec **Montrer à chacun ce qu'il doit**, chacun voit sur sa page ce qu'il doit, à qui et comment payer, puis les dépenses
 qu'il partage, qui les a payées et sa part. Il ne voit ni les autres dépenses, ni les comptes des autres. **J'ai payé** note le remboursement,
 marqué « annoncé par l'invité » : touchez **Bien reçu** après vérification, ou ouvrez-le pour le supprimer.
 Un invité qui ne partage aucune dépense ne voit rien.

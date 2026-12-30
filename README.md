@@ -15,6 +15,7 @@ Organise une fête à la maison : qui est invité, qui vient, combien ça coûte
 - **Alerte par SMS** à chaque réponse, pour les abonnés Free Mobile
 - **Sondages** pour choisir une date, un lieu ou autre chose
 - **Prestations et budget** : devis à comparer, prix par personne, acomptes et échéances
+- **Où dormir**, facultatif : vos adresses conseillées et des recherches d'hôtels, locations, gîtes et campings près de la fête
 - **Partage des frais** facultatif entre plusieurs foyers, avec les remboursements à faire
 
 La page de l'organisateur et celles des invités sont servies par deux serveurs

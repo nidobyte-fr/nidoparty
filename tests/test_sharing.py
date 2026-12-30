@@ -169,11 +169,14 @@ def test_l_invite_dit_comment_le_rembourser(host, guest, party, friends, add):
     assert "Comment vous rembourser" in guest.get(f"/i/{token}").text
     assert save(wero="06 00", lien="paypal.me/alex").headers["location"] == f"../{token}?ok=lien#frais"
     page = guest.get(f"/i/{debtor}").text
-    assert "06 00" in page and 'href="https://paypal.me/alex"' in page and "<small>paypal.me</small>" in page
-    for wrong in ("javascript://x", "http://paypal.me/x", "https://paypal.me@pirate.fr/x", "https://a b", "https://" + "x" * 500):
+    assert "06 00" in page and 'href="https://paypal.me/alex/10EUR"' in page and "<small>paypal.me/alex</small>" in page
+    for wrong in ("javascript://x", "http://exemple.fr/x", "https://paypal.me@pirate.fr/x", "https://a b", "https://" + "x" * 500):
         assert "ko=lien" in save(lien=wrong).headers["location"], wrong
-    assert "Lien refusé" in guest.get(f"/i/{token}?ko=lien").text
-    assert ctx.store.one("SELECT pay_to, pay_url FROM sharers WHERE id=?", alex) == {"pay_to": "06 00", "pay_url": "https://paypal.me/alex"}
+    assert "Non enregistré" in guest.get(f"/i/{token}?ko=lien").text
+    assert ctx.store.one("SELECT pay_to, pay_pal, pay_url FROM sharers WHERE id=?", alex) == {"pay_to": "06 00", "pay_pal": "alex", "pay_url": ""}
+    assert "ko=lien" in save(paypal="alex@exemple.fr").headers["location"] and "ok=lien" in save(paypal="@alex_2", lien="https://exemple.fr/x").headers["location"]
+    page = guest.get(f"/i/{debtor}").text
+    assert "paypal.me/alex_2/10EUR" in page and 'href="https://exemple.fr/x"' in page
 
 
 def test_partage_desactive(host, guest, party, friends):
@@ -197,12 +200,59 @@ def test_moyens_de_paiement_de_l_organisateur(host, guest, party, friends, add):
     assert put(sharer_id=camille, pay_to="camille@exemple.fr").status_code == 200 and "camille@exemple.fr" in guest.get(f"/i/{token}").text
     house, _ = add(name="Les hôtes", adults=2)
     assert put(household_id=house, pay_to="hote@exemple.fr").status_code == 200  # rejoint le partage
-    assert seen() == {"Camille": (0, "camille@exemple.fr"), "Alex et Sam": (0, ""), "Dominique": (0, ""), "Les hôtes": (1, "hote@exemple.fr")}
+    assert seen() == {"Camille": (0, ""), "Alex et Sam": (0, ""), "Dominique": (0, ""), "Les hôtes": (1, "hote@exemple.fr")}
     assert put(household_id=house, pay_to="autre@exemple.fr").status_code == 200 and len(seen()) == 4
     assert put().status_code == 200 and not any(h for h, _ in seen().values())
     far = host.post("/api/events", json={"title": "Autre"}).json()["id"]
     assert host.put(f"/api/events/{far}/payee", json={"sharer_id": dom}).status_code == 404 and host.put(f"/api/events/{far}/payee", json={"household_id": house}).status_code == 404
     assert put(sharer_id=camille, pay_url="javascript:alert(1)").status_code == 422
+
+
+def test_se_tromper_de_foyer_ne_perd_rien(host, guest, party, friends):
+    """Les moyens de paiement de l'organisateur ne remplacent jamais ceux qu'un invité a indiqués."""
+    (camille, alex, _), token = friends
+    spend(host, party, alex, [camille, alex], 3000)
+    reveal(host, party)
+    assert "ok=lien" in guest.post(f"/i/{token}/remboursement", data={"wero": "contact-alex"}).headers["location"]
+    ways = lambda: {s["name"]: s["pay_to"] for s in host.get(f"/api/events/{party}").json()["sharing"]["sharers"]}  # noqa: E731
+    put = lambda who: host.put(f"/api/events/{party}/payee", json={"sharer_id": who, "pay_to": "contact-hote", "pay_pal": "https://paypal.me/hote"})  # noqa: E731
+    put(alex)  # par erreur
+    assert ways()["Alex et Sam"] == "contact-hote" and "contact-alex" not in guest.get(f"/i/{token}").text
+    put(camille)
+    assert ways() == {"Camille": "contact-hote", "Alex et Sam": "contact-alex", "Dominique": ""}
+    assert ctx.store.one("SELECT pay_pal FROM events WHERE id=?", party)["pay_pal"] == "hote"
+
+
+def test_l_organisateur_sur_sa_page_d_invite(host, guest, party, friends):
+    (_, alex, dom), token = friends
+    spend(host, party, alex, [dom, alex], 3000)
+    reveal(host, party)
+    host.put(f"/api/events/{party}/payee", json={"sharer_id": alex, "pay_to": "ancien"})
+    guest.post(f"/i/{token}/remboursement", data={"wero": "nouveau"})
+    assert ctx.store.one("SELECT pay_to FROM events WHERE id=?", party)["pay_to"] == "nouveau" and 'value="nouveau"' in guest.get(f"/i/{token}").text
+
+
+@pytest.mark.parametrize("given, name", [("", ""), ("camille", "camille"), ("@camille", "camille"), ("paypal.me/Camille", "Camille"), ("https://www.paypal.me/camille/25", "camille"),
+                                         ("https://www.paypal.com/paypalme/camille", "camille"), ("https://paypal.com/fr/paypalme/camille", "camille"), ("camille@exemple.fr", None),
+                                         ("https://exemple.fr/camille", None), ("paypal.me", None), ("https://paypal.me/", None), ("a b", None)])
+def test_nom_paypal(given, name):
+    assert sharing.paypal(given) == name
+
+
+def test_base_de_la_0_6_8(tmp_path):
+    path = str(tmp_path / "ancienne.db")
+    old = Store(path)
+    for title, notify in (("Muette", 0), ("Bavarde", 1)):
+        old.insert("events", title=title, created=1.0, notify=notify)
+    old.insert("sharers", event_id=1, name="Hôte", host=1, pay_to="06", pay_url="https://paypal.me/hote/")
+    old.insert("sharers", event_id=1, name="Alex", pay_url="https://exemple.fr/a")
+    for table, column in (("events", "silent"), ("events", "pay_to"), ("events", "pay_pal"), ("events", "pay_url"), ("sharers", "pay_pal")):
+        old.run(f"ALTER TABLE {table} DROP COLUMN {column}")
+    old.close()
+    new = Store(path)
+    assert [tuple(e.values()) for e in new.rows("SELECT silent, pay_to, pay_pal, pay_url FROM events ORDER BY id")] == [("inscription invitation rappel sondage", "06", "hote", ""), ("", "", "", "")]
+    assert [tuple(s.values()) for s in new.rows("SELECT pay_to, pay_pal, pay_url FROM sharers ORDER BY id")] == [("", "", ""), ("", "", "https://exemple.fr/a")]
+    new.close()
 
 
 def test_partage_commence_reste_en_service(tmp_path):

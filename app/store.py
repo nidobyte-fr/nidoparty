@@ -9,6 +9,8 @@ import sqlite3
 import threading
 import time
 
+from . import sharing
+
 # Toute somme d'argent de la fête est une dépense, à payer ou payée. Rattachée à une prestation (line_id), c'en est un paiement. Partagée
 # (expense_for), elle compte dans les soldes une fois payée. Un remboursement va de payer_id à la personne d'expense_for ; declared : annoncé
 # par l'invité, pas encore vérifié par l'organisateur.
@@ -80,13 +82,20 @@ ADDED = [("events", "show_shares", "INTEGER NOT NULL DEFAULT 0"), ("events", "sm
          ("events", "frame", "TEXT NOT NULL DEFAULT ''"), ("polls", "groups", "TEXT NOT NULL DEFAULT '[]'"), ("events", "join_check", "INTEGER NOT NULL DEFAULT 1"), ("households", "pending", "INTEGER NOT NULL DEFAULT 0"),
          ("mails", "channel", "TEXT NOT NULL DEFAULT 'mail'"), ("mails", "ref", "TEXT NOT NULL DEFAULT ''"),
          ("sharers", "pay_to", "TEXT NOT NULL DEFAULT ''"), ("sharers", "pay_url", "TEXT NOT NULL DEFAULT ''"),
-         ("events", "sharing", "INTEGER NOT NULL DEFAULT 0"), ("sharers", "host", "INTEGER NOT NULL DEFAULT 0"), ("expense_for", "parts", "INTEGER NOT NULL DEFAULT 0")]
+         ("events", "sharing", "INTEGER NOT NULL DEFAULT 0"), ("sharers", "host", "INTEGER NOT NULL DEFAULT 0"), ("expense_for", "parts", "INTEGER NOT NULL DEFAULT 0"),
+         ("events", "lodging", "INTEGER NOT NULL DEFAULT 0"), ("events", "lodging_town", "TEXT NOT NULL DEFAULT ''"), ("events", "lodging_list", "TEXT NOT NULL DEFAULT ''"),
+         ("events", "lodging_gites", "TEXT NOT NULL DEFAULT ''"), ("events", "silent", "TEXT NOT NULL DEFAULT ''"), ("sharers", "pay_pal", "TEXT NOT NULL DEFAULT ''"),
+         *(("events", name, "TEXT NOT NULL DEFAULT ''") for name in sharing.WAYS)]
+KINDS = ("inscription", "invitation", "rappel", "sondage")  # ce que l'appli peut envoyer aux invités
 # ask : titre du champ libre de la réponse. join_* : lien commun d'inscription (join_check : l'organisateur valide chaque inscription). pending : inscription que l'organisateur n'a pas encore validée.
-# end_day : dernier jour, vide si la fête tient sur un jour. notify : l'appli peut écrire aux invités. groups : groupes à qui le sondage s'adresse, en JSON ; vide, tout le monde.
+# end_day : dernier jour, vide si la fête tient sur un jour. silent : ce que l'appli n'envoie pas aux invités, parmi KINDS (notify, jusqu'à la 0.6.8, coupait tout). groups : groupes à qui le sondage s'adresse, en JSON ; vide, tout le monde.
 # frame : cadrage de l'image, « x y largeur hauteur » dans un bandeau de 3 sur 2 ; vide, elle est centrée.
 # parts : pour combien ce participant compte dans cette dépense ; 0, comme indiqué dans sharers.
+# lodging : aider les invités à se loger, près de lodging_town. lodging_list : adresses conseillées, une par ligne.
+# lodging_gites : numéro de cette ville sur gites-de-france.com, repris du lien collé par l'organisateur.
 # sharing : le partage des frais sert pour cette fête. host : ce participant est l'organisateur.
-# pay_to, pay_url : comment rembourser cette personne, numéro ou adresse mail Wero et lien de paiement.
+# pay_to, pay_pal, pay_url : comment rembourser cette personne, contact Wero, nom PayPal.Me et autre lien. Ceux de l'organisateur sont dans events :
+# changer de foyer par erreur n'écrase ni ne garde rien chez un invité.
 # Montants en centimes. Réponse : '' (pas encore), oui, non, peutetre. Mails : attente, encours, envoye, erreur.
 # Canal d'un message : mail, sms (passerelle), ou whatsapp et telephone (envoyé à la main, noté par l'organisateur).
 SETTINGS = {"public_url": "", "smtp_host": "", "smtp_port": 587, "smtp_security": "starttls", "smtp_user": "", "smtp_password": "",
@@ -115,9 +124,21 @@ class Store:
                 self.run(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
                 if column == "sharing":  # le partage déjà commencé reste en service
                     self.run("UPDATE events SET sharing=1 WHERE id IN (SELECT event_id FROM sharers)")
+                if column == "silent":
+                    self.run("UPDATE events SET silent=? WHERE NOT notify", " ".join(KINDS))
+                if (table, column) == ("events", "pay_url"):
+                    self.move_ways()
         self._one_ledger()
         # Un SMS en cours a un identifiant : son suivi reprend. Un mail coupé par un redémarrage a pu aboutir : il n'est pas refait tout seul.
         self.run("UPDATE mails SET status='erreur', message='Envoi interrompu, peut-être reçu' WHERE status='encours' AND channel='mail'")
+
+    def move_ways(self, event_id=None):
+        """Jusqu'à la 0.6.8, les moyens de paiement de l'organisateur étaient sur son foyer, et PayPal dans le lien de paiement."""
+        for s in self.rows("SELECT * FROM sharers WHERE ? IS NULL OR event_id=?", event_id, event_id):
+            ways = sharing.ways(s["pay_to"], s["pay_pal"], s["pay_url"])
+            if s["host"]:
+                self.update("events", s["event_id"], **ways)
+            self.update("sharers", s["id"], **dict.fromkeys(ways, "") if s["host"] else ways)
 
     def _one_ledger(self):
         """Jusqu'à la 0.6.6, les paiements des prestations et les dépenses partagées étaient deux listes sans lien : elles n'en font plus qu'une."""
