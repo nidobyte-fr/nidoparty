@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NidoParty</title>
 <link rel="manifest" href="api/manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" href="api/icon/icon.svg" type="image/svg+xml">
@@ -24,7 +24,11 @@ main { max-width:1080px; margin:0 auto; padding:12px 16px 40px; }
 .top { display:flex; align-items:center; gap:10px; margin-bottom:4px; flex-wrap:wrap; } .muted { color:var(--muted); } .small { font-size:.87rem; }
 html { overscroll-behavior-x:none; } main { touch-action:pan-y pinch-zoom; min-height:100dvh; } nav { touch-action:auto; position:sticky; top:0; z-index:5; background:var(--bg); display:flex; gap:2px; border-bottom:1px solid var(--line); margin-bottom:12px; overflow-x:auto; }
 nav button { border:0; background:none; padding:10px 13px; min-height:44px; color:var(--muted); font-weight:600; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap; }
-nav button[aria-selected=true] { color:var(--accent); border-color:var(--accent); }
+nav button[aria-selected=true] { color:var(--accent); border-color:var(--accent); } nav .ic { display:none; }
+/* Téléphone : onglets fixés en bas de l'écran, au-dessus de la barre de geste. */
+@media (max-width:640px) { nav { position:fixed; inset:auto 0 0; margin:0; gap:0; overflow:visible; border-bottom:0; border-top:1px solid var(--line); background:var(--card); padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left)); }
+  nav button { flex:1 1 auto; min-width:0; min-height:54px; padding:5px 1px 4px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; border:0; font-size:clamp(9.5px,2.75vw,12px); line-height:1.2; } nav .ic { display:block; width:22px; height:22px; margin:0; }
+  .top { margin-bottom:12px; } main { padding-bottom:calc(76px + env(safe-area-inset-bottom)); } #toast { bottom:calc(70px + env(safe-area-inset-bottom)); } }
 .btn { border:1px solid var(--line); background:var(--card); border-radius:8px; padding:5px 12px; min-height:36px; cursor:pointer; text-decoration:none; color:inherit; display:inline-flex; align-items:center; gap:7px; font-size:.95rem; } .btn:hover { border-color:var(--accent); }
 .btn.primary { background:var(--fill); border-color:var(--fill); color:var(--on); font-weight:600; } .btn.danger { color:var(--err); } .btn:disabled { opacity:.55; cursor:default; }
 .btn[aria-pressed=true] { background:var(--soft); border-color:var(--accent); color:var(--accent); font-weight:600; }
@@ -248,7 +252,7 @@ async function load(id) {
   $("#name").textContent = document.title = S.name; version(S.version);
   $("#events").innerHTML = S.events.map(e => `<option value="${e.id}" ${e.id === E.event.id ? "selected" : ""}>${esc(e.title)}</option>`).join("");
   $("#events").hidden = S.events.length < 2; $("#new").hidden = !S.events.length; $("#tabs").hidden = !E;
-  $("#tabs").innerHTML = Object.entries(TABS).map(([k, v]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${L(v)}</button>`).join("");
+  $("#tabs").innerHTML = Object.entries(TABS).map(([k, v]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${icon(k)}<span>${L(v)}</span></button>`).join("");
 }
 function store(k, v) { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } }
 const appSettings = () => { part = "app"; show("settings"); };
@@ -259,7 +263,7 @@ function show(t = tab) {
 }
 async function start(id) { await load(id); show(); }
 const reload = async () => { await load(); show(); };
-$("#tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; busy(null, reload); } };
+$("#tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; busy(null, async () => { await reload(); scrollTo(0, 0); }); } };
 // Glisser le doigt passe à l'onglet voisin, sauf depuis le champ en cours de saisie, une zone qui défile sur le côté ou le bord de l'écran (geste retour du téléphone).
 let edited = false, swipe = null;
 const slides = el => { for (; el && el !== document.body; el = el.parentElement) if (el.matches("nav,dialog,:is(input,select,textarea):focus") || (el.scrollWidth > el.clientWidth && /auto|scroll/.test(getComputedStyle(el).overflowX))) return true; return false; };
@@ -384,7 +388,9 @@ function guests() {
 const smsPending = () => E.households.some(h => h.mail?.channel === "sms" && ["attente", "encours"].includes(h.mail.status));
 const smsPaused = () => S.sms.paused ? `<p class="note err row"><span class="grow">${L("Envoi des SMS arrêté : {reason}.", { reason: esc(T(S.sms.paused)) })}</span><button type="button" class="btn" data-resume>${L("Reprendre")}</button></p>` : "";
 const bindResume = () => $$("[data-resume]").forEach(b => b.onclick = () => busy(b, async () => { await api("sms/resume", "POST"); await reload(); toast("Envoi des SMS repris"); }));
-const ICONS = { adult: "M12 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM5 20c0-4 3-6 7-6s7 2 7 6", child: "M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 5c-.5-2 1.500-3 3-2M9 12h.01M15 12h.01M9 16c1.500 1.500 4.500 1.500 6 0", phone: "M6.500 3.500h3l1.500 4.500-2 1.500a11 11 0 0 0 5.500 5.500l1.500-2 4.500 1.500v3a2 2 0 0 1-2 2A15.500 15.500 0 0 1 4.500 5.500a2 2 0 0 1 2-2z", whatsapp: "M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.6-4.3A8.5 8.5 0 1 1 20.5 11.5zM9 8.5c0 3.5 3 6.5 6.5 6.5", telephone: "M4 4.5h16v11.5H10l-4.5 4v-4H4zM8.500 10h.01M12 10h.01M15.500 10h.01", mail: "M3.500 5.500h17v13h-17zM4 6.500l8 6.500 8-6.500",
+const ICONS = { home: "M4 11l8-7 8 7v9h-5.500v-5.500h-5V20H4z", guests: "M9 11.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 19.500c0-3.500 2.500-5.500 6.500-5.500s6.500 2 6.500 5.500M16 5a3.500 3.500 0 0 1 0 6.500M18 14.300c2.200.7 3.500 2.500 3.500 5.200", polls: "M5 20v-7M12 20V4M19 20V9",
+  budget: "M8 5H5.500v15.500h13V5H16M8.500 3.500h7V7h-7zM8.500 12h7M8.500 16h5", shares: "M3.500 7.500v12h17v-12zM3.500 7.500l12-4v4M16 13.500h1", event: "M3.500 5.500h17v13h-17zM4 6.500l8 6.500 8-6.500", settings: "M4 7h9M17 7h3M4 17h3M11 17h9M15 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+  adult: "M12 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM5 20c0-4 3-6 7-6s7 2 7 6", child: "M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 5c-.5-2 1.500-3 3-2M9 12h.01M15 12h.01M9 16c1.500 1.500 4.500 1.500 6 0", phone: "M6.500 3.500h3l1.500 4.500-2 1.500a11 11 0 0 0 5.500 5.500l1.500-2 4.500 1.500v3a2 2 0 0 1-2 2A15.500 15.500 0 0 1 4.500 5.500a2 2 0 0 1 2-2z", whatsapp: "M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.6-4.3A8.5 8.5 0 1 1 20.5 11.5zM9 8.5c0 3.5 3 6.5 6.5 6.5", telephone: "M4 4.5h16v11.5H10l-4.5 4v-4H4zM8.500 10h.01M12 10h.01M15.500 10h.01", mail: "M3.500 5.500h17v13h-17zM4 6.500l8 6.500 8-6.500",
   share: "M12 15V3.500M8 7l4-3.500L16 7M6 11H4.5v9.500h15V11H18", copy: "M9 9h11v11H9zM5.500 15H4V4h11v1.500", go: "M9 5l7 7-7 7", send: "M20.500 3.500L3 10.500l7 3 3 7zM10 13.500l4.5-4.5" };
 const icon = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg>`;
 // Un ordinateur n'envoie pas de SMS : la ligne reste visible, grisée. Un iPad se présente comme un Mac, avec un écran tactile.
