@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.9
+
+- **Où dormir** : une case dans Réglages > Cette fête ajoute à la page des invités vos adresses conseillées et des recherches
+  d'hôtels, locations, gîtes, chambres d'hôtes et campings, avec la ville, les dates et le nombre de personnes. Rien n'est
+  envoyé à ces sites avant que l'invité ouvre un lien, et l'adresse de la fête n'y figure jamais.
+- **PayPal** : un champ à côté de Wero, pour vous et pour vos invités. Le bouton de paiement s'ouvre avec le montant dû. Un lien
+  PayPal.Me déjà saisi est repris.
+- **Messages aux invités** : un réglage par type d'envoi (lien après une inscription, invitations, rappels, sondages). Une fête
+  où tous les envois étaient coupés le reste.
+- **Partage des frais** : réglages plus clairs, et « Qui êtes-vous dans la liste ? » prérempli quand un seul foyer est dans le
+  groupe « Hôte ».
+- **Correction** : enregistrer vos moyens de paiement sur le mauvais foyer ne remplace plus ceux de ce foyer.
+
 ## 0.6.8
 
 - **Correction** : la fiche d'une prestation s'enregistre de nouveau, et **Ajouter un devis** répond.
