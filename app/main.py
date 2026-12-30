@@ -226,6 +226,7 @@ class Join(BaseModel):
     open: bool
     show_place: bool = False
     check: bool = True
+    reach: bool = False
     renew: bool = False
 
 
@@ -356,6 +357,7 @@ class Expense(BaseModel):
     due: Day = ""
     paid: bool = True
     payer_id: int | None = None
+    gather: bool = False  # à payer : cette personne collecte d'abord les parts, au lieu d'avancer l'argent
     line_id: int | None = None  # prestation dont c'est un paiement
     shared_by: list[int] = Field([], max_length=500)  # vide : pas de partage
     # Autre façon de les désigner, par foyer ou par nom : ils deviennent participants à l'enregistrement.
@@ -364,12 +366,15 @@ class Expense(BaseModel):
 
     @model_validator(mode="after")
     def whole(self):
+        self.gather = self.gather and not self.paid and self.kind == "frais"
         if self.kind == "remboursement":
             self.paid, self.line_id, self.due = True, None, ""
             if self.payer_id is None or len(set(self.shared_by)) != 1 or self.payer_id in self.shared_by:
                 raise ValueError("un remboursement va d'une personne à une autre")
         elif not self.paid:
-            self.payer_id, self.day = None, ""
+            self.day = ""
+            if not (self.shared_by or self.shared):  # partagée, elle peut être avancée ou collectée par quelqu'un : les autres lui doivent leur part
+                self.payer_id = self.payer = None
         elif (self.shared_by or self.shared) and self.payer_id is None and self.payer is None:
             raise ValueError("une dépense partagée et payée a un payeur")
         return self
@@ -540,7 +545,7 @@ def set_join(event_id: int, body: Join):
     """Ouvre ou ferme les inscriptions par le lien commun. renew : l'ancien lien cesse de marcher."""
     with ctx.store.lock:
         token = _event(event_id)["join_token"]
-        ctx.store.update("events", event_id, join_open=body.open, join_place=body.show_place, join_check=body.check, join_token=new_token() if body.renew or not token else token)
+        ctx.store.update("events", event_id, join_open=body.open, join_place=body.show_place, join_check=body.check, join_reach=body.reach, join_token=new_token() if body.renew or not token else token)
     return {"ok": True}
 
 
@@ -983,7 +988,7 @@ def _save_expense(event_id, body, expense_id=None):
             if who is None:
                 raise HTTPException(400, "Participant inconnu, rechargez la page")
             parts[who] = share.parts
-        if body.payer and data["paid"]:
+        if body.payer:
             data["payer_id"] = _who(event_id, body.payer)
         known = {r["id"] for r in ctx.store.rows("SELECT id FROM sharers WHERE event_id=?", event_id)}
         if not (set(parts) | {data["payer_id"]}) - {None} <= known or data["paid"] and parts and data["payer_id"] is None:

@@ -55,7 +55,8 @@ Comme le formulaire est public, un même destinataire reçoit un message par jou
 jour en tout. La page n'annonce l'envoi que s'il est prévu ou fait.
 
 **Réglages > Cette fête > Inscriptions par un lien commun** dit qui peut s'inscrire : personne, toute personne qui a le lien après votre
-accord, ou librement. La fenêtre du lien d'inscription montre et change les mêmes réglages.
+accord, ou librement. **Téléphone ou adresse mail obligatoire** refuse une inscription sans l'un ou l'autre ; seule la forme est vérifiée, pas que
+le numéro ou l'adresse existe. La fenêtre du lien d'inscription montre et change les mêmes réglages.
 
 Avec **après mon accord**, l'inscription apparaît en tête de la liste des **Invités** avec le statut **En attente**, et
 ne compte ni dans les totaux ni dans les sondages avant votre accord :
@@ -286,9 +287,18 @@ Dans chaque dépense, **Partager cette dépense** montre la liste de vos foyers 
 ceux de la dernière dépense partagée. Un foyer compte pour son nombre d'adultes, que vous pouvez corriger pour cette dépense :
 un foyer qui compte pour 2 paie deux fois plus qu'une personne seule. Le tableau donne ensuite pour chacun :
 
-- **A payé** : ce qu'il a avancé pour les dépenses partagées ;
-- **Sa part** : ce qu'il doit prendre à sa charge dans celles qui sont déjà payées ;
+- **A payé ou va payer** : les dépenses partagées qu'il a payées, ou dont il avance l'argent ou réunit les parts ;
+- **Sa part** : ce qu'il doit prendre à sa charge dans celles qui sont payées, avancées ou collectées ;
 - **Sa part à venir** : la même chose pour celles qui restent à payer. Elle ne crée pas encore de dette.
+
+Pour une dépense encore **À payer**, **Quand demander leur part aux autres ?** propose trois cas :
+
+- **Plus tard** : chacun lit sa part « à prévoir » sur sa page, et ne doit rien ;
+- **Quelqu'un avance l'argent** : chacun doit dès maintenant sa part à cette personne, vous ou un autre foyer ;
+- **On réunit l'argent avant de payer** : chacun verse d'abord sa part à la personne choisie, qui paie ensuite.
+
+Notez ensuite la dépense **Payé** par cette même personne : les parts déjà versées ne sont pas redemandées. Si c'est quelqu'un
+d'autre qui a payé, NidoParty calcule ce qui doit lui être rendu.
 
 L'onglet indique aussi qui doit combien à qui, avec peu de virements.
 
@@ -311,7 +321,7 @@ puis indique le contact et le montant affichés.
 
 ### Ce que voit l'invité
 
-Avec **Montrer à chacun ce qu'il doit**, chacun voit sur sa page ce qu'il doit, à qui et comment payer, puis les dépenses
+Avec **Montrer à chacun ce qu'il doit**, chacun voit sur sa page ce qu'il doit, à qui et comment payer, ce qui reste à prévoir, puis les dépenses
 qu'il partage, qui les a payées et sa part. Il ne voit ni les autres dépenses, ni les comptes des autres. **J'ai payé** note le remboursement,
 marqué « annoncé par l'invité » : touchez **Bien reçu** après vérification, ou ouvrez-le pour le supprimer.
 Un invité qui ne partage aucune dépense ne voit rien.
