@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+PAY_URL = r"^(https://[^\s/@]+(/\S*)?)?$"  # sans « @ » avant le chemin : l'adresse affichée est bien celle qui s'ouvre
+
 
 def split(amount, parts):
     """Répartit un montant selon des parts {id: nombre}, au centime près : la somme retombe toujours sur le montant."""
@@ -69,4 +71,4 @@ def for_household(shared, house_id):
             moves.append({"out": out, "amount": m["amount"], **{k: people[m["to" if out else "from"]][k] for k in ("id", "name", "pay_to", "pay_url")}})
     done = [{"out": e["payer_id"] == me["id"], "amount": e["amount"], "declared": bool(e["declared"]), "name": people[e["for"][0] if e["payer_id"] == me["id"] else e["payer_id"]]["name"]}
             for e in mine if e["kind"] == "remboursement"]
-    return {"id": me["id"], "owed": me["owed"], "paid": me["paid"], "costs": costs, "moves": moves, "done": done}
+    return {"id": me["id"], "pay_to": me["pay_to"], "pay_url": me["pay_url"], "lent": me["paid"] > 0 or any(not m["out"] for m in moves), "owed": me["owed"], "paid": me["paid"], "costs": costs, "moves": moves, "done": done}

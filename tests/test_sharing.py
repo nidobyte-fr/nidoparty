@@ -155,3 +155,22 @@ def test_reprise_des_anciens_paiements(tmp_path):
         assert store.rows("PRAGMA foreign_key_check") == [] and store.one("PRAGMA foreign_keys")["foreign_keys"] == 1
         assert not store.one("SELECT 1 FROM sqlite_master WHERE name='payments'") and re.search(r"REFERENCES expenses\(", store.one("SELECT sql FROM sqlite_master WHERE name='expense_for'")["sql"])
         store.close()
+
+
+def test_l_invite_dit_comment_le_rembourser(host, guest, party, friends, add):
+    (camille, alex, _), token = friends
+    house, debtor = add(name="Lou")
+    lou = host.post(f"/api/events/{party}/sharers", json={"name": "Lou", "household_id": house}).json()["id"]
+    save = lambda who=token, **f: guest.post(f"/i/{who}/remboursement", data=f)  # noqa: E731
+    spend(host, party, alex, [alex, lou], 3000)
+    assert save(wero="06").status_code == 404  # partage non montré
+    reveal(host, party)
+    assert save(debtor, wero="06").status_code == 404 and "Comment vous rembourser" not in guest.get(f"/i/{debtor}").text  # n'a rien avancé
+    assert "Comment vous rembourser" in guest.get(f"/i/{token}").text
+    assert save(wero="06 00", lien="paypal.me/alex").headers["location"] == f"../{token}?ok=lien#frais"
+    page = guest.get(f"/i/{debtor}").text
+    assert "06 00" in page and 'href="https://paypal.me/alex"' in page and "<small>paypal.me</small>" in page
+    for wrong in ("javascript://x", "http://paypal.me/x", "https://paypal.me@pirate.fr/x", "https://a b", "https://" + "x" * 500):
+        assert "ko=lien" in save(lien=wrong).headers["location"], wrong
+    assert "Lien refusé" in guest.get(f"/i/{token}?ko=lien").text
+    assert ctx.store.one("SELECT pay_to, pay_url FROM sharers WHERE id=?", alex) == {"pay_to": "06 00", "pay_url": "https://paypal.me/alex"}

@@ -206,6 +206,27 @@ def _pay(token, to, raw):
     return RedirectResponse(f"../../{token}#frais", 303)
 
 
+@app.post("/i/{token}/remboursement")
+async def refund(token: str, request: Request):
+    return await run_in_threadpool(_refund, token, await _body(request))
+
+
+def _refund(token, raw):
+    """L'invité qui a avancé de l'argent dit comment le lui rendre."""
+    house, event = _find(token)
+    share = sharing.for_household(sharing.load(ctx.store, event["id"]), house["id"]) if event["show_shares"] else None
+    if not share or not share["lent"]:
+        raise HTTPException(404)
+    form = _form(house, raw)
+    to, url = (" ".join(form.get(k, [""])[0].replace("\x00", "").split()) for k in ("wero", "lien"))
+    if url and "://" not in url:
+        url = f"https://{url}"
+    good = len(to) <= 200 and len(url) <= 500 and re.fullmatch(sharing.PAY_URL, url)
+    if good:
+        ctx.store.update("sharers", share["id"], pay_to=to, pay_url=url)
+    return RedirectResponse(f"../{token}?{'ok' if good else 'ko'}=lien#frais", 303)
+
+
 def _form(house, raw):
     """Champs du formulaire, après contrôle du nombre d'envois de ce foyer."""
     recent = [t for t in _posts.get(house["id"], []) if time.time() - t < 3600]

@@ -299,7 +299,7 @@ class Sharer(BaseModel):
     household_id: int | None = None
     parts: int = Field(1, ge=1, le=50)
     pay_to: text(200) = ""
-    pay_url: Annotated[text(500), StringConstraints(pattern=r"^(https://[^\s/]+\S*)?$")] = ""
+    pay_url: Annotated[text(500), StringConstraints(pattern=sharing.PAY_URL)] = ""
 
 
 class Expense(BaseModel):

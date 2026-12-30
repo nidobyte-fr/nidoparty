@@ -73,7 +73,7 @@ def test_port_invites_ne_montre_rien_d_autre(guest, add, party):
         assert r.status_code == 404 and "Camille" not in r.text, path
     r = guest.get(f"/i/{token}")
     assert r.status_code == 200 and "script" not in r.headers["content-security-policy"] and r.headers["referrer-policy"] == "no-referrer"
-    assert {r.path for r in public.app.routes} == {"/health", "/robots.txt", "/style.css", "/i/{token}", "/i/{token}/fete.ics", "/i/{token}/qr.png", "/i/{token}/photo.jpg", "/e/{token}/photo.jpg", "/i/{token}/sondage/{poll}", "/i/{token}/paiement/{to}", "/e/{token}"}
+    assert {r.path for r in public.app.routes} == {"/health", "/robots.txt", "/style.css", "/i/{token}", "/i/{token}/fete.ics", "/i/{token}/qr.png", "/i/{token}/photo.jpg", "/e/{token}/photo.jpg", "/i/{token}/sondage/{poll}", "/i/{token}/paiement/{to}", "/i/{token}/remboursement", "/e/{token}"}
 
 
 # --- Invités ------------------------------------------------------------------

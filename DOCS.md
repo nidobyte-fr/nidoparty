@@ -248,6 +248,9 @@ Dans **Participants au partage**, **Pour le rembourser** garde le téléphone ou
 avec **Wero**, et un lien de paiement si elle en a un, comme PayPal.me. NidoFête ne paie rien et ne contacte aucun service :
 la page affiche ces moyens à ceux qui doivent de l'argent à cette personne, et à eux seuls.
 
+Un invité qui a avancé de l'argent peut aussi les remplir lui-même sur sa page, si le partage y est montré. NidoFête ne peut pas
+vérifier qu'un numéro ou une adresse est bien inscrit à Wero.
+
 Wero ne publie pas de lien permanent pour payer un particulier : l'invité ouvre lui-même l'application de sa banque ou Wero,
 puis indique le contact et le montant affichés.
 
