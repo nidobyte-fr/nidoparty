@@ -50,14 +50,15 @@ textarea { resize:vertical; } label.f { display:block; font-weight:600; margin-t
 .guests th button { border:0; background:none; padding:6px 0; min-height:36px; color:var(--muted); font-size:.87rem; font-weight:600; white-space:nowrap; cursor:pointer; } .guests th button:hover,.guests th[aria-sort] button { color:var(--accent); } .guests th span { display:inline-block; width:14px; margin-left:4px; font-size:.7rem; }
 .guests .item { display:inline; width:auto; margin-right:8px; } .guests .item b { font-size:1.05rem; overflow-wrap:break-word; } .guests .c-grp { overflow-wrap:break-word; } .guests .c-act .row { justify-content:flex-end; } .guests input { display:block; }
 .tag.state { font-size:.87rem; font-weight:600; padding:2px 10px; } .tag.diet { background:var(--soft); color:var(--accent); font-weight:600; font-size:.87rem; } .narrow,#g-sort { display:none; }
+.guests .c-reach { white-space:nowrap; color:var(--muted); } .guests .c-reach .ic { margin:0 6px 0 0; }
 .guests .total .tag.diet { background:var(--card); }
-@media (min-width:1000px) { .guests .marks { flex-wrap:nowrap; } .guests td { padding-top:6px; padding-bottom:6px; } .guests .c-act .row:not(:has(.small)) { flex-wrap:nowrap; gap:6px; } .guests .c-act .btn { min-height:36px; padding:4px 10px; font-size:.87rem; white-space:nowrap; } }
+@media (min-width:1080px) { .guests .marks { flex-wrap:nowrap; } .guests td { padding-top:6px; padding-bottom:6px; } .guests .c-act .row:not(:has(.small)) { flex-wrap:nowrap; gap:6px; } .guests .c-act .btn { min-height:36px; padding:4px 10px; font-size:.87rem; white-space:nowrap; } }
 .guests .total td { background:var(--soft); } .marks { display:flex; flex-wrap:wrap; gap:4px; } .marks .tag { padding:2px 7px; white-space:nowrap; } .guess { display:inline-block; }
 #g-bulk { padding-bottom:10px; border-bottom:1px solid var(--line); }
 /* Étroit : deux lignes par foyer, boutons à droite, le tri passe par une liste. */
-@media (max-width:999px) { #g-sort { display:flex; justify-content:flex-end; margin:8px 0; } #g-sort select { min-height:36px; padding-top:4px; padding-bottom:4px; } .guests thead,.guests td:empty { display:none; } .guests,.guests tbody { display:block; }
+@media (max-width:1079px) { #g-sort { display:flex; justify-content:flex-end; margin:8px 0; } #g-sort select { min-height:36px; padding-top:4px; padding-bottom:4px; } .guests thead,.guests td:empty { display:none; } .guests,.guests tbody { display:block; }
   .guests tr { --acts:290px; position:relative; display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; min-height:58px; padding:8px var(--acts) 8px 0; border-top:1px solid var(--line); } .guests tr:has(.c-pick) { padding-left:34px; } .guests tr::before { content:""; order:1; flex-basis:100%; }
-  .guests tr td { border:0; padding:0; font-size:.93rem; } .guests .item { margin-right:0; } .guests .c-name .tag { margin-left:6px; } .guests .c-pick { position:absolute; left:0; top:50%; transform:translateY(-50%); } .guests :is(.c-size,.c-diet,.c-sent) { order:2; } .guests .tag { font-size:.8rem; padding:1px 8px; }
+  .guests tr td { border:0; padding:0; font-size:.93rem; } .guests .item { margin-right:0; } .guests .c-name .tag { margin-left:6px; } .guests .c-pick { position:absolute; left:0; top:50%; transform:translateY(-50%); } .guests :is(.c-size,.c-reach,.c-diet,.c-sent) { order:2; } .guests .tag { font-size:.8rem; padding:1px 8px; }
   .guests tr.total { padding:8px 10px; background:var(--soft); }
   .guests .c-act { position:absolute; right:0; top:50%; transform:translateY(-50%); } .guests .c-act .row { flex-wrap:nowrap; gap:6px; } .guests .c-act .btn { min-height:40px; padding:4px 10px; font-size:.87rem; white-space:nowrap; }
   .guests tr:has(.c-act .small) { padding-right:0; } .guests tr:has(.c-act .small) .c-act { position:static; transform:none; order:3; flex-basis:100%; } .guests .c-act .row:has(.small) { flex-wrap:wrap; justify-content:flex-start; } .wide { display:none; } .narrow { display:inline; } }
@@ -380,7 +381,7 @@ function guests() {
 const smsPending = () => E.households.some(h => h.mail?.channel === "sms" && ["attente", "encours"].includes(h.mail.status));
 const smsPaused = () => S.sms.paused ? `<p class="note err row"><span class="grow">${L("Envoi des SMS arrêté : {reason}.", { reason: esc(T(S.sms.paused)) })}</span><button type="button" class="btn" data-resume>${L("Reprendre")}</button></p>` : "";
 const bindResume = () => $$("[data-resume]").forEach(b => b.onclick = () => busy(b, async () => { await api("sms/resume", "POST"); await reload(); toast("Envoi des SMS repris"); }));
-const ICONS = { whatsapp: "M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.6-4.3A8.5 8.5 0 1 1 20.5 11.5zM9 8.5c0 3.5 3 6.5 6.5 6.5", telephone: "M4 4.5h16v11.5H10l-4.5 4v-4H4zM8.500 10h.01M12 10h.01M15.500 10h.01", mail: "M3.500 5.500h17v13h-17zM4 6.500l8 6.500 8-6.500",
+const ICONS = { phone: "M6.500 3.500h3l1.500 4.500-2 1.500a11 11 0 0 0 5.500 5.500l1.500-2 4.500 1.500v3a2 2 0 0 1-2 2A15.500 15.500 0 0 1 4.500 5.500a2 2 0 0 1 2-2z", whatsapp: "M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.6-4.3A8.5 8.5 0 1 1 20.5 11.5zM9 8.5c0 3.5 3 6.5 6.5 6.5", telephone: "M4 4.5h16v11.5H10l-4.5 4v-4H4zM8.500 10h.01M12 10h.01M15.500 10h.01", mail: "M3.500 5.500h17v13h-17zM4 6.500l8 6.500 8-6.500",
   share: "M12 15V3.500M8 7l4-3.500L16 7M6 11H4.5v9.500h15V11H18", copy: "M9 9h11v11H9zM5.500 15H4V4h11v1.500", go: "M9 5l7 7-7 7", send: "M20.500 3.500L3 10.500l7 3 3 7zM10 13.500l4.5-4.5" };
 const icon = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg>`;
 // Un ordinateur n'envoie pas de SMS : la ligne reste visible, grisée. Un iPad se présente comme un Mac, avec un écran tactile.
@@ -414,6 +415,9 @@ const size = h => h.answer === "non" ? 0 : comes(h) ? h.r_adults + h.r_children 
 // Total du foyer, avec la part d'enfants : « 3 (dont 1 enfant) ».
 const sizeText = h => { const kids = comes(h) ? h.r_children : h.children; return h.answer === "non" ? "" : `<b>${size(h)}</b><span class="narrow${kids ? " who" : ""}"> ${L(size(h) > 1 ? "personnes" : "personne")}</span>${kids ? ` (${L("dont {n}", { n: plural(kids, "enfant") })})` : ""}${comes(h) ? "" : ` <span class="muted small guess">${L("estimation")}</span>`}`; };
 const dieting = h => h.diet && h.answer !== "non";
+// Coordonnées présentes, sans les montrer. Aucune : ce foyer ne peut être joint que par son lien, remis en main propre.
+const reachMark = (k, label) => `<span role="img" title="${L(label)}" aria-label="${L(label)}">${icon(k)}</span>`;
+const reachCell = h => `<td class="c-reach">${h.phone || h.email ? (h.phone ? reachMark("phone", "Téléphone renseigné") : "") + (h.email ? reachMark("mail", "Adresse mail renseignée") : "") : `<span class="tag warn" title="${L("Ni téléphone ni adresse mail")}"><span class="wide">${L("Aucun")}</span><span class="narrow">${L("Sans contact")}</span></span>`}</td>`;
 // Ligne de totaux, en tête de liste : elle suit la recherche et le filtre. Mêmes règles que le Résumé.
 function totalRow(rows) {
   const sum = (list, of) => list.reduce((n, h) => n + of(h), 0), kids = sum(rows, h => h.answer === "non" ? 0 : comes(h) ? h.r_children : h.children);
@@ -421,7 +425,7 @@ function totalRow(rows) {
   const states = ["oui", "peutetre", "", "non"].map(a => [a, rows.filter(h => h.answer === a).length]).filter(x => x[1]);
   return `<tr class="total">${bulk() ? "<td></td>" : ""}<td class="c-name" colspan="2"><b>${L(rows.length < E.households.length ? "Total affiché" : "Total")}</b> <span class="muted">${plural(rows.length, "foyer")}</span></td>
     <td class="c-answer"><span class="marks">${states.map(([a, n]) => { const label = `${L(ANSWERS[a][0])}${colon()}${plural(n, "foyer")}`; return `<span class="tag state ${ANSWERS[a][1]}" role="img" title="${label}" aria-label="${label}">${MARKS[a]} ${n}</span>`; }).join("")}</span></td>
-    <td class="c-size"><b>${all}</b><span class="narrow"> ${L(all > 1 ? "personnes" : "personne")}</span>${kids ? ` (${L("dont {n}", { n: plural(kids, "enfant") })})` : ""}${guess ? ` <span class="muted small guess">${L("{n} en estimation", { n: guess })}</span>` : ""}</td>
+    <td class="c-size"><b>${all}</b><span class="narrow"> ${L(all > 1 ? "personnes" : "personne")}</span>${kids ? ` (${L("dont {n}", { n: plural(kids, "enfant") })})` : ""}${guess ? ` <span class="muted small guess">${L("{n} en estimation", { n: guess })}</span>` : ""}</td><td></td>
     <td class="c-diet">${diets ? `<span class="tag diet"><span class="wide">${diets}</span><span class="narrow">${plural(diets, "régime")}</span></span>` : ""}</td><td></td><td></td></tr>`;
 }
 const lastSent = h => h.mail?.status === "envoye" ? `<span class="small ok-sent"><span class="narrow">${L("Dernier envoi")}${colon()}</span>${stamp(h.mail.updated)}, ${L(CHANNELS[h.mail.channel])}</span>` : mailTag(h);
@@ -429,6 +433,7 @@ const lastSent = h => h.mail?.status === "envoye" ? `<span class="small ok-sent"
 const COLUMNS = {
   name: { title: "Nom", key: h => fold(h.name) }, grp: { title: "Groupe", key: h => fold(h.grp) || "\uffff" },
   answer: { title: "Statut", key: h => ["oui", "peutetre", "", "non"].indexOf(h.answer) }, size: { title: "Personnes", key: size, down: true },
+  reach: { title: "Contact", key: h => !!h.phone + !!h.email },
   diet: { title: "Régime", key: h => dieting(h) ? 1 : 0, down: true }, sent: { title: "Dernier envoi", key: h => h.mail?.updated || 0, down: true } };
 function listGuests() {
   const { key } = COLUMNS[filter.sort], way = filter.down ? -1 : 1;  // à égalité, l'ordre des noms reste
@@ -439,8 +444,8 @@ function listGuests() {
   $("#g-list").innerHTML = asks.map(requestRow).join("") + (rows.length ? totalRow(rows) : "") + rows.map(h => { const more = comes(h) && size(h) > h.adults + h.children;
     return `<tr>${bulk() ? `<td class="c-pick"><input type="checkbox" data-pick="${h.id}" aria-label="${L("Choisir {name}", { name: esc(h.name) })}" ${picked.has(h.id) ? "checked" : ""}></td>` : ""}
       <td class="c-name"><button class="item" data-id="${h.id}"><b>${esc(h.name)}</b></button>${h.invite === "avoir" ? tag(["À voir", "warn"]) : ""}</td><td class="c-grp muted">${esc(h.grp)}</td>
-      <td class="c-answer${h.answer ? "" : " none"}"><span class="tag state ${ANSWERS[h.answer][1]}">${MARKS[h.answer]} ${L(ANSWERS[h.answer][0])}</span></td><td class="c-size">${sizeText(h)}${more ? ` ${tag(["Plus que prévu", "warn"])}` : ""}</td>
-      <td class="c-diet">${dieting(h) ? `<span class="tag diet"><span class="wide">${L("Oui")}</span><span class="narrow">${L("Régime")}</span></span>` : ""}</td><td class="c-sent">${lastSent(h)}</td><td class="c-act">${contactRow(h)}</td></tr>`; }).join("") + (rows.length || asks.length ? "" : `<tr><td colspan="8" class="muted">${L("Aucun invité ne correspond.")}</td></tr>`);
+      <td class="c-answer${h.answer ? "" : " none"}"><span class="tag state ${ANSWERS[h.answer][1]}">${MARKS[h.answer]} ${L(ANSWERS[h.answer][0])}</span></td><td class="c-size">${sizeText(h)}${more ? ` ${tag(["Plus que prévu", "warn"])}` : ""}</td>${reachCell(h)}
+      <td class="c-diet">${dieting(h) ? `<span class="tag diet"><span class="wide">${L("Oui")}</span><span class="narrow">${L("Régime")}</span></span>` : ""}</td><td class="c-sent">${lastSent(h)}</td><td class="c-act">${contactRow(h)}</td></tr>`; }).join("") + (rows.length || asks.length ? "" : `<tr><td colspan="9" class="muted">${L("Aucun invité ne correspond.")}</td></tr>`);
   $$("[data-r]", view).forEach(tr => { const r = E.requests.find(x => x.id == tr.dataset.r);
     $("[data-see]", tr).onclick = () => requestForm(r); $("[data-yes]", tr).onclick = e => r.match ? requestForm(r) : accept(e.target, r, null); refuse($("[data-no]", tr), r); });
   const house = id => E.households.find(h => h.id == id);
@@ -453,7 +458,7 @@ function listGuests() {
 }
 // Inscriptions par le lien commun, à valider par l'organisateur : en tête de liste, au-dessus du total qui ne les compte pas.
 const requestRow = r => `<tr class="wait" data-r="${r.id}">${bulk() ? "<td></td>" : ""}<td class="c-name"><button class="item" data-see><b>${esc(r.name)}</b></button>${r.match ? tag(["Déjà dans la liste ?", "warn"]) : ""}</td><td></td>
-  <td class="c-answer"><span class="tag state warn">… ${L("En attente")}</span></td><td class="c-size">${r.answer === "non" ? L("Ne vient pas") : sizeText(r)}${r.answer === "peutetre" ? ` ${tag(ANSWERS.peutetre)}` : ""}</td><td class="c-diet">${dieting(r) ? `<span class="tag diet"><span class="wide">${L("Oui")}</span><span class="narrow">${L("Régime")}</span></span>` : ""}</td><td></td>
+  <td class="c-answer"><span class="tag state warn">… ${L("En attente")}</span></td><td class="c-size">${r.answer === "non" ? L("Ne vient pas") : sizeText(r)}${r.answer === "peutetre" ? ` ${tag(ANSWERS.peutetre)}` : ""}</td>${reachCell(r)}<td class="c-diet">${dieting(r) ? `<span class="tag diet"><span class="wide">${L("Oui")}</span><span class="narrow">${L("Régime")}</span></span>` : ""}</td><td></td>
   <td class="c-act"><span class="row"><button class="btn primary" data-yes>${L("Valider")}</button><button class="btn danger" data-no>${L("Refuser")}</button></span></td></tr>`;
 const accept = (btn, r, into) => busy(btn, async () => { await api(`households/${r.id}/accept`, "POST", { into }); dlg.close(); await reload(); toast("Inscription validée"); });
 const refuse = (btn, r) => sure(btn, "Confirmer le refus", async () => { await api(`households/${r.id}`, "DELETE"); dlg.close(); await reload(); toast("Inscription refusée"); });
