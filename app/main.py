@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
 from . import NAME, VERSION, alerts, checks, ctx, guests, mailer, pages, phones, picture, polls, qr, sharing, texter, transfer
-from .store import SECRETS, new_token
+from .store import KINDS, SECRETS, new_token
 
 WEB = Path(__file__).parent / "web"
 INGRESS_PEER = "172.30.32.2"
@@ -144,6 +144,19 @@ def _with_link(value):
     return value
 
 
+def _silent(value):
+    if not set(value.split()) <= set(KINDS):
+        raise ValueError("envoi inconnu")
+    return " ".join(k for k in KINDS if k in value.split())
+
+
+def _paypal(value):
+    name = sharing.paypal(value)
+    if name is None:
+        raise ValueError("nom PayPal.Me non reconnu")
+    return name
+
+
 def text(size, least=0):
     return Annotated[str, StringConstraints(strip_whitespace=True, min_length=least, max_length=size)]
 
@@ -176,7 +189,10 @@ class Event(BaseModel):
     budget: Cents = 0
     sharing: bool = False
     show_shares: bool = False  # aussi sur la page de chaque participant
-    notify: bool = True
+    silent: Annotated[str, AfterValidator(_silent)] = ""
+    lodging: bool = False
+    lodging_town: text(100) = ""
+    lodging_list: text(3000) = ""
     ask: text(150) = ""
     sms_text: Annotated[text(500), AfterValidator(_with_link)] = ""
 
@@ -301,6 +317,7 @@ class Sharer(BaseModel):
     household_id: int | None = None
     parts: int = Field(1, ge=1, le=50)
     pay_to: text(200) = ""
+    pay_pal: Annotated[text(200), AfterValidator(_paypal)] = ""
     pay_url: Annotated[text(500), StringConstraints(pattern=sharing.PAY_URL)] = ""
 
 
@@ -318,6 +335,7 @@ class Share(Who):
 class Payee(Who):
     """L'organisateur parmi les participants, et comment le rembourser. Personne : il ne participe pas."""
     pay_to: text(200) = ""
+    pay_pal: Annotated[text(200), AfterValidator(_paypal)] = ""
     pay_url: Annotated[text(500), StringConstraints(pattern=sharing.PAY_URL)] = ""
 
 
@@ -497,8 +515,7 @@ def edit_event(event_id: int, body: Event):
     _dates(body)
     with ctx.store.tx():
         ctx.store.update("events", event_id, **body.model_dump())
-        if not body.notify:  # ce qui attendait ne part plus
-            _drop_waiting(event_id)
+        _drop_waiting(event_id, body.silent.split())  # ce qui attendait ne part plus
     return {"ok": True}
 
 
@@ -703,7 +720,7 @@ def export_guests(event_id: int, lang: Literal["fr", "en"] = "fr"):
 def send_mails(event_id: int, body: Mails):
     event, settings, now, added = _event(event_id), ctx.store.settings(), time.time(), 0
     sms = body.channel == "sms"
-    _may_write(event)
+    _may_write(event, body.kind)
     if not checks.passed(ctx.store, body.channel) or not settings["public_url"]:
         raise HTTPException(400, f"Complétez d'abord l'adresse publique et l'envoi de {'SMS' if sms else 'mails'} dans les réglages, avec un essai réussi")
     if ctx.is_closed(event):
@@ -735,13 +752,13 @@ def cancel_mails(event_id: int):
     return {"cancelled": _drop_waiting(event_id)}
 
 
-def _drop_waiting(event_id):
-    return ctx.store.run("DELETE FROM mails WHERE status='attente' AND household_id IN (SELECT id FROM households WHERE event_id=?)", event_id).rowcount
+def _drop_waiting(event_id, kinds=KINDS):
+    return sum(ctx.store.run("DELETE FROM mails WHERE status='attente' AND kind=? AND household_id IN (SELECT id FROM households WHERE event_id=?)", kind, event_id).rowcount for kind in kinds)
 
 
-def _may_write(event):
-    if not event["notify"]:
-        raise HTTPException(400, "Les envois aux invités sont désactivés pour cette fête")
+def _may_write(event, kind):
+    if kind in event["silent"].split():
+        raise HTTPException(400, "Cet envoi est désactivé dans les réglages de cette fête")
 
 
 @app.post("/api/households/{house_id}/sent")
@@ -765,7 +782,7 @@ def mail_now(house_id: int, body: Letter):
     """Envoie tout de suite un mail à un seul foyer, avec le texte relu par l'organisateur."""
     house, settings = _row("households", house_id), ctx.store.settings()
     event = _event(house["event_id"])
-    _may_write(event)
+    _may_write(event, body.kind)
     if not checks.passed(ctx.store, "mail") or not settings["public_url"]:
         raise HTTPException(400, "Complétez d'abord l'adresse publique et l'envoi de mails dans les réglages, avec un essai réussi")
     if house["pending"] or not house["email"]:
@@ -924,7 +941,8 @@ def set_payee(event_id: int, body: Payee):
         who = _who(event_id, body)
         ctx.store.run("UPDATE sharers SET host=0 WHERE event_id=?", event_id)
         if who is not None:
-            ctx.store.update("sharers", who, host=1, pay_to=body.pay_to, pay_url=body.pay_url)
+            ctx.store.update("sharers", who, host=1)
+            ctx.store.update("events", event_id, **sharing.ways(body.pay_to, body.pay_pal, body.pay_url))
     return {"ok": True}
 
 
@@ -992,7 +1010,7 @@ def delete_expense(expense_id: int):
 
 
 # --- Export et import de fêtes ------------------------------------------------
-MODELS = {"events": Event, "households": Household, "lines": Line, "quotes": Quote, "sharers": Sharer, "poll": Poll, "expense": Expense, "frame": Frame}
+MODELS = {"events": Event, "households": Household, "lines": Line, "quotes": Quote, "sharers": Sharer, "payee": Payee, "poll": Poll, "expense": Expense, "frame": Frame}
 
 
 @app.get("/api/parties/export")

@@ -98,8 +98,8 @@ def context(store, row):
 
 
 def outdated(row, house, event, questions):
-    if not event["notify"]:
-        return "Envois désactivés pour cette fête"
+    if row["kind"] in event["silent"].split():
+        return "Envoi désactivé pour cette fête"
     if row["kind"] == "rappel" and house["answer"]:
         return "Réponse reçue entre-temps, rappel non envoyé"
     if row["kind"] == "sondage" and not questions:

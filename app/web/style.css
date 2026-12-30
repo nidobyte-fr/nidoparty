@@ -56,6 +56,10 @@ form .button { width:100%; } .button:hover { background:var(--deep); }
 :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
 .contact { margin-top:20px; } .small { font-size:.85rem; color:var(--muted); margin:18px 0 0; }
 .ok,.error { border-radius:10px; padding:12px 14px; } .ok { background:#def3e7; color:#0b5135; } .error { background:#fbe3e0; color:#8c1d15; }
+/* Où dormir */
+.advice { margin:0 0 6px; padding:0 0 0 20px; overflow-wrap:anywhere; } .advice li { padding:4px 0; } .advice a { color:var(--accent); font-weight:600; }
+#dormir h2 + h3 { margin-top:0; } .stays { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+.stay { display:flex; flex-direction:column; justify-content:center; min-height:58px; padding:8px 14px; border:1px solid var(--line); border-radius:10px; color:var(--accent); font-weight:600; line-height:1.3; text-decoration:none; } .stay:hover { background:var(--soft); }
 /* Partage des frais */
 .due { border:1px solid var(--accent); border-radius:12px; padding:16px; margin:0 0 16px; } .due .small { margin:10px 0 0; } .due form { margin:0; }
 .sum { display:flex; justify-content:space-between; align-items:baseline; gap:12px; font-weight:600; } .sum strong { font-size:1.5rem; white-space:nowrap; }

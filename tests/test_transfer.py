@@ -65,6 +65,21 @@ def test_aller_retour(host, guest, party, full):
     assert not ctx.store.rows("SELECT 1 FROM mails WHERE status='attente'") and ctx.store.rows("PRAGMA foreign_key_check") == []
 
 
+def test_export_de_la_0_6_8(host, party, full):
+    """Moyens de paiement encore sur le foyer de l'organisateur, et un seul réglage pour tous les envois."""
+    data = json.loads(host.get("/api/parties/export").content)
+    event, sharers = data["parties"][0]["event"], data["parties"][0]["sharers"]
+    for name in ("silent", "pay_to", "pay_pal", "pay_url"):
+        del event[name]
+    event["notify"] = 0
+    for s, change in zip(sharers, ({"host": 1, "pay_to": "06", "pay_url": "https://paypal.me/alex"}, {"pay_url": "https://www.paypal.com/paypalme/lou"}, {})):
+        s.pop("pay_pal")
+        s.update(change)
+    new = host.post("/api/parties/import?pick=0", content=json.dumps(data)).json()["ids"][0]
+    assert ctx.store.one("SELECT silent, pay_to, pay_pal, pay_url FROM events WHERE id=?", new) == {"silent": "inscription invitation rappel sondage", "pay_to": "06", "pay_pal": "alex", "pay_url": ""}
+    assert [tuple(r.values()) for r in ctx.store.rows("SELECT pay_to, pay_pal, pay_url FROM sharers WHERE event_id=? ORDER BY id", new)] == [("", "", ""), ("", "lou", ""), ("", "", "https://exemple.fr/x")]
+
+
 def test_au_choix(host, party):
     other = host.post("/api/events", json={"title": "Autre"}).json()["id"]
     titles = lambda r: [p["event"]["title"] for p in r.json()["parties"]]  # noqa: E731
@@ -88,7 +103,7 @@ def test_contenu_refuse_sans_rien_ajouter(host, party, full):
         (data["parties"][0][table] if table == "event" else data["parties"][0][table][0]).update(change)
         fine = json.loads(good)["parties"][0]
         return host.post("/api/parties/import?pick=0,1", content=json.dumps(data | {"parties": [fine, data["parties"][0]]}))
-    for table, change in (("event", {"theme": "x"}), ("event", {"day": "2099-02-30"}), ("event", {"frame": "1 2"}), ("event", {"end_day": "2000-01-01"}), ("households", {"adults": "2"}), ("households", {"answer": "x"}),
+    for table, change in (("event", {"theme": "x"}), ("event", {"day": "2099-02-30"}), ("event", {"frame": "1 2"}), ("event", {"end_day": "2000-01-01"}), ("event", {"pay_url": "javascript:x"}), ("event", {"silent": "x"}), ("households", {"adults": "2"}), ("households", {"answer": "x"}),
                           ("households", {"name": None}), ("sharers", {"pay_url": "javascript:x"}), ("expenses", {"payer_id": 999}), ("expense_for", {"sharer_id": 999}), ("mails", {"status": "attente"}),
                           ("polls", {"groups": "{"}), ("polls", {"winner": 999}), ("lines", {"amount": -1}), ("votes", {"option_id": 999})):
         answer = spoil(table, **change)

@@ -23,6 +23,10 @@ EN = {
     "facultatif": "optional",
     "Envoyer ma réponse": "Send my reply", "Modifier ma réponse": "Change my reply",
     "Ce lien est personnel : ne le transférez pas. Vos réponses servent uniquement à organiser cette fête.": "This link is personal: do not forward it. Your replies are only used to organise this party.",
+    # Où dormir
+    "Où dormir": "Where to stay", "Conseillé par {name}": "Recommended by {name}", "Chercher près de {town}": "Search near {town}",
+    "Hôtels": "Hotels", "Maisons et appartements": "Houses and flats", "Gîtes": "Holiday cottages", "Chambres d'hôtes": "Bed and breakfasts", "Campings": "Campsites",
+    "Ces liens ouvrent d'autres sites. Vérifiez les dates et le nombre de personnes avant de réserver.": "These links open other websites. Check the dates and the number of people before you book.",
     # Inscription par le lien commun
     "Vous êtes invités": "You are invited", "Inscrivez-vous": "Sign up", "M'inscrire": "Sign me up",
     "Votre nom ou celui de votre foyer": "Your name or your household's name", "Téléphone ou adresse mail": "Phone or email address",
@@ -61,9 +65,9 @@ EN = {
     "À toucher une fois l'argent envoyé : ce bouton prévient, il ne paie pas.": "Tap once the money is sent: this button only lets people know, it does not pay.",
     "Vous n'avez rien à payer pour le moment.": "You have nothing to pay for now.",
     "Comment vous rembourser": "How to pay you back", "C'est enregistré.": "Saved.", "Enregistrer": "Save",
-    "Lien refusé : copiez l'adresse complète, qui commence par https://.": "Link refused: copy the full address, starting with https://.",
+    "Non enregistré. Pour PayPal, donnez votre nom PayPal.Me, pas une adresse mail. Un autre lien doit commencer par https://.": "Not saved. For PayPal, give your PayPal.Me name, not an email address. Any other link must start with https://.",
     "Visible seulement par {name} et par les personnes qui vous doivent de l'argent.": "Only visible to {name} and to the people who owe you money.",
-    "Votre téléphone ou mail Wero": "Your Wero phone or email", "Votre lien de paiement": "Your payment link", "facultatif, PayPal.me par exemple": "optional, PayPal.me for example",
+    "Votre téléphone ou mail Wero": "Your Wero phone or email", "Votre nom ou lien PayPal.Me": "Your PayPal.Me name or link", "Un autre lien de paiement": "Another payment link", "Payer avec PayPal": "Pay with PayPal",
     "Votre part dans chaque dépense": "Your share of each expense", "Vos comptes": "Your account",
     "{amount} en tout, pas encore payé : rien à verser pour l'instant.": "{amount} in total, not paid yet: nothing to send for now.",
     "{amount} en tout, payé par {name}.": "{amount} in total, paid by {name}.", "{amount} en tout, payé par vous.": "{amount} in total, paid by you.",

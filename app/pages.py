@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 from html import escape
 from urllib.parse import quote, urlsplit
 
+from . import lodging
 from .texts import tr
 
 DAYS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
@@ -129,6 +130,9 @@ def _pay(token, move, lang):
     if move["pay_to"]:
         how += f"""<p>{tr(lang, "Avec Wero : ouvrez l'application de votre banque ou Wero, choisissez d'envoyer de l'argent, puis indiquez ce contact.")}</p>
 <p class="url">{escape(move["pay_to"])}</p>"""
+    if move["pay_pal"]:
+        amount = f"{move['amount'] // 100}" + (f".{move['amount'] % 100:02d}" if move["amount"] % 100 else "")
+        how += f'<p><a class="button" href="https://paypal.me/{escape(move["pay_pal"])}/{amount}EUR" target="_blank" rel="noopener noreferrer">{tr(lang, "Payer avec PayPal")}</a> <small>paypal.me/{escape(move["pay_pal"])}</small></p>'
     if move["pay_url"]:
         how += f'<p><a class="button" href="{escape(move["pay_url"])}" target="_blank" rel="noopener noreferrer">{tr(lang, "Payer avec le lien de {name}", name=name)}</a> <small>{escape(urlsplit(move["pay_url"]).hostname or "")}</small></p>'
     return f"""<div class="due"><p class="sum">{tr(lang, "À payer à {name}", name=name)} <strong>{euros(move["amount"], lang)}</strong></p>
@@ -152,10 +156,11 @@ def _cost(cost, lang):
 
 def _refund(share, token, lang, state, host):
     """Pour qui a avancé de l'argent : comment le lui rendre."""
-    status = {"ok": f'<p class="ok" role="status">{tr(lang, "C'est enregistré.")}</p>', "ko": f'<p class="error" role="alert">{tr(lang, "Lien refusé : copiez l'adresse complète, qui commence par https://.")}</p>'}.get(state, "")
+    status = {"ok": f'<p class="ok" role="status">{tr(lang, "C'est enregistré.")}</p>', "ko": f'<p class="error" role="alert">{tr(lang, "Non enregistré. Pour PayPal, donnez votre nom PayPal.Me, pas une adresse mail. Un autre lien doit commencer par https://.")}</p>'}.get(state, "")
     return f"""<h3>{tr(lang, "Comment vous rembourser")}</h3>{status}<p>{tr(lang, "Visible seulement par {name} et par les personnes qui vous doivent de l'argent.", name=host)}</p>
 <form method="post" action="{escape(token)}/remboursement"><label for="wero">{tr(lang, "Votre téléphone ou mail Wero")} <small>{tr(lang, "facultatif")}</small><input id="wero" name="wero" type="text" maxlength="200" value="{escape(share["pay_to"])}"></label>
-<label for="lien">{tr(lang, "Votre lien de paiement")} <small>{tr(lang, "facultatif, PayPal.me par exemple")}</small><input id="lien" name="lien" type="text" inputmode="url" maxlength="500" value="{escape(share["pay_url"])}"></label>
+<label for="paypal">{tr(lang, "Votre nom ou lien PayPal.Me")} <small>{tr(lang, "facultatif")}</small><input id="paypal" name="paypal" type="text" maxlength="200" value="{escape(share["pay_pal"])}"></label>
+<label for="lien">{tr(lang, "Un autre lien de paiement")} <small>{tr(lang, "facultatif")}</small><input id="lien" name="lien" type="text" inputmode="url" maxlength="500" value="{escape(share["pay_url"])}"></label>
 <button class="button light">{tr(lang, "Enregistrer")}</button></form>"""
 
 
@@ -324,10 +329,11 @@ def invitation(event, house, closed=False, saved=False, error="", css="../style.
 <form method="post" action="{escape(house["token"])}">{_reply(event, v, lang)}
 <button class="button">{tr(lang, "Modifier ma réponse" if house["answer"] else "Envoyer ma réponse")}</button></form>{contact}
 <p class="small">{tr(lang, "Ce lien est personnel : ne le transférez pas. Vos réponses servent uniquement à organiser cette fête.")}</p></section>"""
+    where = "" if pending and not event["join_place"] else lodging.section(event, house, lang, _host(event, lang))  # la ville dit déjà où
     asks = "" if closed else "".join(_poll(p, house, lang, "ok" if poll_ok == f"s{p['id']}" else "ko" if poll_ko == f"s{p['id']}" else "") for p in polls)
     device = f"""<section><details><summary>{tr(lang, "Ouvrir cette page sur un autre appareil")}</summary><p>{tr(lang, "Photographiez ce code avec l'autre appareil. Il contient votre lien personnel : ne le partagez pas.")}</p>
 <img class="qr" src="{escape(house["token"])}/qr.png" alt="{tr(lang, "QR code de votre lien personnel")}" loading="lazy"></details></section>""" if link and not (pending or fresh) else ""
-    return _document(event["title"], event["theme"], css, head + asks + form + (_share(share, house["token"], lang, "ok" if poll_ok == "lien" else "ko" if poll_ko == "lien" else "", _host(event, lang)) if share else "") + device, _og(event, lang, site and photo and site + photo), lang, photo, event["frame"])
+    return _document(event["title"], event["theme"], css, head + asks + form + where + (_share(share, house["token"], lang, "ok" if poll_ok == "lien" else "ko" if poll_ko == "lien" else "", _host(event, lang)) if share else "") + device, _og(event, lang, site and photo and site + photo), lang, photo, event["frame"])
 
 
 def subject(event, kind):
