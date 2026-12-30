@@ -75,7 +75,6 @@ EN = {
     "{amount} en tout, pas encore payé : {name} collecte les parts pour payer.": "{amount} in total, not paid yet: {name} is collecting the shares to pay for it.",
     "{amount} en tout, pas encore payé : vous collectez les parts pour payer.": "{amount} in total, not paid yet: you are collecting the shares to pay for it.",
     "Votre part sera de": "Your share will be",
-    "Rien à verser pour l'instant : {name} vous dira quand la régler. Cette page indiquera alors à qui et comment.": "Nothing to send for now: {name} will tell you when to settle it. This page will then show to whom and how.",
     "{amount} en tout, payé par {name}.": "{amount} in total, paid by {name}.", "{amount} en tout, payé par vous.": "{amount} in total, paid by you.",
     "Vous comptez pour {mine} sur {all}.": "You count for {mine} out of {all}.",
     "Votre part déjà demandée": "Your share already requested", "Ce que vous avez payé ou allez payer": "What you paid or are about to pay",
