@@ -144,7 +144,7 @@ besoin, et une ligne par moyen d'envoi :
 - **Copier le message** et **Copier le lien** servent pour toute autre appli.
 
 Il faut l'adresse publique, et dans la fiche un numéro de portable ou une adresse mail. Le bouton suit la
-situation : **Inviter**, **Relancer**, **Demander son avis** sur un sondage, ou **Renvoyer**.
+situation : **Inviter**, **Relancer** ou **Renvoyer**.
 
 NidoParty ne peut pas savoir si vous avez envoyé un message par WhatsApp ou SMS : au retour, touchez **Oui, le noter**
 pour que le foyer compte comme invité.
@@ -249,7 +249,11 @@ voté quoi ; les invités ne voient que le nombre de voix, et seulement si vous 
 comptent pas dans les votes. Rien de coché : tout le monde. Un sondage clos disparaît de la page des invités.
 
 **Demander l'avis des invités** envoie un mail ou un SMS avec leur lien aux foyers « Sûr » concernés qui n'ont pas
-encore voté, après confirmation. Sans envoi automatique réglé, écrivez à chaque foyer depuis **Invités**.
+encore voté, après confirmation. Pour écrire à un seul
+foyer, ouvrez **Pas encore voté** sous le sondage puis touchez **Demander son avis**.
+
+Tant qu'un sondage est ouvert, la liste des invités a une colonne **Sondage** : **À voter** ou **A voté**, avec le compte
+s'il y en a plusieurs.
 
 **Retenir** clôt le sondage, et la date ou le lieu choisi devient celui de la fête. Tant que la date
 n'est pas fixée et qu'un sondage de date est ouvert, les invités votent mais ne répondent pas encore à

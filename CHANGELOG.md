@@ -10,6 +10,8 @@
   adresses conseillées n'y figurent pas.
 - **Contact** : la liste des invités signale les foyers qui ont un téléphone ou une adresse mail, et ceux qui n'ont ni l'un ni
   l'autre : le bouton d'envoi y est grisé, et toucher « Aucun » permet d'en ajouter un. Un tri les met en haut.
+- **Sondages** : la liste des invités indique « À voter » ou « A voté » tant qu'un sondage est ouvert. « Demander son avis » passe
+  dans l'onglet Sondages, foyer par foyer.
 
 ## 0.6.9
 
