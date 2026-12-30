@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.8
+
+- **Correction** : la fiche d'une prestation s'enregistre de nouveau, et **Ajouter un devis** répond.
+- **Partage des frais** : option de chaque fête, dans Réglages > Cette fête. Les foyers se cochent dans chaque dépense, un par un ou
+  par groupe, avec un nombre modifiable. La fenêtre des participants disparaît ; les partages déjà notés sont gardés.
+- **Pour vous rembourser** : vos moyens de paiement sont dans Réglages > Cette fête. Un invité indique les siens sur sa page.
+- **Dépenses** : un tableau dit ce que chacun a payé, sa part et sa part à venir.
+- **Moins de vide** dans tous les onglets, avec deux colonnes sur grand écran.
+- **À propos** : bouton (i) avec version, auteur, licence et bibliothèques. La licence est rappelée en bas de page.
+- Une adresse refusée dans les réglages dit pourquoi et quoi corriger.
+
 ## 0.6.7
 
 - **NidoFête devient NidoParty.** Rien à réinstaller : la mise à jour garde les fêtes, les réglages et les liens déjà envoyés.
