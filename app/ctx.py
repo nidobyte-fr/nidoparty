@@ -12,7 +12,7 @@ from .mailer import Mailer
 from .store import Store
 from .texter import Texter
 
-DATA = Path(os.environ.get("NIDOPARTY_DATA", "/data"))
+DATA = Path(os.environ.get("NIDOPARTY_DATA") or Path(__file__).resolve().parent.parent / "data")  # run.sh indique /data dans l'image
 
 store: Store
 mailer: Mailer

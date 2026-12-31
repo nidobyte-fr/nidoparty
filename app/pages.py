@@ -67,8 +67,8 @@ DEEP = {"nuit": "#25255f", "jardin": "#11452b", "corail": "#7c2616", "prune": "#
 def _credits(lang):
     """Sans numéro de version : la page est publique. noreferrer : l'adresse de la page, personnelle, n'est pas transmise."""
     link = lambda url, text: f'<a href="{url}" target="_blank" rel="noopener noreferrer">{text}</a>'  # noqa: E731
-    app = link("https://github.com/nidobyte-fr/hassio-addons", "NidoParty")
-    return f"""<footer class="credits">{tr(lang, "Page créée avec {app}", app=app)} · © {link("https://nidobyte.fr", "Nidobyte")} · {link("https://github.com/nidobyte-fr/hassio-addons/blob/main/LICENSE", "MIT")}</footer>"""
+    app = link("https://github.com/nidobyte-fr/nidoparty", "NidoParty")
+    return f"""<footer class="credits">{tr(lang, "Page créée avec {app}", app=app)} · © {link("https://nidobyte.fr", "Nidobyte")} · {link("https://github.com/nidobyte-fr/nidoparty/blob/HEAD/LICENSE", "MIT")}</footer>"""
 
 
 def _document(title, theme, css, body, extra="", lang="fr", photo="", frame="", switch=""):

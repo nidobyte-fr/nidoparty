@@ -10,5 +10,8 @@ if [ -f /data/options.json ]; then
     export NIDOPARTY_PASSWORD
 fi
 
+# Dans le conteneur, adresses et ports sont fixes : ils se changent dans Home Assistant ou dans docker-compose.yml.
+export NIDOPARTY_DATA=/data NIDOPARTY_HOST=0.0.0.0 NIDOPARTY_PORT=8099 NIDOPARTY_GUEST_HOST=0.0.0.0 NIDOPARTY_GUEST_PORT=8098
+
 cd /opt/nidoparty
 exec python3 -m app.server

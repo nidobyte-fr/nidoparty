@@ -1,15 +1,14 @@
-# Installation sans Home Assistant. Lancer avec : docker compose up -d --build
+# Copier .env.example sous le nom .env, le remplir, puis : docker compose up -d
 services:
   nidoparty:
-    build: .
+    image: ghcr.io/nidobyte-fr/nidoparty:${NIDOPARTY_VERSION:-0.6.18}
     container_name: nidoparty
     restart: unless-stopped
     environment:
-      # Obligatoire hors Home Assistant : sans mot de passe, l'accès organisateur est refusé.
+      # Obligatoire : sans mot de passe, l'accès de l'organisateur est refusé.
       NIDOPARTY_PASSWORD: ${NIDOPARTY_PASSWORD:?définissez NIDOPARTY_PASSWORD dans un fichier .env}
-      TZ: Europe/Paris
-      # Seulement sur la branche dev : affiche le repère « DEV » dans la page.
-      NIDOBYTE_BRANCH: dev
+      TZ: ${TZ:-Europe/Paris}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
     ports:
       - "8098:8098" # pages des invités, à exposer en HTTPS par votre proxy inverse
       - "8103:8099" # organisateur, à garder sur le réseau local
