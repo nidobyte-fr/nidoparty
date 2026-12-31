@@ -36,7 +36,7 @@ Dans **Invités**, la liste est un tableau : un clic sur un titre de colonne tri
 Chaque foyer a deux boutons : un pour envoyer ou renvoyer son lien (voir plus bas), et **Copier le lien**. Sur téléphone, ce sont deux icônes : un avion et deux feuilles. La date du dernier envoi y apparaît en triant par **Dernier envoi**.
 
 Le nom et l'image de la fête affichée restent en haut dans tous les onglets. Avec plusieurs fêtes, le nom devient une liste pour
-passer de l'une à l'autre.
+passer de l'une à l'autre. Une couleur de repère, tirée de cette image, souligne l'onglet ouvert et le premier encadré.
 
 Sur un téléphone, les onglets sont en bas de l'écran. Glissez le doigt vers la gauche ou la droite pour passer d'un onglet à l'autre.
 

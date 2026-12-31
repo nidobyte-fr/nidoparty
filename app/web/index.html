@@ -9,12 +9,12 @@
 <link rel="apple-touch-icon" href="api/icon/icon-180.png">
 <meta name="theme-color" content="#f4f4f7">
 <style>
-:root { --bg:#f4f4f7; --card:#fff; --text:#1b1c26; --muted:#5d5f74; --line:#dfe0e9; --accent:#3f3fae; --fill:#3f3fae; --on:#fff; --soft:#e9e9f8; --chip:#ededf3;
+:root { --bg:#f4f4f7; --card:#fff; --text:#1b1c26; --muted:#5d5f74; --line:#dfe0e9; --accent:#3f3fae; --mark:var(--tint-light,var(--accent)); --fill:#3f3fae; --on:#fff; --soft:#e9e9f8; --chip:#ededf3;
   --warn:#8a5200; --warnbg:#fdf0d8; --err:#b3261e; --errbg:#fbe5e3; --ok:#0c6b48; --okbg:#e0f2ea; font-size:15px; color-scheme:light dark; }
 /* Nuit : choix du bouton, sinon celui de l'appareil. */
-@media (prefers-color-scheme:dark) { :root:not([data-theme=light]) { --bg:#12131a; --card:#1b1d27; --text:#e6e7f0; --muted:#9c9fb5; --line:#2f3240; --accent:#a3a5ff; --fill:#5356cf; --on:#fff;
+@media (prefers-color-scheme:dark) { :root:not([data-theme=light]) { --bg:#12131a; --card:#1b1d27; --text:#e6e7f0; --muted:#9c9fb5; --line:#2f3240; --accent:#a3a5ff; --mark:var(--tint-dark,var(--accent)); --fill:#5356cf; --on:#fff;
   --soft:#282a4a; --chip:#282b38; --warn:#ebb860; --warnbg:#35290f; --err:#ff8f86; --errbg:#3b1c1a; --ok:#6fd3a8; --okbg:#16322a; } }
-:root[data-theme=dark] { --bg:#12131a; --card:#1b1d27; --text:#e6e7f0; --muted:#9c9fb5; --line:#2f3240; --accent:#a3a5ff; --fill:#5356cf; --on:#fff;
+:root[data-theme=dark] { --bg:#12131a; --card:#1b1d27; --text:#e6e7f0; --muted:#9c9fb5; --line:#2f3240; --accent:#a3a5ff; --mark:var(--tint-dark,var(--accent)); --fill:#5356cf; --on:#fff;
   --soft:#282a4a; --chip:#282b38; --warn:#ebb860; --warnbg:#35290f; --err:#ff8f86; --errbg:#3b1c1a; --ok:#6fd3a8; --okbg:#16322a; color-scheme:dark; } :root[data-theme=light] { color-scheme:light; }
 * { box-sizing:border-box; } [hidden] { display:none !important; }
 body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.45; }
@@ -27,9 +27,11 @@ html { overscroll-behavior-x:none; } main { touch-action:pan-y pinch-zoom; min-h
 .bar-top { position:sticky; top:0; z-index:5; background:var(--bg); display:flex; align-items:center; gap:4px 18px; border-bottom:1px solid var(--line); margin-bottom:12px; }
 #party { display:flex; align-items:center; gap:9px; margin-left:auto; min-width:0; font-weight:700; } #party > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .thumb { display:block; aspect-ratio:3/2; object-fit:cover; border-radius:8px; flex:none; } #party .thumb { width:45px; border-radius:5px; } .hero { display:flex; gap:16px; align-items:center; } .hero .thumb,#g-link .thumb { width:156px; }
+/* Couleur de repère de la fête, tirée de son image. */
+[data-tint] .bar-top { border-bottom-color:color-mix(in srgb,var(--mark) 55%,var(--line)); } [data-tint] :is(.hero,#g-link) { border-left:4px solid var(--mark); }
 @media (min-width:1000px) { nav { flex:none; } } @media (max-width:999px) { .bar-top { flex-wrap:wrap; } nav { width:100%; } #party { order:-1; width:100%; margin:0; padding:5px 0; } } @media (max-width:699px) { .hero .thumb,#g-link :is(.thumb,.whose) { display:none; } }
 nav button { border:0; background:none; padding:10px 13px; min-height:44px; color:var(--muted); font-weight:600; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap; }
-nav button[aria-selected=true] { color:var(--accent); border-color:var(--accent); } nav .ic { display:none; }
+nav button[aria-selected=true] { color:var(--mark); border-color:var(--mark); } nav .ic { display:none; }
 /* Téléphone : onglets fixés en bas de l'écran, au-dessus de la barre de geste. */
 @media (max-width:640px) { nav { position:fixed; inset:auto 0 0; margin:0; gap:0; overflow:visible; border-bottom:0; border-top:1px solid var(--line); background:var(--card); padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left)); }
   nav button { flex:1 1 auto; min-width:0; min-height:54px; padding:5px 1px 4px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; border:0; font-size:clamp(9.5px,2.75vw,12px); line-height:1.2; } nav .ic { display:block; width:22px; height:22px; margin:0; }
@@ -254,6 +256,33 @@ function photo(css, label = "") {
   const e = E.event, src = `api/events/${e.id}/picture.jpg?v=${e.picture}`;
   return !e.picture ? "" : e.frame ? `<svg class="${css}" viewBox="0 0 3 2" ${label ? `role="img" aria-label="${label}"` : `aria-hidden="true"`}><image href="${src}" ${e.frame.split(" ").map((n, i) => `${["x", "y", "width", "height"][i]}="${n}"`).join(" ")} preserveAspectRatio="xMidYMid slice"/></svg>` : `<img class="${css}" src="${src}" alt="${label}">`;
 }
+// Couleur de repère : la teinte la plus présente dans l'image, vue dans son cadrage, éclaircie ou assombrie jusqu'à rester lisible (contraste de 4,5) de jour comme de nuit.
+// Une image grise ou absente laisse la couleur de l'appli.
+const tints = new Map();
+function hueOf(image, frame) {
+  const c = document.createElement("canvas"), [x, y, w, h] = frame ? frame.split(" ").map(Number) : [0, 0, 3, 2]; c.width = 60; c.height = 40;
+  const g = c.getContext("2d", { willReadFrequently: true }), fit = Math.max(w * 20 / image.naturalWidth, h * 20 / image.naturalHeight), iw = image.naturalWidth * fit, ih = image.naturalHeight * fit;
+  g.drawImage(image, (x + w / 2) * 20 - iw / 2, (y + h / 2) * 20 - ih / 2, iw, ih);
+  const px = g.getImageData(0, 0, 60, 40).data, bins = Array.from({ length: 24 }, () => 0), hues = [];
+  for (let i = 0; i < px.length; i += 4) {
+    const [r, v, b] = [px[i], px[i + 1], px[i + 2]], top = Math.max(r, v, b), chroma = top - Math.min(r, v, b); if (chroma < 25) continue;
+    const hue = 60 * (top === r ? ((v - b) / chroma + 6) % 6 : top === v ? (b - r) / chroma + 2 : (r - v) / chroma + 4), n = Math.floor(hue / 15) % 24; bins[n] += chroma; hues.push([hue, chroma, n]); }
+  const near = n => bins[n] + (bins[(n + 1) % 24] + bins[(n + 23) % 24]) / 2, best = bins.map((_, n) => n).reduce((a, n) => near(n) > near(a) ? n : a, 0);
+  if (near(best) < 60 * 40 * 3) return null;
+  let sin = 0, cos = 0; hues.forEach(([hue, chroma, n]) => { if ([0, 1, 23].includes((n - best + 24) % 24)) { sin += chroma * Math.sin(hue * Math.PI / 180); cos += chroma * Math.cos(hue * Math.PI / 180); } });
+  return (Math.round(Math.atan2(sin, cos) * 180 / Math.PI) + 360) % 360;
+}
+function readable(hue, night) {
+  const light = l => { const f = n => { const k = (n + hue / 30) % 12, v = l - .6 * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(0) + .7152 * f(8) + .0722 * f(4); };
+  let l = night ? .66 : .42; while (night ? (light(l) + .05) / .0621 < 4.8 && l < .95 : .95 / (light(l) + .05) < 4.8 && l > .05) l += night ? .01 : -.01;  // .0621 et .95 : fonds les moins favorables, encadré de nuit et page de jour
+  return `hsl(${hue} 60% ${Math.round(l * 100)}%)`;
+}
+function tint() {
+  const e = E?.event, key = e?.picture && [e.id, e.picture, e.frame].join(" ");
+  const put = hue => { root.toggleAttribute("data-tint", hue != null); for (const [name, night] of [["light", false], ["dark", true]]) hue == null ? root.style.removeProperty(`--tint-${name}`) : root.style.setProperty(`--tint-${name}`, readable(hue, night)); };
+  if (!key || tints.has(key)) return put(key ? tints.get(key) : null);
+  const image = new Image(); image.onload = () => { tints.set(key, hueOf(image, e.frame)); if (E?.event.id === e.id) tint(); }; image.onerror = () => put(null); image.src = `api/events/${e.id}/picture.jpg?v=${e.picture}`;
+}
 async function load(id) {
   S = await api("state");
   id = Number(id ?? E?.event.id ?? store("fete")); const known = S.events.some(e => e.id === id);
@@ -264,7 +293,7 @@ async function load(id) {
   $("#new").hidden = !S.events.length; $("#bar").hidden = !E;
   // La fête affichée, dans tous les onglets : son image et son nom, ou la liste s'il y en a plusieurs.
   $("#party").innerHTML = !E ? "" : `${photo("thumb")}${S.events.length > 1 ? `<select id="events" aria-label="${L("Fête affichée")}">${S.events.map(e => `<option value="${e.id}" ${e.id === E.event.id ? "selected" : ""}>${esc(e.title)}</option>`).join("")}</select>` : `<span title="${esc(E.event.title)}">${esc(E.event.title)}</span>`}`;
-  if ($("#events")) $("#events").onchange = e => busy(null, () => start(e.target.value));
+  tint(); if ($("#events")) $("#events").onchange = e => busy(null, () => start(e.target.value));
   $("#tabs").innerHTML = Object.entries(TABS).map(([k, v]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${icon(k)}<span>${L(v)}</span></button>`).join("");
 }
 function store(k, v) { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } }
