@@ -18,6 +18,12 @@ def test_versions_alignees():
 
 
 # --- Accès --------------------------------------------------------------------
+def test_repere_de_la_branche_dev(host, monkeypatch):
+    assert host.get("/api/state").json()["dev"] is False
+    monkeypatch.setattr(main, "DEV", True)
+    assert host.get("/api/state").json()["dev"] is True
+
+
 def test_acces_organisateur(anonymous):
     assert anonymous.get("/api/state").status_code == 401
     assert anonymous.post("/api/login", json={"password": "non"}).status_code == 401

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.13
+
+- **Fête affichée** : son nom et son image restent visibles dans tous les onglets. Avec plusieurs fêtes, le nom est la liste qui permet
+  d'en changer.
+- **Résumé et Invités** : sur un écran large, le premier encadré montre l'image de l'invitation en miniature.
+- **Couleur de repère** : tirée de l'image de la fête, elle souligne l'onglet ouvert et le premier encadré.
+- **Version de développement** : « (dev) » dans le nom de l'add-on et repère « DEV » dans la page.
+
 ## 0.6.12
 
 - **Dépenses partagées** : pour une dépense à payer, vous choisissez quand demander leur part aux autres : plus tard, tout de suite parce

@@ -8,6 +8,8 @@ services:
       # Obligatoire hors Home Assistant : sans mot de passe, l'accès organisateur est refusé.
       NIDOFETE_PASSWORD: ${NIDOFETE_PASSWORD:?définissez NIDOFETE_PASSWORD dans un fichier .env}
       TZ: Europe/Paris
+      # Seulement sur la branche dev : affiche le repère « DEV » dans la page.
+      NIDOBYTE_BRANCH: dev
     ports:
       - "8098:8098" # pages des invités, à exposer en HTTPS par votre proxy inverse
       - "8103:8099" # organisateur, à garder sur le réseau local
