@@ -5,7 +5,7 @@
 - **Docker** : `docker-compose.yml` télécharge maintenant l'image publiée au lieu de la construire. Gardez votre `.env` et votre dossier
   `data`, remplacez le fichier, puis `docker compose up -d`.
 - **Sans Home Assistant ni Docker** : `python start.py` installe et démarre NidoParty sur Linux, macOS ou Windows, avec Python 3.12 ou plus récent.
-- **Montants** : champs numériques, avec le clavier adapté sur téléphone, l'unité et les limites.
+- **Montants** : l'unité est toujours indiquée, et un montant trop grand est refusé avec une explication.
 - **NidoParty a son propre dépôt** : [nidobyte-fr/nidoparty](https://github.com/nidobyte-fr/nidoparty). Rien à faire pour l'add-on.
 - **Documentation** : elle commence par l'installation, la mise à jour et la sauvegarde.
 

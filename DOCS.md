@@ -339,6 +339,9 @@ L'onglet réunit tout ce que la fête coûte. Une dépense a :
 - une **prestation**, facultative : la dépense en est alors un paiement ;
 - un **partage**, si vous l'avez activé : les participants cochés en prennent chacun une part.
 
+Un montant s'écrit avec une virgule ou un point. Le champ est un champ de texte, avec le clavier numérique sur téléphone : dans un champ
+numérique, certains navigateurs lisent « 12,50 » comme 1250.
+
 ### Partager entre plusieurs foyers
 
 Le partage est une option de chaque fête : cochez **Plusieurs foyers paient ensemble** dans **Réglages > Cette fête**. Décochée,

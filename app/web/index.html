@@ -173,8 +173,8 @@ let timer;
 function toast(text) { const t = $("#toast"); t.textContent = T(text); if (t.matches(":popover-open")) t.hidePopover(); t.showPopover(); clearTimeout(timer); timer = setTimeout(() => t.hidePopover(), text.length > 80 ? 12000 : 5000); }
 async function busy(btn, work) { if (btn) btn.disabled = true; try { return await work(); } catch (e) { if (e.message) toast(e.message); } finally { if (btn) btn.disabled = false; } }
 const euro = c => (c / 100).toLocaleString(LOC(), { style: "currency", currency: "EUR", minimumFractionDigits: c % 100 ? 2 : 0 });
-const cents = t => { t = String(t).replace(/[\s\u00a0\u202f€]/g, "").replace(",", "."); if (!t) return 0; if (!/^\d+(\.\d{1,2})?$/.test(t)) throw new Error("Montant incompris, exemple : 1250,50"); return Math.round(parseFloat(t) * 100); };
-const plainAmount = c => c ? (c / 100).toFixed(2).replace(".00", "") : "", MONEY = 'type="number" min="0" max="1000000" step="0.01" inputmode="decimal"';  // euros ; le serveur vérifie les mêmes limites
+const cents = t => { t = String(t).replace(/[\s\u00a0\u202f€]/g, "").replace(",", "."); if (!t) return 0; if (!/^\d+(\.\d{1,2})?$/.test(t)) throw new Error("Montant incompris, exemple : 1250,50"); if (+t > 1e6) throw new Error("Un montant ne peut pas dépasser 1 000 000 €"); return Math.round(parseFloat(t) * 100); };
+const plainAmount = c => c ? (c / 100).toFixed(2).replace(".", ",").replace(",00", "") : "", MONEY = 'inputmode="decimal" maxlength="14"';  // pas un champ number : selon la langue du navigateur, « 12,50 » y devient 1250 sans prévenir
 const day = d => d ? new Date(d + "T12:00").toLocaleDateString(LOC(), { day: "numeric", month: "short", year: "numeric" }) : "";
 const stamp = t => new Date(t * 1000).toLocaleDateString(LOC(), { day: "numeric", month: "short" });
 const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
