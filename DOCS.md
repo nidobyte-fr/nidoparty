@@ -371,6 +371,23 @@ installation, les liens déjà envoyés restent valables si l'adresse publique e
 
 Le fichier contient des coordonnées et des liens personnels : ne le partagez pas.
 
+## Venir de l'ancien add-on
+
+Jusqu'à la version 0.6.13, l'identifiant était `nidofete`. Home Assistant voit `nidoparty` comme un autre add-on, vide au départ. Il
+voit aussi deux add-ons différents dans les catalogues « Nidobyte » et « Nidobyte (dev) » : la même marche à suivre sert à passer de l'un à l'autre.
+
+1. Dans l'ancien, **Réglages > Application > Exporter**, le jour même : une réponse reçue après l'export n'y serait pas. Notez aussi
+   l'adresse publique, les réglages de messagerie, de SMS et d'alerte : ils ne sont pas dans le fichier.
+2. Arrêtez l'ancien add-on et désactivez son lancement au démarrage : les deux utilisent le port 8098. Ne le désinstallez pas encore.
+3. Installez le nouveau, reprenez la même configuration (`admin_password`, ports), puis démarrez-le.
+4. **Réglages > Application > Importer**, puis saisissez la **même adresse publique** : les liens et QR codes déjà envoyés restent valables.
+   Resaisissez les autres réglages si vous vous en serviez.
+5. Si votre proxy inverse vise l'adresse de la machine et le port 8098, rien à changer. S'il vise le nom de l'ancien add-on, mettez celui du nouveau.
+6. Ouvrez un lien d'invité déjà envoyé. S'il s'affiche, vous pouvez désinstaller l'ancien add-on, ce qui efface ses données.
+
+En Docker, gardez le même dossier `data` : la base est reprise au premier démarrage. Dans `.env`, `NIDOFETE_PASSWORD` devient `NIDOPARTY_PASSWORD`.
+Supprimez l'ancien conteneur avant de démarrer le nouveau.
+
 ## Données personnelles
 
 Tout reste dans la base de l'add-on et dans ses sauvegardes, qui contiennent aussi les mots de passe de
@@ -403,5 +420,5 @@ compagnon > Gérer les raccourcis**.
 
 ## Docker sans Home Assistant
 
-Voir `docker-compose.yml` : définissez `NIDOFETE_PASSWORD`. La page de
+Voir `docker-compose.yml` : définissez `NIDOPARTY_PASSWORD`. La page de
 l'organisateur est sur le port 8103, celles des invités sur le port 8098. L'heure de la fête suit la variable `TZ`.

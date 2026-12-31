@@ -13,7 +13,7 @@ from email.utils import formataddr, formatdate, make_msgid
 from . import checks, pages, polls
 from .worker import Worker
 
-PAUSE = float(os.environ.get("NIDOFETE_MAIL_PAUSE", "4"))  # secondes entre deux mails, pour ne pas passer pour un expéditeur de masse
+PAUSE = float(os.environ.get("NIDOPARTY_MAIL_PAUSE", "4"))  # secondes entre deux mails, pour ne pas passer pour un expéditeur de masse
 RETRIES = (60, 600)
 
 

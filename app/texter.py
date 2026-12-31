@@ -19,7 +19,7 @@ from datetime import datetime
 from . import NAME, checks, mailer, pages, phones
 from .worker import Worker
 
-PAUSE = float(os.environ.get("NIDOFETE_SMS_PAUSE", "45"))  # secondes au moins entre deux SMS, plus un délai au hasard
+PAUSE = float(os.environ.get("NIDOPARTY_SMS_PAUSE", "45"))  # secondes au moins entre deux SMS, plus un délai au hasard
 CLOUD = "https://api.sms-gate.app/3rdparty/v1"
 MONTH = 30 * 86400
 GIVE_UP = 9000  # sans nouvelle du téléphone après ce délai, l'envoi est déclaré incertain
@@ -45,7 +45,7 @@ def call(settings, method, path, body=None):
     base = CLOUD if settings["sms_mode"] == "cloud" else settings["sms_url"].rstrip("/")
     login = base64.b64encode(f"{settings['sms_user']}:{settings['sms_password']}".encode()).decode()
     request = urllib.request.Request(base + path, method=method, data=json.dumps(body).encode() if body else None,
-                                     headers={"Authorization": f"Basic {login}", "Content-Type": "application/json", "User-Agent": "NidoFete"})
+                                     headers={"Authorization": f"Basic {login}", "Content-Type": "application/json", "User-Agent": "NidoParty"})
     direct = [urllib.request.ProxyHandler({})] if settings["sms_mode"] == "local" else []
     try:
         with urllib.request.build_opener(_NoRedirect, *direct).open(request, timeout=20) as answer:

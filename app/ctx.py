@@ -12,7 +12,7 @@ from .mailer import Mailer
 from .store import Store
 from .texter import Texter
 
-DATA = Path(os.environ.get("NIDOFETE_DATA", "/data"))
+DATA = Path(os.environ.get("NIDOPARTY_DATA", "/data"))
 
 store: Store
 mailer: Mailer
@@ -24,7 +24,12 @@ def open_all(data=None, worker=True):
     global store, mailer, texter, alerts
     folder = Path(data or DATA)
     folder.mkdir(parents=True, exist_ok=True)
-    store = Store(str(folder / "nidofete.db"))
+    old, base = folder / "nidofete.db", folder / "nidoparty.db"
+    if old.exists() and not base.exists():  # nom de la base jusqu'à la 0.6.13, gardé par une installation Docker
+        for end in ("-wal", "-shm", ""):  # la base en dernier : une interruption se reprend au démarrage suivant
+            if (part := folder / f"nidofete.db{end}").exists():
+                part.rename(folder / f"nidoparty.db{end}")
+    store = Store(str(base))
     if not store.get("cookie_key"):
         store.set("cookie_key", secrets.token_hex(32))
     mailer, texter, alerts = Mailer(store), Texter(store, is_closed), Alerts(store)

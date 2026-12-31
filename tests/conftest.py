@@ -4,7 +4,7 @@ import tempfile
 import time
 from pathlib import Path
 
-os.environ.update(NIDOFETE_PASSWORD="motdepasse-test", NIDOFETE_DATA=tempfile.mkdtemp(), TZ="Europe/Paris")
+os.environ.update(NIDOPARTY_PASSWORD="motdepasse-test", NIDOPARTY_DATA=tempfile.mkdtemp(), TZ="Europe/Paris")
 time.tzset()
 os.environ.pop("SUPERVISOR_TOKEN", None)
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -35,7 +35,7 @@ def base(tmp_path):
 
 @pytest.fixture
 def anonymous(base):
-    return TestClient(main.app, headers={"x-nidofete": "1"})
+    return TestClient(main.app, headers={"x-nidoparty": "1"})
 
 
 @pytest.fixture

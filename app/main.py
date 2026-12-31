@@ -24,7 +24,7 @@ WEB = Path(__file__).parent / "web"
 INGRESS_PEER = "172.30.32.2"
 ADDON = bool(os.environ.get("SUPERVISOR_TOKEN"))
 DEV = os.environ.get("NIDOBYTE_BRANCH") == "dev"  # l'image est la même sur dev et main : la configuration de dev annonce la branche
-PASSWORD = os.environ.get("NIDOFETE_PASSWORD", "")
+PASSWORD = os.environ.get("NIDOPARTY_PASSWORD", "")
 ICONS = {p.name for p in WEB.glob("icon*")}
 OPEN = {"/", "/api/login", "/api/health", "/api/style.css", "/api/texts.js", "/api/manifest.webmanifest"} | {f"/api/icon/{n}" for n in ICONS}
 MAX_CSV = 1_000_000
@@ -46,7 +46,7 @@ def _ingress(request: Request) -> bool:
 def _allowed(request: Request) -> bool:
     if _ingress(request):
         return True
-    return bool(PASSWORD) and hmac.compare_digest(request.cookies.get("nidofete", "").encode(), _cookie().encode())
+    return bool(PASSWORD) and hmac.compare_digest(request.cookies.get("nidoparty", "").encode(), _cookie().encode())
 
 
 @app.middleware("http")
@@ -55,7 +55,7 @@ async def guard(request: Request, call_next):
     if not public and not _allowed(request):
         return JSONResponse({"detail": "Connexion nécessaire"}, 401)
     # Un formulaire d'un autre site ne peut pas ajouter cet en-tête.
-    if request.method != "GET" and request.headers.get("x-nidofete") != "1":
+    if request.method != "GET" and request.headers.get("x-nidoparty") != "1":
         return JSONResponse({"detail": "Requête refusée"}, 403)
     response = await call_next(request)
     response.headers.update({
@@ -113,12 +113,12 @@ def login(body: Login, request: Request, response: Response):
     if not PASSWORD:
         if ADDON:
             raise HTTPException(403, "Accès direct fermé : définissez l'option admin_password de l'add-on, ou ouvrez la page depuis Home Assistant")
-        raise HTTPException(403, "Aucun mot de passe défini sur le serveur (NIDOFETE_PASSWORD)")
+        raise HTTPException(403, "Aucun mot de passe défini sur le serveur (NIDOPARTY_PASSWORD)")
     if not hmac.compare_digest(body.password.encode(), PASSWORD.encode()):
         _failures.append(time.time())
         raise HTTPException(401, "Mot de passe incorrect")
     secure = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
-    response.set_cookie("nidofete", _cookie(), httponly=True, samesite="strict", secure=secure, max_age=90 * 86400)
+    response.set_cookie("nidoparty", _cookie(), httponly=True, samesite="strict", secure=secure, max_age=90 * 86400)
     return {"ok": True}
 
 

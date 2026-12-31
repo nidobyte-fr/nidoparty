@@ -14,8 +14,8 @@ import urllib.request
 from . import phones
 from .worker import Worker
 
-URL = os.environ.get("NIDOFETE_FREE_URL", "https://smsapi.free-mobile.fr/sendmsg")
-GROUP = float(os.environ.get("NIDOFETE_ALERT_PAUSE", "60"))  # laisse à l'invité le temps de corriger, et regroupe les réponses proches
+URL = os.environ.get("NIDOPARTY_FREE_URL", "https://smsapi.free-mobile.fr/sendmsg")
+GROUP = float(os.environ.get("NIDOPARTY_ALERT_PAUSE", "60"))  # laisse à l'invité le temps de corriger, et regroupe les réponses proches
 GAP = 300  # secondes au moins entre deux alertes
 ERRORS = {400: "Identifiant ou clé manquant", 402: "Free limite les SMS envoyés en trop peu de temps",
           403: "Option non activée dans l'espace abonné Free Mobile, ou identifiant et clé incorrects"}

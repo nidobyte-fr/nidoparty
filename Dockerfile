@@ -8,7 +8,7 @@ LABEL \
     io.hass.type="app" \
     io.hass.arch="aarch64|amd64"
 
-WORKDIR /opt/nidofete
+WORKDIR /opt/nidoparty
 
 # tzdata : l'heure de la fête suit la variable TZ, fournie par Home Assistant.
 RUN apt-get update && apt-get install -y --no-install-recommends tzdata && rm -rf /var/lib/apt/lists/*

@@ -1,12 +1,12 @@
 name: "NidoParty (dev)"
-version: "0.6.13"
-slug: "nidofete"
-image: "ghcr.io/nidobyte-fr/nidofete"
+version: "0.6.14"
+slug: "nidoparty"
+image: "ghcr.io/nidobyte-fr/nidoparty"
 stage: experimental
 description: >-
   Organise une fête : invités par foyer, invitations avec lien personnel ou commun,
   réponses, sondages, mails, SMS, prestations, budget et partage des frais.
-url: "https://github.com/nidobyte-fr/hassio-addons/tree/main/NidoFete"
+url: "https://github.com/nidobyte-fr/hassio-addons/tree/main/NidoParty"
 arch:
   - aarch64
   - amd64
