@@ -59,8 +59,8 @@ textarea { resize:vertical; } label.f { display:block; font-weight:600; margin-t
 .item { display:block; border:0; background:none; text-align:left; padding:0; cursor:pointer; width:100%; } .item:hover b { color:var(--accent); } .item b { overflow-wrap:anywhere; }
 .guests { width:100%; border-collapse:collapse; } .guests :is(td,th) { padding:9px 8px; text-align:left; border-top:1px solid var(--line); } .guests thead :is(td,th) { border-top:0; padding-top:4px; padding-bottom:4px; } .guests :is(td,th):first-child { padding-left:0; } .guests :is(td,th):last-child { padding-right:0; }
 /* En-tête visible pendant le défilement, juste sous les onglets. */
-.guests thead :is(td,th) { position:sticky; top:45px; z-index:4; background:var(--card); box-shadow:inset 0 -1px var(--line); }
-.guests th button { border:0; background:none; padding:6px 0; min-height:36px; color:var(--muted); font-size:.87rem; font-weight:600; white-space:nowrap; cursor:pointer; } .guests th button:hover,.guests th[aria-sort] button { color:var(--accent); } .guests th span { display:inline-block; width:14px; margin-left:4px; font-size:.7rem; }
+.guests thead :is(td,th) { position:sticky; top:var(--bar,45px); z-index:4; background:var(--card); box-shadow:inset 0 -1px var(--line); }
+.guests th button { border:0; background:none; padding:6px 0; min-height:36px; color:var(--muted); font-size:.87rem; font-weight:600; white-space:nowrap; cursor:pointer; } .guests th button:hover,.guests th[aria-sort] button { color:var(--accent); } .guests th span[aria-hidden] { display:inline-block; width:14px; margin-left:4px; font-size:.7rem; }
 .guests .item { display:inline; width:auto; margin-right:8px; } .guests .item b { font-size:1.05rem; overflow-wrap:break-word; } .guests .c-grp { overflow-wrap:break-word; } .guests .c-act .row { justify-content:flex-end; } .guests input { display:block; }
 .tag.state { font-size:.87rem; font-weight:600; padding:2px 10px; } .tag.diet { background:var(--soft); color:var(--accent); font-weight:600; font-size:.87rem; } .narrow,#g-sort { display:none; }
 .heads { white-space:nowrap; } .heads .ic { margin:0 3px 0 0; vertical-align:-3px; }
@@ -69,17 +69,18 @@ textarea { resize:vertical; } label.f { display:block; font-weight:600; margin-t
 @media (min-width:1080px) { .guests:has(.c-poll) [data-copy] .lbl { display:none; } .guests:has(.c-poll) [data-copy] .ic { margin:0; } .guests .marks { flex-wrap:nowrap; } .guests td { padding-top:6px; padding-bottom:6px; } .guests .c-act .row:not(:has(.small)) { flex-wrap:nowrap; gap:6px; } .guests .c-act .btn { min-height:36px; padding:4px 10px; font-size:.87rem; white-space:nowrap; } }
 .guests .total td { background:var(--soft); } .marks { display:flex; flex-wrap:wrap; gap:4px; } .marks .tag { padding:2px 7px; white-space:nowrap; } .guess { display:inline-block; }
 #g-bulk { padding-bottom:10px; border-bottom:1px solid var(--line); }
-/* Étroit : deux lignes par foyer, boutons à droite, le tri passe par une liste. */
-@media (max-width:1079px) { #g-sort { display:flex; justify-content:flex-end; margin:8px 0; } #g-sort select { min-height:36px; padding-top:4px; padding-bottom:4px; } .guests thead,.guests td:empty { display:none; } .guests,.guests tbody { display:block; }
-  .guests tr { --acts:290px; position:relative; display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; min-height:58px; padding:8px var(--acts) 8px 0; border-top:1px solid var(--line); } .guests tr:has(.c-pick) { padding-left:34px; } .guests tr::before { content:""; order:1; flex-basis:100%; }
-  .guests tr td { border:0; padding:0; font-size:.93rem; } .guests .item { margin-right:0; } .guests .c-name .tag { margin-left:6px; } .guests .c-pick { position:absolute; left:0; top:50%; transform:translateY(-50%); } .guests :is(.c-size,.c-poll,.c-reach,.c-diet,.c-sent) { order:2; } .guests .tag { font-size:.8rem; padding:1px 8px; }
-  .guests tr.total { padding:8px 10px; background:var(--soft); }
-  .guests .c-act { position:absolute; right:0; top:50%; transform:translateY(-50%); } .guests .c-act .row { flex-wrap:nowrap; gap:6px; } .guests .c-act .btn { min-height:40px; padding:4px 10px; font-size:.87rem; white-space:nowrap; }
-  .guests tr:has(.c-act .small) { padding-right:0; } .guests tr:has(.c-act .small) .c-act { position:static; transform:none; order:3; flex-basis:100%; } .guests .c-act .row:has(.small) { flex-wrap:wrap; justify-content:flex-start; } .wide { display:none; } .narrow { display:inline; } }
-@media (max-width:639px) { .guests tr { --acts:86px; } .guests tr.wait { padding-right:0; } .guests .wait .c-act { position:static; transform:none; order:3; flex-basis:100%; } .guests .wait .c-act .row { justify-content:flex-start; margin:4px 0; } .guests .c-answer.none { order:2; } .guests :is(.who,.guess) { display:none; } .guests .c-act .lbl { display:none; } .guests .c-act .row:has(.lbl) { gap:4px; } .guests .c-act .btn:has(.lbl) { width:38px; padding:0; display:inline-flex; align-items:center; justify-content:center; } .guests .c-act .ic { margin:0; } .guests:not(.by-sent) .c-sent:has(.ok-sent) { display:none; }
-  #g-bulk > .row { width:100%; flex-wrap:nowrap; gap:6px; } #g-bulk .btn { flex:1; justify-content:center; text-align:center; min-height:40px; padding:4px 2px; font-size:.8rem; } }
+/* Étroit : le même tableau en cinq colonnes ; groupe, sondage, régime et dernier envoi passent sous le nom. */
+.under { display:none; } .guests .mark { display:none; }
+@media (max-width:1079px) { #g-sort { display:flex; justify-content:flex-end; margin:4px 0; } #g-sort select { min-height:36px; padding-top:4px; padding-bottom:4px; } .guests :is(.c-grp,.c-poll,.c-diet,.c-sent) { display:none; } .wide { display:none; } .narrow { display:inline; }
+  .guests .under { display:flex; flex-wrap:wrap; align-items:center; gap:2px 7px; color:var(--muted); font-size:.82rem; font-weight:400; line-height:1.35; overflow-wrap:anywhere; } .under .tag { font-size:.75rem; padding:0 6px; } .guests .c-act .row { flex-wrap:nowrap; gap:6px; } .guests .c-act .btn { white-space:nowrap; } }
+@media (max-width:899px) { .card:has(> .guests) { margin-left:-8px; margin-right:-8px; padding:8px; } .guests { table-layout:fixed; } .guests :is(td,th) { padding:8px 3px; } .guests .c-pick { width:26px; } .guests .c-answer { width:41px; } .guests .c-size { width:54px; } .guests .c-reach { width:51px; } .guests .c-act { width:82px; }
+  .guests th button { font-size:.74rem; white-space:normal; text-align:left; line-height:1.15; min-width:100%; } .guests th span[aria-hidden] { width:auto; margin-left:2px; font-size:.6rem; } .guests .lbl,.guests .guess { display:none; } .guests .mark { display:inline; } .guests .item { margin-right:0; } .guests .item b { font-size:.98rem; line-height:1.25; overflow-wrap:anywhere; }
+  .guests .tag.state { padding:2px 8px; } .marks { flex-direction:column; align-items:flex-start; } .marks .tag { padding:1px 5px; font-size:.78rem; } .heads { display:inline-flex; flex-direction:column; font-size:.93rem; } .guests .c-reach .ic { margin:0 3px 0 0; } .guests .c-reach .tag { padding:2px 4px; font-size:.75rem; }
+  .guests .c-act .row { gap:4px; } .guests .c-act .btn { width:38px; min-height:40px; padding:0; justify-content:center; } .guests .c-act .ic { margin:0; } #g-link > .grow { flex-basis:100%; }
+}
+@media (max-width:639px) { #g-bulk > .row { width:100%; flex-wrap:nowrap; gap:6px; } #g-bulk .btn { flex:1; justify-content:center; text-align:center; min-height:40px; padding:4px 2px; font-size:.8rem; } }
 .num { font-variant-numeric:tabular-nums; white-space:nowrap; text-align:right; }
-dialog { border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--text); width:min(640px,calc(100vw - 20px)); max-height:calc(100dvh - 30px); padding:0; overflow:auto; }
+dialog:focus { outline:0; } dialog { border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--text); width:min(640px,calc(100vw - 20px)); max-height:calc(100dvh - 30px); padding:0; overflow:auto; }
 dialog::backdrop { background:#0008; } .dlg { padding:18px 20px; } .foot { position:sticky; bottom:0; background:var(--card); border-top:1px solid var(--line); padding:12px 20px; display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; }
 iframe { width:100%; height:62vh; border:1px solid var(--line); border-radius:8px; background:#fff; }
 .svc { border-top:1px solid var(--line); padding:8px 0; } .svc:first-of-type { border-top:0; } .svc > .row { flex-wrap:nowrap; align-items:flex-start; } .svc .list { margin-left:14px; } .svc .gauge { margin:6px 0; }
@@ -124,7 +125,7 @@ footer { text-align:center; padding-top:14px; } footer a { color:inherit; } .abo
   <section id="view"></section>
   <footer class="muted small">NidoParty <span class="version"></span> · © Nidobyte · <a href="https://github.com/nidobyte-fr/hassio-addons/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT</a></footer>
 </main>
-<dialog id="dlg"></dialog>
+<dialog tabindex="-1" id="dlg"></dialog>
 <div id="toast" role="status" popover="manual"></div>
 <script src="api/texts.js"></script>
 <script>
@@ -150,13 +151,12 @@ const dlg = $("#dlg"), view = $("#view");
 
 // Le serveur a refusé une adresse : dire ce qui bloque et quoi corriger.
 function addressHelp(v) {
-  if (!/^https?:\/\//.test(v)) return L("Elle doit commencer par https:// ou http://");
   if (/\s/.test(v)) return L("Elle contient un espace, à retirer");
   if (/[?#]/.test(v)) return L("Retirez le ? ou le # et ce qui suit");
-  const host = v.split("/")[2], bad = host.replace(/:\d+$/, "").match(/[^A-Za-z0-9.-]/u);
+  const host = v.replace(/^https?:\/\//i, "").split("/")[0], bad = host.replace(/:\d+$/, "").match(/[^A-Za-z0-9.-]/u);
   if (host.includes("_")) return L("Le tiret bas ( _ ) n'est pas permis dans un nom de site. Prenez un tiret simple ( - ), ici et dans votre proxy : {name}", { name: host.replaceAll("_", "-") });
   if (bad) return L("Le nom du site contient « {c} ». Utilisez des lettres sans accent, des chiffres, des points et des tirets", { c: bad[0] });
-  return L("Exemple : {name}", { name: "https://fete.exemple.fr" });
+  return L("Exemple : {name}", { name: "fete.exemple.fr" });
 }
 async function api(path, method = "GET", body) {
   let r;
@@ -186,6 +186,7 @@ const fold = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toL
 const tag = ([t, c]) => `<span class="tag ${c}">${L(t)}</span>`;
 const attrs = more => more.replace(/(placeholder|aria-label)="([^"]*)"/g, (_, k, v) => `${k}="${esc(L(v))}"`);
 const field = (id, label, value = "", more = "", help = "") => `<label class="f">${L(label)}<input id="${id}" value="${esc(value)}" ${attrs(more)}>${help ? `<span class="help" style="display:block;font-weight:400">${L(help)}</span>` : ""}</label>`;
+const SITE = 'type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false"';  // « fete.exemple.fr » suffit : le serveur complète l'adresse
 const area = (id, label, value, rows, max, help = "") => `<label class="f">${L(label)}<textarea id="${id}" rows="${rows}" maxlength="${max}">${esc(value)}</textarea>${help ? `<span class="help" style="display:block;font-weight:400">${L(help)}</span>` : ""}</label>`;
 const pick = (id, label, options, value) => `<label class="f">${L(label)}<select id="${id}">${options.map(([k, t]) => `<option value="${esc(k)}" ${k === value ? "selected" : ""}>${esc(L(t))}</option>`).join("")}</select></label>`;
 // Un gestionnaire de mots de passe remplirait ce champ avec un autre secret.
@@ -237,7 +238,9 @@ $("#about").onclick = () => {
     <div class="foot"><button class="btn" data-close>${L("Fermer")}</button></div>`);
 };
 
-function open(html) { dlg.innerHTML = html; $$("[data-close]", dlg).forEach(b => b.onclick = () => dlg.close()); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
+function open(html) { dlg.innerHTML = html; $$("[data-close]", dlg).forEach(b => b.onclick = () => dlg.close()); if (!dlg.open) dlg.showModal(); if (TOUCH.matches) dlg.focus(); dlg.scrollTop = 0; }
+// Sur un écran tactile, choisir un champ d'office ouvrirait le clavier : on l'amène à l'écran, sans plus.
+const TOUCH = matchMedia("(pointer:coarse)"), point = s => { const e = $(s); e.scrollIntoView({ block: "center" }); if (!TOUCH.matches) e.focus(); };
 // Deuxième clic pour confirmer : les fenêtres confirm() sont bloquées dans certaines applis.
 function sure(btn, text, work) { btn.onclick = () => { if (btn.dataset.sure) return busy(btn, work); btn.dataset.sure = 1; btn.textContent = L(text); }; }
 async function copy(text) {
@@ -329,17 +332,31 @@ document.addEventListener("touchend", e => {
   });
 }, { passive: true });
 $("#new").onclick = () => newEvent();
+new ResizeObserver(() => root.style.setProperty("--bar", `${$("#bar").offsetHeight}px`)).observe($("#bar"));  // l'en-tête du tableau se fixe juste dessous
 setInterval(async () => { if (!S || !E || document.hidden || dlg.open || !["home", "guests"].includes(tab) || view.contains(document.activeElement)) return; try { await reload(); } catch { } }, 20000);
 
 function welcome() { view.innerHTML = empty("Préparez votre première fête", "Donnez-lui un nom et une date. Tout reste modifiable.", `<button class="btn primary" id="go">${L("Créer une fête")}</button> <button class="btn" id="t-in">${L("Importer des fêtes")}</button>`); $("#go").onclick = newEvent; $("#t-in").onclick = pickFile; }
 function pickFile() { const i = document.createElement("input"); i.type = "file"; i.accept = ".json,application/json"; i.onchange = () => { if (i.files[0]) busy($("#t-in"), () => partiesForm(i.files[0])); }; i.click(); }
 async function partiesForm(file) {
-  const body = new Blob([file]), { parties } = await api("parties/import", "POST", body);
-  open(`<form><div class="dlg"><h2>${L("Importer des fêtes")}</h2><p class="help">${L("Choisissez ce que vous reprenez. Rien n'est remplacé ni effacé ici.")}</p>
-    <div id="t-pick">${parties.map((x, n) => `<label class="check"><input type="checkbox" value="${n}" ${x.known ? "" : "checked"}><span>${esc(x.title)} <span class="muted small">${[x.day && day(x.day), plural(x.households, "foyer")].filter(Boolean).join(", ")}</span>${x.known ? `<br><span class="muted small">${L("Déjà ici : l'importer en fait une copie, avec de nouveaux liens pour les invités.")}</span>` : ""}</span></label>`).join("")}</div></div>
+  const body = new Blob([file]), { parties, settings, retype } = await api("parties/import", "POST", body);
+  const row = x => `<label class="check"><input type="checkbox" value="${x.part}" ${x.empty ? "checked" : ""}><span>${L(SETUP[x.part])}${x.value ? ` <span class="muted small" style="overflow-wrap:anywhere">${esc(x.value)}</span>` : ""}${x.empty ? "" : `<br><span class="muted small" style="overflow-wrap:anywhere">${L("Déjà réglé ici : cocher remplace {now}.", { now: esc(x.now) || L("ces réglages") })}</span>`}</span></label>`;
+  open(`<form><div class="dlg"><h2>${L("Importer des fêtes")}</h2><p class="help">${L("Choisissez ce que vous reprenez. Vos fêtes déjà ici ne sont ni remplacées ni effacées.")}</p>
+    <div id="t-pick">${parties.map((x, n) => `<label class="check"><input type="checkbox" value="${n}" ${x.known ? "" : "checked"}><span>${esc(x.title)} <span class="muted small">${[x.day && day(x.day), plural(x.households, "foyer")].filter(Boolean).join(", ")}</span>${x.known ? `<br><span class="muted small">${L("Déjà ici : l'importer en fait une copie, avec de nouveaux liens pour les invités.")}</span>` : ""}</span></label>`).join("")}</div>
+    ${settings.length ? `<h3 style="margin-top:16px">${L("Réglages de l'application")}</h3><div id="t-set">${settings.map(row).join("")}</div>` : ""}</div>
     <div class="foot"><button type="button" class="btn" data-close>${L("Annuler")}</button><button class="btn primary">${L("Importer")}</button></div></form>`);
-  $("form", dlg).onsubmit = e => { e.preventDefault(); busy($(".primary", dlg), async () => { const ids = $$("#t-pick input:checked").map(i => i.value); if (!ids.length) throw new Error("Choisissez au moins une fête");
-    const r = await api(`parties/import?pick=${ids.join(",")}`, "POST", body); dlg.close(); tab = "home"; await start(r.ids[0]); toast(plural(r.ids.length, "fête importée", "fêtes importées")); }); };
+  $("form", dlg).onsubmit = e => { e.preventDefault(); busy($(".primary", dlg), async () => { const on = box => $$(`${box} input:checked`).map(i => i.value).join(","), ids = on("#t-pick"), sets = on("#t-set"); if (!ids && !sets) throw new Error("Choisissez au moins une fête ou un réglage");
+    const r = await api(`parties/import?pick=${ids}&settings=${sets}`, "POST", body); dlg.close(); tab = "home"; await start(r.ids[0] ?? E?.event.id); const done = r.ids.length ? plural(r.ids.length, "fête importée", "fêtes importées") : L("Réglages repris"); toast(done);
+    const s = S.settings, again = retype.filter(k => !{ mail: s.has_password || !s.smtp_host, sms: s.sms_mode, free: s.has_free_key }[k]); if (!s.public_url || again.length) afterImport(done, again); }); };
+}
+const SETUP = { address: "Adresse publique", mail: "Messagerie", sms: "Indicatif et limites des SMS", free: "Identifiant Free Mobile" };
+const RETYPE = { mail: "le mot de passe de la messagerie", sms: "la passerelle SMS", free: "la clé Free Mobile" };
+// Ce que l'import ne peut pas remplir : l'adresse, absente d'un ancien fichier, et les mots de passe, jamais écrits dedans.
+function afterImport(done, again) {
+  const none = !S.settings.public_url;
+  open(`<div class="dlg"><h2>${done}</h2>${none ? `<p>${L("Il reste à renseigner l'adresse publique : sans elle, il n'y a ni lien, ni QR code, ni envoi.")}</p><p class="help">${L("Reprenez la même adresse qu'avant : les liens déjà envoyés resteront valables.")}</p>` : ""}
+    ${again.length ? `<p>${L("Les mots de passe ne sont jamais dans le fichier. À saisir de nouveau :")}</p><ul>${again.map(k => `<li>${L(RETYPE[k])}</li>`).join("")}</ul>` : ""}</div>
+    <div class="foot"><button class="btn" data-close>${L("Plus tard")}</button><button class="btn primary" id="a-url">${L(none ? "Renseigner l'adresse" : "Ouvrir les réglages")}</button></div>`);
+  $("#a-url").onclick = () => { dlg.close(); appSettings(); if (none) point("#s-url"); };
 }
 function newEvent() {
   open(`<form><div class="dlg"><h2>${L("Nouvelle fête")}</h2>${field("n-title", "Nom de la fête", "", 'required maxlength="120" placeholder="Exemple : Les 40 ans de Camille"')}${field("n-day", "Date", "", 'type="date"', "Laissez vide si elle n'est pas fixée.")}</div><div class="foot"><button type="button" class="btn" data-close>${L("Annuler")}</button><button class="btn primary">${L("Créer")}</button></div></form>`);
@@ -363,7 +380,7 @@ function todo(dues) {
     unsure && [plural(unsure, "foyer « À voir » à décider", "foyers « À voir » à décider"), "guests", 0, ""], vote && [plural(vote, "foyer n'a pas voté", "foyers n'ont pas voté"), "polls"],
     book && [plural(book, "prestation à réserver", "prestations à réserver"), "budget"], next.length && [L("{n} dans les 30 jours, {amount}", { n: plural(next.length, "paiement"), amount: sum(next) }), "shares"]].filter(Boolean);
 }
-const NARROW = matchMedia("(max-width:819px)"), unfolded = new Set();
+const COMPACT = matchMedia("(max-width:1079px)"), NARROW = matchMedia("(max-width:819px)"), unfolded = new Set();
 NARROW.addEventListener("change", () => { if (E && tab === "home") show(); });
 function home() {
   const p = E.people, m = E.money, ev = E.event, all = E.households, until = d => Math.round((new Date(d + "T12:00") - new Date(today() + "T12:00")) / 864e5), left = ev.day ? until(ev.day) : null;
@@ -414,7 +431,7 @@ function guests() {
     <div class="row bar"><input type="search" id="g-q" class="grow" style="min-width:120px" placeholder="${L("Chercher un nom ou un groupe")}" aria-label="${L("Chercher un invité")}" value="${esc(filter.q)}"><select id="g-answer" aria-label="${L("Filtrer par réponse")}" style="width:auto">${[["all", "Toutes les réponses"], ["", "Pas de réponse"], ["oui", "Oui"], ["peutetre", "Peut-être"], ["non", "Non"]].map(([k, t]) => `<option value="${k}" ${k === filter.answer ? "selected" : ""}>${L(t)}</option>`).join("")}</select></div>
     ${E.pending ? `<p class="note row"><span class="grow">${L("{n} en attente d'envoi. {note}", { n: plural(E.pending, "message"), note: esc(smsPending() ? S.sms.paused ? L("Les SMS sont arrêtés.") : T(S.sms.note) : "") })}</span><button class="btn end" id="g-cancel">${L("Annuler ceux qui restent")}</button></p>` : ""}
     ${["invitation", "rappel", "sondage"].some(may) ? broken() : `<p class="help" style="margin:0 0 12px">${L("Envois aux invités désactivés dans les réglages de cette fête. Vous pouvez toujours écrire à chaque foyer vous-même.")}</p>`}<div class="card"><div class="row" id="g-bulk" ${bulk() ? "" : "hidden"}><label class="check" style="margin:0"><input type="checkbox" id="g-all">${L("Tout choisir")}</label><span class="end row"><button class="btn" id="g-inv" ${may("invitation") ? "" : "hidden"}>${L("Inviter plusieurs foyers")}</button><button class="btn" id="g-rem" ${may("rappel") ? "" : "hidden"}>${L("Relancer plusieurs foyers")}</button></span></div><label class="row small" id="g-sort">${L("Trier par")}<select style="width:auto">${columns().map(([k, c]) => `<option value="${k}">${L(c.title)}</option>`).join("")}</select></label>
-      <table class="guests"><thead><tr>${bulk() ? "<td></td>" : ""}${columns().map(([k, c]) => `<th scope="col" data-col="${k}"><button type="button">${L(c.title)}<span aria-hidden="true"></span></button></th>`).join("")}<td></td></tr></thead><tbody id="g-list"></tbody></table></div>`;
+      <table class="guests"><thead><tr>${bulk() ? `<td class="c-pick"></td>` : ""}${columns().map(([k, c]) => `<th scope="col" class="c-${k}" data-col="${k}"><button type="button" title="${L(c.title)}" aria-label="${L(c.title)}">${c.short ? `<span class="mark">${L(c.short)}</span><span class="lbl">${L(c.title)}</span>` : L(c.title)}<span aria-hidden="true"></span></button></th>`).join("")}<td class="c-act"></td></tr></thead><tbody id="g-list"></tbody></table></div>`;
   $("#g-add").onclick = () => houseForm(); $("#g-import").onclick = importForm; bindLink();
   $("#g-q").oninput = e => { filter.q = e.target.value; listGuests(); }; $("#g-answer").onchange = e => { filter.answer = e.target.value; listGuests(); };
   $("#g-all").onchange = e => { E.households.filter(matches).forEach(h => e.target.checked ? picked.add(h.id) : picked.delete(h.id)); listGuests(); };
@@ -453,10 +470,13 @@ function nextKind(h) {
   return !h.answer && !h.invited ? "invitation" : !h.answer && !dateFirst(h) ? "rappel" : "";
 }
 const noteSent = async id => { await api(`households/${id}/sent`, "POST", written.get(id)); written.delete(id); await reload(); toast("Envoi noté"); };
+const signed = (mark, text) => `<span class="mark" aria-hidden="true">${mark}</span><span class="lbl">${L(text)}</span>`;  // le signe seul sur téléphone
+const askSent = w => L("Message envoyé par {by} ?", { by: L(CHANNELS[w.channel]) });
+// Sans adresse publique, aucun lien n'existe : les boutons restent là et mènent au réglage qui manque.
+const linked = h => { if (h.link) return true; appSettings(); point("#s-url"); toast("Renseignez d'abord l'adresse publique : les liens des invités en dépendent"); return false; };
 function contactRow(h) {
   const w = written.get(h.id);
-  if (w) return `<span class="row"><span class="small">${L("Message envoyé par {by} ?", { by: L(CHANNELS[w.channel]) })}</span><button class="btn" data-sent="${h.id}">${L("Oui, le noter")}</button><button class="btn" data-unsent="${h.id}">${L("Non")}</button></span>`;
-  if (!h.link) return "";
+  if (w) return `<span class="row"><span class="small wide">${askSent(w)}</span><button class="btn" data-sent="${h.id}" aria-label="${L("Oui, le noter")}" title="${L("Oui, le noter")}">${signed("✓", "Oui, le noter")}</button><button class="btn" data-unsent="${h.id}" aria-label="${L("Non")}" title="${L("Non")}">${signed("✕", "Non")}</button></span>`;
   const label = L(CALLS[nextKind(h)] || (h.invited || h.answer ? "Renvoyer" : "Envoyer"));
   const off = reachable(h) ? "" : L("Ni téléphone ni adresse mail");
   return `<span class="row"><button class="btn" data-send="${h.id}" ${off ? "disabled" : ""} title="${off || label}" aria-label="${esc(label + colon() + h.name + (off && ` (${off})`))}">${icon("send")}<span class="lbl">${label}</span></button><button class="btn" data-copy="${h.id}" title="${L("Copier le lien")}" aria-label="${esc(L("Copier le lien") + colon() + h.name)}">${icon("copy")}<span class="lbl">${L("Copier le lien")}</span></button></span>`;
@@ -466,35 +486,38 @@ const comes = h => ["oui", "peutetre"].includes(h.answer);
 const size = h => h.answer === "non" ? 0 : comes(h) ? h.r_adults + h.r_children : h.adults + h.children;
 // Adultes, puis enfants entre parenthèses, en icônes : le texte complet est dans l'étiquette. guess : estimation, sans réponse.
 const headCount = (adults, kids, guess) => { const text = people(adults, kids) + (guess ? ` (${L("estimation")})` : "");
-  return `<span class="heads${guess ? " muted" : ""}" role="img" title="${text}" aria-label="${text}">${guess ? "~ " : ""}${icon("adult")}<b>${adults}</b>${kids ? ` (${icon("child")}<b>${kids}</b>)` : ""}</span>`; };
+  return `<span class="heads${guess ? " muted" : ""}" role="img" title="${text}" aria-label="${text}"><span>${guess ? "~ " : ""}${icon("adult")}<b>${adults}</b></span>${kids ? ` <span>(${icon("child")}<b>${kids}</b>)</span>` : ""}</span>`; };
 const sizeText = h => h.answer === "non" ? "" : comes(h) ? headCount(h.r_adults, h.r_children) : headCount(h.adults, h.children, true);
 const dieting = h => h.diet && h.answer !== "non";
 // Coordonnées présentes, sans les montrer. Aucune : ce foyer ne peut être joint que par son lien, remis en main propre.
 const reachMark = (k, label) => `<span role="img" title="${L(label)}" aria-label="${L(label)}">${icon(k)}</span>`;
 // Sondages ouverts qui concernent ce foyer, et où il en est.
 const openPolls = h => E.polls.filter(p => !p.closed && (!h || p.for.includes(h.id)));
-function pollCell(h) {
-  if (!openPolls().length) return "";
+function pollTag(h) {
   const all = openPolls(h), done = all.length - h.to_vote, text = L(h.to_vote ? "À voter" : "A voté") + (all.length > 1 ? ` ${done}/${all.length}` : "");
-  return `<td class="c-poll">${all.length && !h.pending ? `<button type="button" class="tag ${h.to_vote ? "warn" : "ok"}" data-polls title="${L("Voir les sondages")}" aria-label="${esc(`${text}${colon()}${h.name}, ${L("Voir les sondages")}`)}">${text}</button>` : ""}</td>`;
+  return all.length && !h.pending ? `<button type="button" class="tag ${h.to_vote ? "warn" : "ok"}" data-polls title="${L("Voir les sondages")}" aria-label="${esc(`${text}${colon()}${h.name}, ${L("Voir les sondages")}`)}">${text}</button>` : "";
 }
+const pollCell = h => openPolls().length ? `<td class="c-poll">${pollTag(h)}</td>` : "";
+const dietTag = h => dieting(h) ? `<span class="tag diet"><span class="wide">${L("Oui")}</span><span class="narrow">${L("Régime")}</span></span>` : "";
+// Sous le nom, quand le tableau est étroit : ce que montrent les colonnes masquées.
+const under = (h, more) => { const w = written.get(h.id); return `<span class="under">${h.grp ? `<span>${esc(h.grp)}</span>` : ""}${more ? tag(["Plus que prévu", "warn"]) : ""}${dietTag(h)}${pollTag(h)}${w ? `<span class="tag warn" style="white-space:normal">${askSent(w)}</span>` : lastSent(h)}</span>`; };
 const reachable = h => !!(h.phone || h.email);
-const reachCell = h => { const none = `<span class="wide">${L("Aucun")}</span><span class="narrow">${L("Sans contact")}</span>`; return `<td class="c-reach">${reachable(h) ? (h.phone ? reachMark("phone", "Téléphone renseigné") : "") + (h.email ? reachMark("mail", "Adresse mail renseignée") : "") : h.pending ? `<span class="tag warn">${none}</span>` : `<button type="button" class="tag warn" data-add="${h.id}" title="${L("Ajouter un contact")}" aria-label="${esc(L("Ajouter un contact") + colon() + h.name)}">${none}</button>`}</td>`; };
+const reachCell = h => { const none = L("Aucun"); return `<td class="c-reach">${reachable(h) ? (h.phone ? reachMark("phone", "Téléphone renseigné") : "") + (h.email ? reachMark("mail", "Adresse mail renseignée") : "") : h.pending ? `<span class="tag warn">${none}</span>` : `<button type="button" class="tag warn" data-add="${h.id}" title="${L("Ajouter un contact")}" aria-label="${esc(L("Ajouter un contact") + colon() + h.name)}">${none}</button>`}</td>`; };
 // Ligne de totaux, en tête de liste : elle suit la recherche et le filtre. Mêmes règles que le Résumé.
 function totalRow(rows) {
   const sum = (list, of) => list.reduce((n, h) => n + of(h), 0), kids = sum(rows, h => h.answer === "non" ? 0 : comes(h) ? h.r_children : h.children);
   const all = sum(rows, size), guess = sum(rows.filter(h => !h.answer), size), diets = rows.filter(dieting).length;
   const states = ["oui", "peutetre", "", "non"].map(a => [a, rows.filter(h => h.answer === a).length]).filter(x => x[1]);
-  return `<tr class="total">${bulk() ? "<td></td>" : ""}<td class="c-name" colspan="2"><b>${L(rows.length < E.households.length ? "Total affiché" : "Total")}</b> <span class="muted">${plural(rows.length, "foyer")}</span></td>
+  return `<tr class="total">${bulk() ? `<td class="c-pick"></td>` : ""}<td class="c-name"><b>${L(rows.length < E.households.length ? "Total affiché" : "Total")}</b> <span class="muted">${plural(rows.length, "foyer")}</span>${diets ? `<span class="under"><span class="tag diet">${plural(diets, "régime")}</span></span>` : ""}</td><td class="c-grp"></td>
     <td class="c-answer"><span class="marks">${states.map(([a, n]) => { const label = `${L(ANSWERS[a][0])}${colon()}${plural(n, "foyer")}`; return `<span class="tag state ${ANSWERS[a][1]}" role="img" title="${label}" aria-label="${label}">${MARKS[a]} ${n}</span>`; }).join("")}</span></td>
-    <td class="c-size">${headCount(all - kids, kids)}${guess ? ` <span class="muted small guess">${L("{n} en estimation", { n: guess })}</span>` : ""}</td>${openPolls().length ? "<td></td>" : ""}<td></td>
-    <td class="c-diet">${diets ? `<span class="tag diet"><span class="wide">${diets}</span><span class="narrow">${plural(diets, "régime")}</span></span>` : ""}</td><td></td><td></td></tr>`;
+    <td class="c-size">${headCount(all - kids, kids)}${guess ? ` <span class="muted small guess">${L("{n} en estimation", { n: guess })}</span>` : ""}</td>${openPolls().length ? `<td class="c-poll"></td>` : ""}<td class="c-reach"></td>
+    <td class="c-diet">${diets ? `<span class="tag diet">${diets}</span>` : ""}</td><td class="c-sent"></td><td class="c-act"></td></tr>`;
 }
 const lastSent = h => h.mail?.status === "envoye" ? `<span class="small ok-sent"><span class="narrow">${L("Dernier envoi")}${colon()}</span>${stamp(h.mail.updated)}, ${L(CHANNELS[h.mail.channel])}</span>` : mailTag(h);
 // Colonnes de la liste. key : valeur de tri ; down : le premier clic met les plus grandes valeurs en haut.
 const COLUMNS = {
   name: { title: "Nom", key: h => fold(h.name) }, grp: { title: "Groupe", key: h => fold(h.grp) || "\uffff" },
-  answer: { title: "Statut", key: h => ["oui", "peutetre", "", "non"].indexOf(h.answer) }, size: { title: "Personnes", key: size, down: true },
+  answer: { title: "Statut", key: h => ["oui", "peutetre", "", "non"].indexOf(h.answer) }, size: { title: "Personnes", short: "Pers.", key: size, down: true },
   poll: { title: "Sondage", key: h => !openPolls(h).length ? 2 : h.to_vote ? 0 : 1 }, reach: { title: "Contact", key: h => !!h.phone + !!h.email },
   diet: { title: "Régime", key: h => dieting(h) ? 1 : 0, down: true }, sent: { title: "Dernier envoi", key: h => h.mail?.updated || 0, down: true } };
 const columns = () => Object.entries(COLUMNS).filter(([k]) => k !== "poll" || openPolls().length);
@@ -502,30 +525,30 @@ function listGuests() {
   if (!columns().some(([k]) => k === filter.sort)) filter.sort = "name";
   const { key } = COLUMNS[filter.sort], way = filter.down ? -1 : 1;  // à égalité, l'ordre des noms reste
   const rows = E.households.filter(matches).sort((a, b) => { const x = key(a), y = key(b); return (typeof x === "string" ? (x < y ? -1 : x > y ? 1 : 0) : x - y) * way; });
-  $$("[data-col]", view).forEach(th => { const on = th.dataset.col === filter.sort; if (on) th.setAttribute("aria-sort", filter.down ? "descending" : "ascending"); else th.removeAttribute("aria-sort"); $("span", th).textContent = on ? filter.down ? "▼" : "▲" : ""; });
-  $("#g-sort select").value = filter.sort; $(".guests", view).classList.toggle("by-sent", filter.sort === "sent");
+  $$("[data-col]", view).forEach(th => { const on = th.dataset.col === filter.sort; if (on) th.setAttribute("aria-sort", filter.down ? "descending" : "ascending"); else th.removeAttribute("aria-sort"); $("span[aria-hidden]", th).textContent = on ? filter.down ? "▼" : "▲" : ""; });
+  $("#g-sort select").value = filter.sort;
   const asks = E.requests.filter(matches);
   $("#g-list").innerHTML = asks.map(requestRow).join("") + (rows.length ? totalRow(rows) : "") + rows.map(h => { const more = comes(h) && size(h) > h.adults + h.children;
     return `<tr>${bulk() ? `<td class="c-pick"><input type="checkbox" data-pick="${h.id}" aria-label="${L("Choisir {name}", { name: esc(h.name) })}" ${picked.has(h.id) ? "checked" : ""}></td>` : ""}
-      <td class="c-name"><button class="item" data-id="${h.id}"><b>${esc(h.name)}</b></button>${h.invite === "avoir" ? tag(["À voir", "warn"]) : ""}</td><td class="c-grp muted">${esc(h.grp)}</td>
-      <td class="c-answer${h.answer ? "" : " none"}"><span class="tag state ${ANSWERS[h.answer][1]}">${MARKS[h.answer]} ${L(ANSWERS[h.answer][0])}</span></td><td class="c-size">${sizeText(h)}${more ? ` ${tag(["Plus que prévu", "warn"])}` : ""}</td>${pollCell(h)}${reachCell(h)}
-      <td class="c-diet">${dieting(h) ? `<span class="tag diet"><span class="wide">${L("Oui")}</span><span class="narrow">${L("Régime")}</span></span>` : ""}</td><td class="c-sent">${lastSent(h)}</td><td class="c-act">${contactRow(h)}</td></tr>`; }).join("") + (rows.length || asks.length ? "" : `<tr><td colspan="${columns().length + 2}" class="muted">${L("Aucun invité ne correspond.")}</td></tr>`);
+      <td class="c-name"><button class="item" data-id="${h.id}"><b>${esc(h.name).replaceAll("/", "/<wbr>")}</b></button>${h.invite === "avoir" ? tag(["À voir", "warn"]) : ""}${under(h, more)}</td><td class="c-grp muted">${esc(h.grp)}</td>
+      <td class="c-answer${h.answer ? "" : " none"}"><span class="tag state ${ANSWERS[h.answer][1]}" role="img" title="${L(ANSWERS[h.answer][0])}" aria-label="${L(ANSWERS[h.answer][0])}">${MARKS[h.answer]} <span class="lbl">${L(ANSWERS[h.answer][0])}</span></span></td><td class="c-size">${sizeText(h)}${more ? ` <span class="wide">${tag(["Plus que prévu", "warn"])}</span>` : ""}</td>${pollCell(h)}${reachCell(h)}
+      <td class="c-diet">${dietTag(h)}</td><td class="c-sent">${lastSent(h)}</td><td class="c-act">${contactRow(h)}</td></tr>`; }).join("") + (rows.length || asks.length ? "" : `<tr><td colspan="${(COMPACT.matches ? 5 : columns().length + 1) + !!bulk()}" class="muted">${L("Aucun invité ne correspond.")}</td></tr>`);
   $$("[data-r]", view).forEach(tr => { const r = E.requests.find(x => x.id == tr.dataset.r);
     $("[data-see]", tr).onclick = () => requestForm(r); $("[data-yes]", tr).onclick = e => r.match ? requestForm(r) : accept(e.target, r, null); refuse($("[data-no]", tr), r); });
   const house = id => E.households.find(h => h.id == id);
-  $$("[data-send]", view).forEach(b => b.onclick = () => sendSheet(house(b.dataset.send)));
+  $$("[data-send]", view).forEach(b => b.onclick = () => linked(house(b.dataset.send)) && sendSheet(house(b.dataset.send)));
   $$("[data-polls]", view).forEach(b => b.onclick = () => show("polls"));
-  $$("[data-add]", view).forEach(b => b.onclick = () => { houseForm(house(b.dataset.add)); $("#h-phone").focus(); $("#h-phone").scrollIntoView({ block: "center" }); });
-  $$("[data-copy]", view).forEach(b => b.onclick = () => busy(b, () => copy(house(b.dataset.copy).link)));
+  $$("[data-add]", view).forEach(b => b.onclick = () => { houseForm(house(b.dataset.add)); point("#h-phone"); });
+  $$("[data-copy]", view).forEach(b => b.onclick = () => linked(house(b.dataset.copy)) && busy(b, () => copy(house(b.dataset.copy).link)));
   $$("[data-unsent]", view).forEach(b => b.onclick = () => { written.delete(+b.dataset.unsent); listGuests(); });
   $$("[data-sent]", view).forEach(b => b.onclick = () => busy(b, () => noteSent(+b.dataset.sent)));
   $$("[data-id]", view).forEach(b => b.onclick = () => houseForm(E.households.find(h => h.id == b.dataset.id)));
   $$("[data-pick]", view).forEach(b => b.onchange = () => b.checked ? picked.add(+b.dataset.pick) : picked.delete(+b.dataset.pick));
 }
 // Inscriptions par le lien commun, à valider par l'organisateur : en tête de liste, au-dessus du total qui ne les compte pas.
-const requestRow = r => `<tr class="wait" data-r="${r.id}">${bulk() ? "<td></td>" : ""}<td class="c-name"><button class="item" data-see><b>${esc(r.name)}</b></button>${r.match ? tag(["Déjà dans la liste ?", "warn"]) : ""}</td><td></td>
-  <td class="c-answer"><span class="tag state warn">… ${L("En attente")}</span></td><td class="c-size">${r.answer === "non" ? L("Ne vient pas") : sizeText(r)}${r.answer === "peutetre" ? ` ${tag(ANSWERS.peutetre)}` : ""}</td>${pollCell(r)}${reachCell(r)}<td class="c-diet">${dieting(r) ? `<span class="tag diet"><span class="wide">${L("Oui")}</span><span class="narrow">${L("Régime")}</span></span>` : ""}</td><td></td>
-  <td class="c-act"><span class="row"><button class="btn primary" data-yes>${L("Valider")}</button><button class="btn danger" data-no>${L("Refuser")}</button></span></td></tr>`;
+const requestRow = r => `<tr class="wait" data-r="${r.id}">${bulk() ? `<td class="c-pick"></td>` : ""}<td class="c-name"><button class="item" data-see><b>${esc(r.name)}</b></button>${r.match ? tag(["Déjà dans la liste ?", "warn"]) : ""}<span class="under">${L("En attente")}${dietTag(r)}</span></td><td class="c-grp"></td>
+  <td class="c-answer"><span class="tag state warn" role="img" title="${L("En attente")}" aria-label="${L("En attente")}">… <span class="lbl">${L("En attente")}</span></span></td><td class="c-size">${r.answer === "non" ? L("Ne vient pas") : sizeText(r)}${r.answer === "peutetre" ? ` ${tag(ANSWERS.peutetre)}` : ""}</td>${pollCell(r)}${reachCell(r)}<td class="c-diet">${dietTag(r)}</td><td class="c-sent"></td>
+  <td class="c-act"><span class="row"><button class="btn primary" data-yes title="${L("Valider")}" aria-label="${esc(L("Valider") + colon() + r.name)}">${signed("✓", "Valider")}</button><button class="btn danger" data-no title="${L("Refuser")}" aria-label="${esc(L("Refuser") + colon() + r.name)}">${signed("✕", "Refuser")}</button></span></td></tr>`;
 const accept = (btn, r, into) => busy(btn, async () => { await api(`households/${r.id}/accept`, "POST", { into }); dlg.close(); await reload(); toast("Inscription validée"); });
 const refuse = (btn, r) => sure(btn, "Confirmer le refus", async () => { await api(`households/${r.id}`, "DELETE"); dlg.close(); await reload(); toast("Inscription refusée"); });
 function requestForm(r) {
@@ -543,15 +566,15 @@ const joinHelp = who => who === "free" ? "Une fois inscrit, chacun est dans votr
 const joinBody = (who, place, reach) => ({ reach, open: !!who, check: who ? who === "check" : !!E.event.join_check, show_place: place });
 function linkCard() {
   const on = !!E.event.join_open, check = !!E.event.join_check, url = !!S.settings.public_url, ready = on && E.join.link && !E.event.closed;
-  const text = ready ? check ? "Le même lien pour tout le monde : chacun s'inscrit, puis vous validez." : "Le même lien pour tout le monde : chacun s'inscrit et rejoint votre liste." : !url ? "Un seul lien et son QR code, à partager dans un groupe. Renseignez d'abord l'adresse publique dans les réglages." : on ? "Les réponses sont closes pour cette fête" : "Inscriptions fermées. Ouvrez-les pour avoir un lien et un QR code à partager dans un groupe : chacun s'inscrit alors lui-même.";
+  const text = ready ? check ? "Le même lien pour tout le monde : chacun s'inscrit, puis vous validez." : "Le même lien pour tout le monde : chacun s'inscrit et rejoint votre liste." : !url ? "Il manque l'adresse publique de vos invités. Sans elle, il n'y a ni QR code, ni lien, ni envoi, pour cette carte comme pour chaque foyer." : on ? "Les réponses sont closes pour cette fête" : "Inscriptions fermées. Ouvrez-les pour avoir un lien et un QR code à partager dans un groupe : chacun s'inscrit alors lui-même.";
   return `<div class="card row" id="g-link" style="gap:8px 14px;${ready ? "flex-wrap:nowrap" : ""}">${ready ? `<button type="button" class="item" data-l="open" style="width:auto;flex:none" aria-label="${L("Agrandir le QR code")}"><img src="api/events/${E.event.id}/join.png" alt="" style="width:96px;display:block;border-radius:8px"></button>` : ""}
-    <div class="grow">${tab === "guests" ? `<b class="muted whose">${esc(E.event.title)}</b>` : ""}<h2>${L("Lien d'inscription et QR code")}</h2><p class="help">${L(text)}</p>${ready ? "" : `</div><div>`}<div class="row" ${ready ? `style="margin-top:8px"` : ""}>${ready ? `<button type="button" class="btn primary" data-l="open">${icon("share")}${L("Partager")}</button><button type="button" class="btn" data-l="copy">${icon("copy")}${L("Copier le lien")}</button>` : !url ? `<button type="button" class="btn primary" data-l="settings">${L("Ouvrir les réglages")}</button>` : on ? `<button type="button" class="btn" data-l="open">${L("Voir")}</button>` : `<button type="button" class="btn primary" data-l="open">${L("Ouvrir les inscriptions")}</button>`}</div></div>${tab === "guests" ? photo("thumb") : ""}</div>`;
+    <div class="grow">${tab === "guests" ? `<b class="muted whose">${esc(E.event.title)}</b>` : ""}<h2>${L("Lien d'inscription et QR code")}</h2><p class="help">${L(text)}</p>${ready ? "" : `</div><div>`}<div class="row" ${ready ? `style="margin-top:8px"` : ""}>${ready ? `<button type="button" class="btn primary" data-l="open">${icon("share")}${L("Partager")}</button><button type="button" class="btn" data-l="copy">${icon("copy")}${L("Copier le lien")}</button>` : !url ? `<button type="button" class="btn primary" data-l="settings">${L("Renseigner l'adresse")}</button>` : on ? `<button type="button" class="btn" data-l="open">${L("Voir")}</button>` : `<button type="button" class="btn primary" data-l="open">${L("Ouvrir les inscriptions")}</button>`}</div></div>${tab === "guests" ? photo("thumb") : ""}</div>`;
 }
 function bindLink() {
   $$("#g-link [data-l]").forEach(b => b.onclick = () => busy(b, async () => {
     if (b.dataset.l === "copy") return copy(E.join.link);
     if (edited) throw new Error("Enregistrez d'abord vos changements");
-    if (b.dataset.l === "settings") return appSettings();
+    if (b.dataset.l === "settings") { appSettings(); return point("#s-url"); }
     joinForm();
   }));
 }
@@ -783,7 +806,7 @@ function accounts() {
 }
 function bindAccounts() {
   const s = E.sharing;
-  $$("[data-ways]", view).forEach(b => b.onclick = () => { part = "event"; show("settings"); $("#e-wero").focus(); });
+  $$("[data-ways]", view).forEach(b => b.onclick = () => { part = "event"; show("settings"); point("#e-wero"); });
   $$("[data-pay]", view).forEach(b => { const m = s.settlements[b.dataset.pay]; sure(b, "Confirmer", async () => { await api(`events/${E.event.id}/expenses`, "POST", { label: L("Remboursement"), kind: "remboursement", amount: m.amount, day: today(), payer_id: m.from, shared_by: [m.to] }); await reload(); toast("Remboursement noté"); }); });
   $$("[data-seen]", view).forEach(b => b.onclick = () => busy(b, async () => { const x = s.expenses.find(x => x.id == b.dataset.seen); await api(`expenses/${x.id}`, "PUT", { label: x.label, kind: x.kind, amount: x.amount, day: x.day, payer_id: x.payer_id, shared_by: x.for }); await reload(); toast("Remboursement vérifié"); }));
   if ($("#x-copy")) $("#x-copy").onclick = e => busy(e.target, () => copy([L("{title} : partage des frais", { title: E.event.title }), L("Total : {total}", { total: euro(s.total) }), ...active().map(x => L("{name} a payé {paid}, sa part est de {owed}", { name: x.name, paid: euro(x.paid), owed: euro(x.owed) })), ...(s.settlements.length ? ["", ...s.settlements.map(m => L("{from} doit {amount} à {to}", { from: sharerName(m.from), amount: euro(m.amount), to: sharerName(m.to) }))] : [L("Tout est réglé.")])].join("\n")));
@@ -923,7 +946,7 @@ function partyView() {
       <div id="e-shared"><label class="check"><input type="checkbox" id="e-show" ${e.show_shares || !e.sharing ? "checked" : ""}>${L("Montrer à chacun ce qu'il doit, sur sa page")}</label><p class="help">${L("Il y lit combien il doit et à qui, et peut signaler qu'il a payé. Décoché, vous seul voyez les comptes.")}</p>
       <h3 style="margin-top:14px">${L("Comment vous rembourser")}</h3><p class="help">${L("Facultatif. Montré seulement à ceux qui vous doivent de l'argent. Un invité qui a avancé une somme indique les siens sur sa page.")}</p>
       <div class="two">${field("e-wero", "Téléphone ou mail Wero", e.pay_to, 'maxlength="200"')}${field("e-pal", "PayPal", e.pay_pal, 'maxlength="200" placeholder="paypal.me/camille"')}</div><p class="help">${L("Pour PayPal, votre nom PayPal.Me ou son lien, pas votre adresse mail : le bouton de paiement s'ouvre avec le montant dû.")}</p>
-      ${field("e-link", "Autre lien de paiement", e.pay_url, 'type="url" maxlength="500" placeholder="https://"')}
+      ${field("e-link", "Autre lien de paiement", e.pay_url, `${SITE} maxlength="500"`)}
       ${pick("e-me", "Qui êtes-vous dans la liste ?", [...E.households.map(h => [`h${h.id}`, h.name]), ...active().concat(me || []).filter((x, i, l) => !x.household_id && l.indexOf(x) === i).map(x => [keyOf(x), x.name]), ...(me && !me.household_id ? [] : [["n", "Pas dans la liste"]])], guess)}<p class="help" id="e-role"></p></div></div></div>
     <div><div class="card"><h2>${L("Messages aux invités")}</h2><h3>${L("Part tout seul")}</h3>${send("inscription", "Son lien personnel, à chaque personne qui s'inscrit")}
       <h3 style="margin-top:12px">${L("Part quand vous appuyez sur Envoyer")}</h3>${send("invitation", "Les invitations")}${send("rappel", "Les rappels à ceux qui n'ont pas répondu")}${send("sondage", "Les demandes d'avis sur les sondages")}
@@ -933,7 +956,7 @@ function partyView() {
       <div id="e-stay">${field("e-town", "Code postal et ville où chercher", town, 'maxlength="100" placeholder="35000 Rennes"', "Seule cette ville est donnée aux sites, jamais l'adresse de la fête. Hors de France, ajoutez le pays après une virgule.")}
       <div id="e-earlier"><label class="check"><input type="checkbox" id="e-early" ${e.lodging_join ? "checked" : ""}>${L("Aussi sur la page d'inscription")}</label><p class="help">${L("Utile à qui hésite à cause du trajet. Toute personne qui a le lien commun verra la ville et les recherches, mais ni l'adresse ni vos adresses conseillées.")}</p></div>
       ${area("e-stays", "Vos adresses conseillées", e.lodging_list, 3, 3000, "Facultatif, une par ligne : nom, distance, téléphone, lien. Exemple : Hôtel du Port, à 10 min à pied, https://exemple.fr")}
-      <details style="margin-top:12px" ${e.lodging_gites ? "open" : ""}><summary>${L("Ajouter Gîtes de France")} <span class="muted small">${L("facultatif")}</span></summary><p class="help">${L("Sinon, les gîtes et chambres d'hôtes sont cherchés sur Google Maps. Rien d'autre à faire.")}</p>${field("e-gites", "Adresse de la page de votre commune", e.lodging_gites && `https://www.gites-de-france.com/fr/search?towns=${e.lodging_gites}`, 'type="url" maxlength="1000" placeholder="https://www.gites-de-france.com/fr/search?towns="')}<p class="help">${L("{link}, touchez la vôtre, puis collez ici l'adresse de la page.", { link: `<a id="e-towns" target="_blank" rel="noopener noreferrer">${L("Ouvrez la liste des communes")}</a>` })}</p></details></div></div></div></div>
+      <details style="margin-top:12px" ${e.lodging_gites ? "open" : ""}><summary>${L("Ajouter Gîtes de France")} <span class="muted small">${L("facultatif")}</span></summary><p class="help">${L("Sinon, les gîtes et chambres d'hôtes sont cherchés sur Google Maps. Rien d'autre à faire.")}</p>${field("e-gites", "Adresse de la page de votre commune", e.lodging_gites && `https://www.gites-de-france.com/fr/search?towns=${e.lodging_gites}`, `${SITE} maxlength="1000" placeholder="www.gites-de-france.com/fr/search?towns="`)}<p class="help">${L("{link}, touchez la vôtre, puis collez ici l'adresse de la page.", { link: `<a id="e-towns" target="_blank" rel="noopener noreferrer">${L("Ouvrez la liste des communes")}</a>` })}</p></details></div></div></div></div>
     <p style="margin:0 0 10px"><button class="btn primary">${L("Enregistrer")}</button></p></form>
     <div class="card"><h2>${L("Supprimer cette fête")}</h2><p class="help">${L("Efface les invités, les réponses, les sondages et le budget, sans retour possible.")}</p><button type="button" class="btn small danger" id="e-del" style="margin-top:8px">${L("Supprimer")}</button></div>`;
   const sync = () => {
@@ -957,7 +980,8 @@ function partyView() {
 }
 function appView() {
   const s = S.settings;
-  view.innerHTML = `${parts()}<p class="help" style="margin:0 0 12px">${L("Ces réglages valent pour toutes vos fêtes.")}</p><form><div class="card"><h2>${L("Accès des invités")}</h2><div class="cols"><div>${field("s-url", "Adresse publique", s.public_url, 'type="url" maxlength="200" placeholder="https://fete.exemple.fr"', "L'adresse qui mène au port des invités (8098) depuis Internet. Elle sert à fabriquer les liens personnels. N'exposez pas la page de l'organisateur (8099).")}
+  view.innerHTML = `${parts()}<p class="help" style="margin:0 0 12px">${L("Ces réglages valent pour toutes vos fêtes.")}</p><form><div class="card"><h2>${L("Accès des invités")}</h2><div class="cols"><div>${field("s-url", "Adresse publique", s.public_url, `${SITE} maxlength="200" placeholder="fete.exemple.fr"`, "Le nom du site que vos invités ouvriront.")}
+      <details class="small" style="margin-top:6px"><summary class="muted">${L("Comment avoir cette adresse ?")}</summary><p class="help">${L("Dans votre proxy inverse, dirigez un nom de votre domaine vers le port 8098, celui des invités. N'exposez pas le port 8099, celui de l'organisateur.")}</p></details>
       ${s.public_url.startsWith("http:") ? `<p class="note" style="margin:12px 0 0">${L("Cette adresse n'est pas chiffrée. Utilisez https avant d'envoyer des invitations.")}</p>` : ""}
       </div><div>${field("s-prefix", "Indicatif de votre pays", s.phone_prefix, 'inputmode="numeric" maxlength="3" required', "33 pour la France. Sert aux numéros qui commencent par 0. L'envoi automatique n'écrit pas aux numéros d'un autre pays.")}</div></div></div>
     <details class="card" id="c-mail" ${s.smtp_host ? "open" : ""}><summary><h2>${L("Envoi automatique de mails")}</h2> ${tag(CHECK[S.mail.state])}</summary>
@@ -972,7 +996,7 @@ function appView() {
       <h3>${L("1. Préparez un téléphone")}</h3>
       <p class="help">${L("Pour que les SMS partent tout seuls, il faut un téléphone Android avec une carte SIM, toujours allumé, et l'appli libre {app}. Elle n'est pas sur le Play Store : son fichier APK se télécharge sur GitHub.", { app: `<a href="https://docs.sms-gate.app/installation/" target="_blank" rel="noopener noreferrer">SMS Gateway</a>` })}</p>
       <h3>${L("2. Reliez-le à NidoParty")}</h3>${pick("s-gmode", "Passerelle", [["", "Aucune"], ["local", "Téléphone sur le réseau local"], ["cloud", "Service en ligne sms-gate.app"], ["private", "Serveur privé"]], s.sms_mode)}
-      <div id="s-gate"><div id="s-gurl">${field("s-gurl-v", "Adresse", s.sms_url, 'maxlength="200" placeholder="http://192.168.1.20:8080"', "<span></span>")}</div><p class="note" id="s-gcloud" style="margin:12px 0 0">${L("Les numéros et les messages passent par les serveurs de sms-gate.app. En réseau local, ils restent chez vous.")}</p>
+      <div id="s-gate"><div id="s-gurl">${field("s-gurl-v", "Adresse", s.sms_url, `${SITE} maxlength="200" placeholder="192.168.1.20:8080"`, "<span></span>")}</div><p class="note" id="s-gcloud" style="margin:12px 0 0">${L("Les numéros et les messages passent par les serveurs de sms-gate.app. En réseau local, ils restent chez vous.")}</p>
       <div class="two">${field("s-guser", "Identifiant", s.sms_user, 'maxlength="200" autocomplete="off"', "Affiché dans l'appli, avec le mot de passe.")}${field("s-gpass", "Mot de passe", "", `type="password" autocomplete="new-password" ${kept(s.has_sms_password)}`, s.has_sms_password ? KEPT : "")}</div>
       ${pick("s-gsim", "Carte SIM", [["0", "Celle choisie dans l'appli"], ["1", "SIM 1"], ["2", "SIM 2"]], String(s.sms_sim))}
       <details style="margin-top:14px"><summary><b>${L("Limites")}</b></summary><p class="help">${L("Un opérateur peut suspendre une ligne qui écrit à beaucoup de monde en peu de temps. Gardez des valeurs basses. Un message long compte pour plusieurs SMS.")}</p>
@@ -984,8 +1008,8 @@ function appView() {
       ${S.free_error ? `<p class="note err">${L("Dernière alerte non envoyée : {free_error}.", { free_error: esc(T(S.free_error)) })}</p>` : ""}<label class="check"><input type="checkbox" id="s-fon" ${s.free_alerts ? "checked" : ""}>${L("M'envoyer un SMS à chaque réponse")}</label><p class="help">${L("Les réponses proches sont regroupées, avec cinq minutes au moins entre deux SMS.")}</p>
       <div class="two">${field("s-fuser", "Identifiant Free Mobile", s.free_user, 'inputmode="numeric" maxlength="20" autocomplete="off"')}${field("s-fkey", "Clé d'identification", "", `${NO_FILL} spellcheck="false" autocapitalize="none" maxlength="300" ${kept(s.has_free_key)}`, s.has_free_key ? KEPT : "Visible pendant la saisie, pour la vérifier. Collez la clé seule, sans le reste de l'adresse.")}</div>${s.has_free_key ? `<p style="margin:14px 0 0"><button type="button" class="btn" id="s-tfree">${L("Envoyer une alerte Free d'essai")}</button></p>` : ""}</div>
     <p><button class="btn primary">${L("Enregistrer")}</button></p></form>
-    <div class="card" id="s-move"><h2>${L("Exporter ou importer des fêtes")}</h2><p class="help">${L("Un fichier contient tout ce qui touche à une fête : invités, réponses, sondages, prestations, dépenses et image. Il sert de copie, ou à passer sur une autre installation. Les réglages de l'application et leurs mots de passe n'y sont pas.")}</p>
-      <div id="t-list">${S.events.map(x => `<label class="check"><input type="checkbox" value="${x.id}" checked>${esc(x.title)}${x.day ? ` <span class="muted small">${day(x.day)}</span>` : ""}</label>`).join("")}</div>
+    <div class="card" id="s-move"><h2>${L("Exporter ou importer des fêtes")}</h2><p class="help">${L("Un fichier contient tout ce qui touche à une fête : invités, réponses, sondages, prestations, dépenses et image. Il sert de copie, ou à passer sur une autre installation. Les mots de passe et les clés n'y sont jamais.")}</p>
+      <div id="t-list">${S.events.map(x => `<label class="check"><input type="checkbox" value="${x.id}" checked>${esc(x.title)}${x.day ? ` <span class="muted small">${day(x.day)}</span>` : ""}</label>`).join("")}</div><label class="check" style="border-top:1px solid var(--line)"><input type="checkbox" id="t-with" checked><span>${L("Avec les réglages de l'application : adresse publique, messagerie, limites des SMS")}</span></label>
       <p class="help">${L("Ce fichier contient les coordonnées de vos invités et leurs liens personnels : gardez-le pour vous.")}</p>
       <div class="row" style="margin-top:12px"><a class="btn" id="t-out" download>${L("Exporter")}</a><button type="button" class="btn" id="t-in">${L("Importer un fichier")}</button></div></div>
     <div class="card" id="s-app"><h2>${L("Installer l'appli")}</h2><p class="help"></p><button class="btn" type="button" id="s-install">${L("Installer")}</button></div>`;
@@ -1001,8 +1025,8 @@ function appView() {
     const form = $("form", view), must = [...needs, `try-${k}`].map(id => $("#" + id));
     must.forEach(x => x.required = true); const good = form.reportValidity(); must.forEach(x => x.required = false);
     if (good) busy(e.target, async () => { tried[k] = val(`try-${k}`); await save(); try { await api(path, "POST", { to: tried[k] }); } finally { await reload(); $(`#c-${k}`)?.scrollIntoView({ block: "start" }); } toast(done); }); };
-  const picked = () => { const all = $$("#t-list input"), on = all.filter(i => i.checked), out = $("#t-out"); on.length ? out.href = `api/parties/export?ids=${on.map(i => i.value).join(",")}` : out.removeAttribute("href"); out.setAttribute("aria-disabled", !on.length); out.style.opacity = on.length ? "" : .5; };
-  picked(); $("#t-list").onchange = picked; $("#t-in").onclick = pickFile;
+  const picked = () => { const all = $$("#t-list input"), on = all.filter(i => i.checked), out = $("#t-out"); on.length ? out.href = `api/parties/export?ids=${on.map(i => i.value).join(",")}&settings=${$("#t-with").checked}` : out.removeAttribute("href"); out.setAttribute("aria-disabled", !on.length); out.style.opacity = on.length ? "" : .5; };
+  picked(); $("#t-list").onchange = $("#t-with").onchange = picked; $("#t-in").onclick = pickFile;
   appCard(); $("#s-install").onclick = () => install?.prompt();
 }
 api("health").then(h => version(h.version)).catch(() => {});  // visible aussi avant la connexion

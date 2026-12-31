@@ -296,3 +296,14 @@ def test_dates_refusees_et_fin_de_fete(host, party):
     around = [(date.today() + timedelta(days=n)).isoformat() for n in (-1, 1)]
     host.put(f"/api/events/{party}", json={"title": "Fête", "day": around[0], "end_day": around[1]})
     assert not host.get(f"/api/events/{party}").json()["event"]["closed"]
+
+
+@pytest.mark.parametrize("typed, kept", [("fete.exemple.fr", "https://fete.exemple.fr"), (" Fete.Exemple.fr/ ", "https://fete.exemple.fr"), ("HTTPS://fete.exemple.fr/a", "https://fete.exemple.fr/a"), ("http://fete.exemple.fr", "http://fete.exemple.fr"),
+                                         ("192.168.1.20:8098", "http://192.168.1.20:8098"), ("fete.exemple.fr:8443", "https://fete.exemple.fr:8443"), ("", "")])
+def test_adresse_completee(host, typed, kept):
+    assert host.put("/api/settings", json={"public_url": typed}).status_code == 200 and ctx.store.settings()["public_url"] == kept
+
+
+@pytest.mark.parametrize("typed", ["fete", "javascript:alert(1)", "javascript:x.fr", "ma_fete.exemple.fr", "ftp://exemple.fr", "a b.fr", "moi@exemple.fr"])
+def test_adresse_refusee(host, typed):
+    assert host.put("/api/settings", json={"public_url": typed}).status_code == 422

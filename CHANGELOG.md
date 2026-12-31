@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.17
+
+- **Liste des invités sur téléphone** : un vrai tableau, avec les mêmes colonnes triables que sur ordinateur. Groupe, sondage, régime et
+  dernier envoi passent sous le nom. L'en-tête reste visible pendant le défilement.
+- **Boutons d'envoi et de copie** : toujours affichés en face de chaque foyer. S'il manque l'adresse publique, ils mènent au réglage.
+- **Adresse publique** : tapez le nom du site, `fete.exemple.fr`, et l'application ajoute `https://`. De même pour les autres champs d'adresse.
+- **Export et import** : le fichier reprend aussi, au choix, les réglages de l'application, dont l'adresse publique. Les mots de passe et
+  les clés n'y sont jamais ; l'import dit lesquels saisir de nouveau, et ne remplace pas un réglage déjà rempli sans votre accord.
+- **Sur téléphone** : le clavier ne s'ouvre plus tout seul en ouvrant une fiche.
+
 ## 0.6.16
 
 - **Pages des invités** : icône dans l'onglet du navigateur et sur l'écran d'accueil du téléphone, et barre du haut du téléphone à la

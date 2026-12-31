@@ -9,9 +9,9 @@ import math
 import re
 import time
 
-from . import VERSION, picture
+from . import VERSION, checks, picture
 from .sharing import WAYS
-from .store import KINDS, new_token
+from .store import KINDS, SETTINGS, new_token
 
 FORMAT, EDITION = "nidoparty", 1
 MAX_SIZE = 40_000_000  # octets
@@ -37,12 +37,18 @@ CHOICES = {("mails", "kind"): {"invitation", "rappel", "sondage", "inscription"}
            ("mails", "channel"): {"mail", "sms", "whatsapp", "telephone"}, ("households", "answered_by"): {"", "invite", "organisateur"}}
 
 
+# Réglages de l'application repris par bloc. Jamais un mot de passe ni une clé, ni la liaison avec la passerelle SMS, qui ne vaut rien sans eux.
+PARTS = {"address": ("public_url",), "mail": ("smtp_host", "smtp_port", "smtp_security", "smtp_user", "from_name", "from_email"),
+         "sms": ("phone_prefix", "sms_hour", "sms_day", "sms_people", "sms_from", "sms_to"), "free": ("free_user",)}
+RETYPE = {"mail": "smtp_password", "sms": "sms_mode", "free": "free_key"}  # à refaire à la main, si c'était rempli
+
+
 class Refused(ValueError):
     pass
 
 
-def dump(store, ids):
-    """Tout ce qui appartient à ces fêtes. Les réglages de l'application, avec leurs mots de passe, n'y sont pas."""
+def dump(store, ids, settings=True):
+    """Tout ce qui appartient à ces fêtes et, au choix, les réglages de l'application, sans mot de passe ni clé."""
     parties = []
     with store.lock:
         for event_id in ids:
@@ -52,7 +58,9 @@ def dump(store, ids):
             image = store.one("SELECT data FROM pictures WHERE event_id=?", event_id)
             parties.append({"event": event, "picture": base64.b64encode(image["data"]).decode() if image else "",
                             **{t: store.rows(f"SELECT * FROM {t} WHERE {where}", event_id) for t, where, _ in TABLES}})
-    return {"format": FORMAT, "edition": EDITION, "version": VERSION, "exported": time.strftime("%Y-%m-%d"), "parties": parties}
+        now = store.settings()
+    extra = {"settings": {k: now[k] for keys in PARTS.values() for k in keys}, "retype": [part for part, k in RETYPE.items() if now[k]]} if settings else {}
+    return {"format": FORMAT, "edition": EDITION, "version": VERSION, "exported": time.strftime("%Y-%m-%d"), "parties": parties, **extra}
 
 
 def read(raw):
@@ -67,7 +75,52 @@ def read(raw):
     parties = data["parties"]
     if not parties or not all(isinstance(p, dict) and isinstance(p.get("event"), dict) and isinstance(p["event"].get("title"), str) for p in parties):
         raise Refused("Ce fichier n'est pas un export de NidoParty")
-    return parties
+    return data
+
+
+def _settings(data, model):
+    given = data.get("settings")
+    if not isinstance(given, dict):  # export de la 0.6.16 ou d'avant, ou fait sans les réglages
+        return {}
+    try:
+        values = model(**{k: given[k] for keys in PARTS.values() for k in keys if k in given}).model_dump(exclude_unset=True)
+        full = SETTINGS | values
+        if full["sms_from"] >= full["sms_to"] or full["smtp_security"] == "none" and full["smtp_user"]:
+            raise ValueError
+    except ValueError as err:
+        raise Refused("Réglages illisibles dans ce fichier, rien n'a été importé") from err
+    return values | {"public_url": full["public_url"].rstrip("/")}
+
+
+def offered(store, data, model):
+    """Blocs de réglages du fichier qui changeraient quelque chose. empty : rien n'est encore réglé ici."""
+    values, now, found = _settings(data, model), store.settings(), []
+    says = {"address": lambda s: s["public_url"], "mail": lambda s: ", ".join(filter(None, (s["smtp_host"], s["from_email"]))), "sms": lambda s: "", "free": lambda s: s["free_user"]}
+    for part, keys in PARTS.items():
+        new = now | {k: values[k] for k in keys if k in values}
+        if new != now and any(new[k] != SETTINGS[k] for k in keys):
+            found.append({"part": part, "empty": all(now[k] == SETTINGS[k] for k in keys), "value": says[part](new), "now": says[part](now)})
+    known = data.get("retype")
+    return {"settings": found, "retype": [p for p in RETYPE if isinstance(known, list) and p in known]}
+
+
+def merge(store, data, parts, model):
+    """Réglages d'ici, avec les blocs choisis du fichier."""
+    values, now = _settings(data, model), store.settings()
+    new = now | {k: values[k] for part in parts for k in PARTS[part] if k in values}
+    if (new["smtp_host"], new["smtp_user"]) != (now["smtp_host"], now["smtp_user"]):
+        new["smtp_password"] = ""  # le mot de passe d'ici ne part jamais vers un autre serveur
+    if new["free_user"] != now["free_user"]:
+        new |= {"free_key": "", "free_alerts": False}
+    return new
+
+
+def apply(store, new):
+    old = store.settings()
+    store.set("settings", new)
+    for channel in checks.WATCHED:
+        if not checks.same(channel, old, new):
+            checks.forget(store, channel)
 
 
 def about(store, party):

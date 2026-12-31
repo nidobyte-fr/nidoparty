@@ -15,9 +15,9 @@ from typing import Annotated, Literal
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
-from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
+from pydantic import AfterValidator, BaseModel, BeforeValidator, Field, StringConstraints, model_validator
 
-from . import NAME, VERSION, alerts, checks, ctx, guests, lodging, mailer, pages, phones, picture, polls, qr, sharing, texter, transfer
+from . import NAME, VERSION, alerts, checks, ctx, guests, links, lodging, mailer, pages, phones, picture, polls, qr, sharing, texter, transfer
 from .store import KINDS, SECRETS, new_token
 
 WEB = Path(__file__).parent / "web"
@@ -152,7 +152,7 @@ def _silent(value):
 
 
 def _gites(value):
-    number = lodging.gites(value)
+    number = lodging.gites(links.complete(value))
     if number is None:
         raise ValueError("lien Gîtes de France non reconnu")
     return number
@@ -329,7 +329,7 @@ class Sharer(BaseModel):
     parts: int = Field(1, ge=1, le=50)
     pay_to: text(200) = ""
     pay_pal: Annotated[text(200), AfterValidator(_paypal)] = ""
-    pay_url: Annotated[text(500), StringConstraints(pattern=sharing.PAY_URL)] = ""
+    pay_url: Annotated[text(500), BeforeValidator(links.complete), StringConstraints(pattern=sharing.PAY_URL)] = ""
 
 
 class Who(BaseModel):
@@ -347,7 +347,7 @@ class Payee(Who):
     """L'organisateur parmi les participants, et comment le rembourser. Personne : il ne participe pas."""
     pay_to: text(200) = ""
     pay_pal: Annotated[text(200), AfterValidator(_paypal)] = ""
-    pay_url: Annotated[text(500), StringConstraints(pattern=sharing.PAY_URL)] = ""
+    pay_url: Annotated[text(500), BeforeValidator(links.complete), StringConstraints(pattern=sharing.PAY_URL)] = ""
 
 
 class Expense(BaseModel):
@@ -382,7 +382,7 @@ class Expense(BaseModel):
 
 
 class Settings(BaseModel):
-    public_url: Annotated[text(200), StringConstraints(pattern=URL)] = ""
+    public_url: Annotated[text(200), BeforeValidator(links.complete), StringConstraints(pattern=URL)] = ""
     smtp_host: Annotated[text(200), StringConstraints(pattern=r"^[A-Za-z0-9.-]*$")] = ""
     smtp_port: int = Field(587, ge=1, le=65535)
     smtp_security: Literal["starttls", "ssl", "none"] = "starttls"
@@ -392,7 +392,7 @@ class Settings(BaseModel):
     from_email: Email = ""
     phone_prefix: Annotated[str, StringConstraints(pattern=r"^[1-9]\d{0,2}$")] = "33"
     sms_mode: Literal["", "local", "cloud", "private"] = ""
-    sms_url: Annotated[text(200), StringConstraints(pattern=URL)] = ""
+    sms_url: Annotated[text(200), BeforeValidator(links.complete), StringConstraints(pattern=URL)] = ""
     sms_user: text(200) = ""
     sms_password: str | None = Field(None, max_length=500)
     sms_sim: int = Field(0, ge=0, le=3)
@@ -1029,32 +1029,38 @@ MODELS = {"events": Event, "households": Household, "lines": Line, "quotes": Quo
 
 
 @app.get("/api/parties/export")
-def export_parties(ids: Annotated[str, StringConstraints(pattern=r"^(\d{1,9}(,\d{1,9})*)?$")] = ""):
-    """Un fichier avec les fêtes demandées, ou toutes."""
+def export_parties(ids: Annotated[str, StringConstraints(pattern=r"^(\d{1,9}(,\d{1,9})*)?$")] = "", settings: bool = True):
+    """Un fichier avec les fêtes demandées, ou toutes, et les réglages de l'application sans leurs mots de passe."""
     wanted = [int(n) for n in ids.split(",")] if ids else [r["id"] for r in ctx.store.rows("SELECT id FROM events ORDER BY id")]
-    data = json.dumps(transfer.dump(ctx.store, wanted), ensure_ascii=False)
+    data = json.dumps(transfer.dump(ctx.store, wanted, settings), ensure_ascii=False)
     return Response(data, media_type="application/json", headers={"Content-Disposition": f'attachment; filename="nidoparty-{date.today().isoformat()}.json"'})
 
 
 @app.post("/api/parties/import")
-async def import_parties(request: Request, pick: Annotated[str, StringConstraints(pattern=r"^(\d{1,4}(,\d{1,4})*)?$")] = ""):
-    """Sans choix, dit seulement ce que contient le fichier. pick : rang des fêtes à ajouter."""
+async def import_parties(request: Request, pick: Annotated[str, StringConstraints(pattern=r"^(\d{1,4}(,\d{1,4})*)?$")] = "",
+                         settings: Annotated[str, StringConstraints(pattern=r"^((address|mail|sms|free)(,(address|mail|sms|free))*)?$")] = ""):
+    """Sans choix, dit seulement ce que contient le fichier. pick : rang des fêtes à ajouter. settings : blocs de réglages à reprendre."""
     parts, size = [], 0
     async for chunk in request.stream():
         parts.append(chunk)
         size += len(chunk)
         if size > transfer.MAX_SIZE:
             raise HTTPException(413, "Fichier trop lourd : 40 Mo au plus")
-    return await run_in_threadpool(_import_parties, b"".join(parts), pick)
+    return await run_in_threadpool(_import_parties, b"".join(parts), pick, settings)
 
 
-def _import_parties(raw, pick):
+def _import_parties(raw, pick, settings):
     try:
-        found = transfer.read(raw)
-        if not pick:
-            return {"parties": [transfer.about(ctx.store, p) for p in found]}
-        chosen = {int(n) for n in pick.split(",")}
-        return {"ids": transfer.load(ctx.store, [p for n, p in enumerate(found) if n in chosen], MODELS)}
+        data = transfer.read(raw)
+        found = data["parties"]
+        if not pick and not settings:
+            return {"parties": [transfer.about(ctx.store, p) for p in found], **transfer.offered(ctx.store, data, Settings)}
+        chosen = {int(n) for n in pick.split(",") if n}
+        new = transfer.merge(ctx.store, data, settings.split(","), Settings) if settings else None  # lus avant d'ajouter quoi que ce soit
+        ids = transfer.load(ctx.store, [p for n, p in enumerate(found) if n in chosen], MODELS)
+        if new:
+            transfer.apply(ctx.store, new)
+        return {"ids": ids}
     except transfer.Refused as err:
         raise HTTPException(400, str(err)) from err
 
