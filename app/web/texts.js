@@ -224,7 +224,7 @@ const EN = {
   "Quand demander leur part aux autres ?": "When to ask the others for their share?", "Plus tard : elle est seulement annoncée": "Later: it is only announced", "Maintenant : quelqu'un avance l'argent": "Now: someone advances the money", "Maintenant : on réunit l'argent avant de payer": "Now: the money is gathered before paying",
   "Chacun voit sur sa page le montant de sa part, sans rien devoir encore. À vous de dire quand la régler.": "Everyone sees the amount of their share on their page, without owing anything yet. It is up to you to say when to settle it.", "Indiquez à qui les parts sont versées": "Say who the shares are sent to",
   "Chacun verse sa part à {name} avant le paiement. Notez ensuite la dépense payée : les parts déjà versées ne sont pas redemandées.": "Everyone sends their share to {name} before the payment. Then record the expense as paid: shares already sent are not asked for again.",
-  "payé": "paid",
+  "payé": "paid", "Branche": "Branch", "Version de test, qui peut encore changer.": "Test version, may still change.",
   "à payer pour le {day}": "due by {day}",
   "sans échéance": "no due date",
   "pour {name}": "for {name}",

@@ -22,13 +22,18 @@ button,input,select,textarea { font:inherit; color:inherit; }
 h1 { font-size:1.2rem; margin:0; } h2 { font-size:1.1rem; margin:0; } h3 { font-size:1rem; margin:0; overflow-wrap:anywhere; }
 main { max-width:1080px; margin:0 auto; padding:12px 16px 40px; }
 .top { display:flex; align-items:center; gap:10px; margin-bottom:4px; flex-wrap:wrap; } .muted { color:var(--muted); } .small { font-size:.87rem; }
-html { overscroll-behavior-x:none; } main { touch-action:pan-y pinch-zoom; min-height:100dvh; } nav { touch-action:auto; position:sticky; top:0; z-index:5; background:var(--bg); display:flex; gap:2px; border-bottom:1px solid var(--line); margin-bottom:12px; overflow-x:auto; }
+html { overscroll-behavior-x:none; } main { touch-action:pan-y pinch-zoom; min-height:100dvh; } nav { touch-action:auto; display:flex; gap:2px; overflow-x:auto; }
+/* Onglets et fête affichée restent en haut pendant le défilement ; sur téléphone, les onglets sont en bas et seule la fête reste en haut. */
+.bar-top { position:sticky; top:0; z-index:5; background:var(--bg); display:flex; align-items:center; gap:4px 18px; border-bottom:1px solid var(--line); margin-bottom:12px; }
+#party { display:flex; align-items:center; gap:9px; margin-left:auto; min-width:0; font-weight:700; } #party > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.thumb { display:block; aspect-ratio:3/2; object-fit:cover; border-radius:8px; flex:none; } #party .thumb { width:45px; border-radius:5px; } .hero { display:flex; gap:16px; align-items:center; } .hero .thumb,#g-link .thumb { width:156px; }
+@media (min-width:1000px) { nav { flex:none; } } @media (max-width:999px) { .bar-top { flex-wrap:wrap; } nav { width:100%; } #party { order:-1; width:100%; margin:0; padding:5px 0; } } @media (max-width:699px) { .hero .thumb,#g-link :is(.thumb,.whose) { display:none; } }
 nav button { border:0; background:none; padding:10px 13px; min-height:44px; color:var(--muted); font-weight:600; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap; }
 nav button[aria-selected=true] { color:var(--accent); border-color:var(--accent); } nav .ic { display:none; }
 /* Téléphone : onglets fixés en bas de l'écran, au-dessus de la barre de geste. */
 @media (max-width:640px) { nav { position:fixed; inset:auto 0 0; margin:0; gap:0; overflow:visible; border-bottom:0; border-top:1px solid var(--line); background:var(--card); padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left)); }
   nav button { flex:1 1 auto; min-width:0; min-height:54px; padding:5px 1px 4px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; border:0; font-size:clamp(9.5px,2.75vw,12px); line-height:1.2; } nav .ic { display:block; width:22px; height:22px; margin:0; }
-  .top { margin-bottom:12px; } main { padding-bottom:calc(76px + env(safe-area-inset-bottom)); } #toast { bottom:calc(70px + env(safe-area-inset-bottom)); } }
+  .bar-top { padding:3px 0; } main { padding-bottom:calc(76px + env(safe-area-inset-bottom)); } #toast { bottom:calc(70px + env(safe-area-inset-bottom)); } }
 .btn { border:1px solid var(--line); background:var(--card); border-radius:8px; padding:5px 12px; min-height:36px; cursor:pointer; text-decoration:none; color:inherit; display:inline-flex; align-items:center; gap:7px; font-size:.95rem; } .btn:hover { border-color:var(--accent); }
 .btn.primary { background:var(--fill); border-color:var(--fill); color:var(--on); font-weight:600; } .btn.danger { color:var(--err); } .btn:disabled { opacity:.55; cursor:default; }
 .btn[aria-pressed=true] { background:var(--soft); border-color:var(--accent); color:var(--accent); font-weight:600; }
@@ -97,11 +102,12 @@ summary { cursor:pointer; } summary h2 { display:inline; } details[open] > summa
 .pairs { display:grid; gap:0 12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr)); align-items:start; }
 .sums { width:100%; border-collapse:collapse; margin-top:4px; font-variant-numeric:tabular-nums; } .sums :is(td,th) { border-top:1px solid var(--line); padding:6px 0 6px 10px; text-align:right; vertical-align:top; font-weight:400; } .sums th { color:var(--muted); font-size:.82rem; line-height:1.25; vertical-align:bottom; } .sums tr > :first-child { text-align:left; padding-left:0; overflow-wrap:anywhere; } .sums td:not(:first-child) { white-space:nowrap; }
 .crew { columns:2; column-gap:24px; margin-top:8px; } .crew > div { break-inside:avoid; display:flex; align-items:center; gap:8px; min-height:40px; } .crew .check { margin:0; } .crew input[type=number] { width:62px; } @media (max-width:560px) { .crew { columns:1; } }
-label.f > input:is([type=date],[type=time]) { display:block; max-width:220px; } @media (max-width:640px) { .top { gap:8px; } .top .version { display:block; margin:0; line-height:1; } .tools { gap:4px; } #new .lbl { display:none; } #new { width:40px; padding:0; justify-content:center; } } @media (min-width:641px) { #new .ic { display:none; } }
+label.f > input:is([type=date],[type=time]) { display:block; max-width:220px; } @media (max-width:640px) { .top { gap:8px; } .top .sub { display:block; line-height:1; white-space:nowrap; } .top .version { margin:0; } .top .dev { font-size:.62rem; padding:0 4px; } .tools { gap:4px; } #new .lbl { display:none; } #new { width:40px; padding:0; justify-content:center; } } @media (min-width:641px) { #new .ic { display:none; } }
 footer { text-align:center; padding-top:14px; } footer a { color:inherit; } .about { display:grid; grid-template-columns:auto 1fr; gap:6px 18px; margin:14px 0 0; } .about dt { color:var(--muted); } .about dd { margin:0; } .about a { color:var(--accent); }
 .help a { color:inherit; } details.card h3 { margin:22px 0 0; } details.card .help + .note { margin-top:12px; } .version { color:var(--muted); font-size:.8rem; font-weight:500; margin-left:2px; white-space:nowrap; }
 .btn.icon { padding:0; width:40px; justify-content:center; flex:none; } .btn.icon svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-#events { flex:1 1 200px; width:auto; min-width:0; } @media (min-width:700px) { #events { flex:0 1 auto; } .tools { order:1; } }
+#events { flex:1 1 auto; width:auto; min-width:0; max-width:340px; min-height:36px; padding:5px 8px; font-weight:700; text-overflow:ellipsis; } @media (max-width:640px) { #events { max-width:none; min-height:40px; } } @media (min-width:641px) { .tools { order:1; } }
+.dev { background:var(--warnbg); color:var(--warn); border:1px solid currentColor; border-radius:6px; padding:1px 6px; font-size:.7rem; font-weight:700; letter-spacing:.04em; vertical-align:middle; }
 #lang { font-size:.85rem; font-weight:600; } #gh svg { fill:currentColor; stroke:none; } .tools { display:flex; gap:6px; margin-left:auto; }
 .ic { width:17px; height:17px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .ways { border:1px solid var(--line); border-radius:10px; margin-top:14px; overflow:hidden; } .ways > * { display:flex; align-items:center; gap:13px; width:100%; min-height:58px; padding:9px 14px; border:0; border-top:1px solid var(--line); background:none; color:inherit; text-align:left; text-decoration:none; cursor:pointer; } .ways > :first-child { border-top:0; }
@@ -111,8 +117,8 @@ footer { text-align:center; padding-top:14px; } footer a { color:inherit; } .abo
 </head>
 <body>
 <main>
-  <div class="top"><h1><span id="name">NidoParty</span> <span class="version"></span></h1><span class="tools"><button class="btn icon" id="lang" type="button"></button><button class="btn icon" id="theme" type="button"></button><button class="btn icon" id="about" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.1"/></svg></button><a class="btn icon" id="gh" href="https://github.com/nidobyte-fr/hassio-addons/tree/dev/NidoFete" target="_blank" rel="noopener noreferrer" title="GitHub" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48 0-.24-.01-.87-.01-1.7-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.94.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85 0 1.34-.01 2.42-.01 2.74 0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg></a></span><select id="events" hidden></select><button class="btn" id="new" hidden></button></div>
-  <nav role="tablist" id="tabs" hidden></nav>
+  <div class="top"><h1><span id="name">NidoParty</span> <span class="sub"><span class="version"></span> <span class="dev" id="dev" hidden>DEV</span></span></h1><span class="tools"><button class="btn icon" id="lang" type="button"></button><button class="btn icon" id="theme" type="button"></button><button class="btn icon" id="about" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.1"/></svg></button><a class="btn icon" id="gh" href="https://github.com/nidobyte-fr/hassio-addons/tree/dev/NidoFete" target="_blank" rel="noopener noreferrer" title="GitHub" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48 0-.24-.01-.87-.01-1.7-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.94.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85 0 1.34-.01 2.42-.01 2.74 0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg></a></span><button class="btn" id="new" hidden></button></div>
+  <div class="bar-top" id="bar" hidden><nav role="tablist" id="tabs"></nav><div id="party"></div></div>
   <section id="view"></section>
   <footer class="muted small">NidoParty <span class="version"></span> · © Nidobyte · <a href="https://github.com/nidobyte-fr/hassio-addons/blob/dev/LICENSE" target="_blank" rel="noopener noreferrer">MIT</a></footer>
 </main>
@@ -202,7 +208,7 @@ function language(choice) {
   if (choice) { lang = choice; store("nidofete.lang", choice); }
   root.lang = lang; theme();
   const b = $("#lang"), label = lang === "en" ? "Passer en français" : "Switch to English"; b.textContent = lang === "en" ? "FR" : "EN"; b.title = label; b.setAttribute("aria-label", label);
-  $("#new").innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">${L("Nouvelle fête")}</span>`; $("#new").setAttribute("aria-label", L("Nouvelle fête")); $("#about").title = L("À propos"); $("#about").setAttribute("aria-label", L("À propos")); $("#events").setAttribute("aria-label", L("Fête affichée"));
+  $("#new").innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">${L("Nouvelle fête")}</span>`; $("#new").setAttribute("aria-label", L("Nouvelle fête")); $("#about").title = L("À propos"); $("#about").setAttribute("aria-label", L("À propos"));
 }
 if (["fr", "en"].includes(store("nidofete.lang"))) lang = store("nidofete.lang");
 language(); $("#lang").onclick = () => { language(lang === "en" ? "fr" : "en"); if (S) busy(null, reload); else if ($("#pw")) login(); };
@@ -224,7 +230,7 @@ const version = v => { number = v; $$(".version").forEach(x => x.textContent = "
 const PARTS = [["FastAPI", "MIT", "https://github.com/fastapi/fastapi"], ["Starlette", "BSD-3-Clause", "https://github.com/Kludex/starlette"], ["Pydantic", "MIT", "https://github.com/pydantic/pydantic"], ["Uvicorn", "BSD-3-Clause", "https://github.com/Kludex/uvicorn"], ["Segno", "BSD-3-Clause", "https://github.com/heuer/segno"]];
 $("#about").onclick = () => {
   const link = (url, text) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>`, repo = "https://github.com/nidobyte-fr/hassio-addons";
-  open(`<div class="dlg"><h2>${L("À propos")}</h2><dl class="about"><dt>${L("Application")}</dt><dd>NidoParty${number ? ` v${esc(number)}` : ""}</dd><dt>${L("Auteur")}</dt><dd>© ${link("https://nidobyte.fr", "Nidobyte")}</dd><dt>${L("Licence")}</dt><dd>${link(`${repo}/blob/dev/LICENSE`, "MIT")}</dd>
+  open(`<div class="dlg"><h2>${L("À propos")}</h2><dl class="about"><dt>${L("Application")}</dt><dd>NidoParty${number ? ` v${esc(number)}` : ""}</dd>${S?.dev ? `<dt>${L("Branche")}</dt><dd><span class="dev">DEV</span> <span class="muted small">${L("Version de test, qui peut encore changer.")}</span></dd>` : ""}<dt>${L("Auteur")}</dt><dd>© ${link("https://nidobyte.fr", "Nidobyte")}</dd><dt>${L("Licence")}</dt><dd>${link(`${repo}/blob/dev/LICENSE`, "MIT")}</dd>
     <dt>${L("Code source")}</dt><dd>${link(`${repo}/tree/dev/NidoFete`, "GitHub")}, ${link(`${repo}/blob/dev/NidoFete/CHANGELOG.md`, L("nouveautés"))}</dd><dt>${L("Bibliothèques")}</dt><dd>${PARTS.map(([n, l, u]) => `${link(u, n)} <span class="muted small">${l}</span>`).join("<br>")}</dd></dl></div>
     <div class="foot"><button class="btn" data-close>${L("Fermer")}</button></div>`);
 };
@@ -238,20 +244,27 @@ async function copy(text) {
   toast("Copié");
 }
 function login() {
-  $("#tabs").hidden = $("#events").hidden = $("#new").hidden = true; S = null; if (dlg.open) dlg.close();
+  $("#bar").hidden = $("#new").hidden = true; S = null; if (dlg.open) dlg.close();
   view.innerHTML = `<form class="card" style="max-width:380px;margin:40px auto">${field("pw", "Mot de passe", "", 'type="password" autocomplete="current-password"')}<p><button class="btn primary">${L("Se connecter")}</button></p></form>`;
   $("form").onsubmit = e => { e.preventDefault(); busy($("form .btn"), async () => { await api("login", "POST", { password: $("#pw").value }); await start(); }); };
 }
 
+// L'image de la fête ouverte, cadrée comme sur la page des invités. Sans libellé, elle accompagne un texte qui dit déjà la même chose.
+function photo(css, label = "") {
+  const e = E.event, src = `api/events/${e.id}/picture.jpg?v=${e.picture}`;
+  return !e.picture ? "" : e.frame ? `<svg class="${css}" viewBox="0 0 3 2" ${label ? `role="img" aria-label="${label}"` : `aria-hidden="true"`}><image href="${src}" ${e.frame.split(" ").map((n, i) => `${["x", "y", "width", "height"][i]}="${n}"`).join(" ")} preserveAspectRatio="xMidYMid slice"/></svg>` : `<img class="${css}" src="${src}" alt="${label}">`;
+}
 async function load(id) {
   S = await api("state");
   id = Number(id ?? E?.event.id ?? store("fete")); const known = S.events.some(e => e.id === id);
   if (E?.event.id !== id) picked.clear();
   E = S.events.length ? await api("events/" + (known ? id : S.events[0].id)) : null;
   if (E) store("fete", E.event.id);
-  $("#name").textContent = document.title = S.name; version(S.version);
-  $("#events").innerHTML = S.events.map(e => `<option value="${e.id}" ${e.id === E.event.id ? "selected" : ""}>${esc(e.title)}</option>`).join("");
-  $("#events").hidden = S.events.length < 2; $("#new").hidden = !S.events.length; $("#tabs").hidden = !E;
+  $("#name").textContent = S.name; document.title = S.dev ? `${S.name} (dev)` : S.name; version(S.version); $("#dev").hidden = !S.dev; $("#dev").title = L("Version de test, qui peut encore changer.");
+  $("#new").hidden = !S.events.length; $("#bar").hidden = !E;
+  // La fête affichée, dans tous les onglets : son image et son nom, ou la liste s'il y en a plusieurs.
+  $("#party").innerHTML = !E ? "" : `${photo("thumb")}${S.events.length > 1 ? `<select id="events" aria-label="${L("Fête affichée")}">${S.events.map(e => `<option value="${e.id}" ${e.id === E.event.id ? "selected" : ""}>${esc(e.title)}</option>`).join("")}</select>` : `<span title="${esc(E.event.title)}">${esc(E.event.title)}</span>`}`;
+  if ($("#events")) $("#events").onchange = e => busy(null, () => start(e.target.value));
   $("#tabs").innerHTML = Object.entries(TABS).map(([k, v]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${icon(k)}<span>${L(v)}</span></button>`).join("");
 }
 function store(k, v) { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } }
@@ -286,7 +299,6 @@ document.addEventListener("touchend", e => {
     if (!matchMedia("(prefers-reduced-motion:reduce)").matches) view.animate([{ transform: `translateX(${x < 0 ? 40 : -40}px)`, opacity: .3 }, { transform: "none", opacity: 1 }], { duration: 180, easing: "ease-out" });
   });
 }, { passive: true });
-$("#events").onchange = e => busy(null, () => start(e.target.value));
 $("#new").onclick = () => newEvent();
 setInterval(async () => { if (!S || !E || document.hidden || dlg.open || !["home", "guests"].includes(tab) || view.contains(document.activeElement)) return; try { await reload(); } catch { } }, 20000);
 
@@ -338,8 +350,8 @@ function home() {
   const gauge = (parts, total, label) => total ? `<div class="meter" role="img" aria-label="${esc(label)}">${parts.map(([n, c]) => n ? `<i class="${c}" style="width:${Math.min(100, n / total * 100)}%"></i>` : "").join("")}</div>` : "";
   const todoCard = body => `<section class="card"><h2>${L("À faire")}</h2>${body}</section>`;
   const lead = x => { const top = Math.max(0, ...x.options.map(o => o.voters.length)), best = x.options.filter(o => o.voters.length === top); return top ? `<br><span class="muted small">${L("En tête : {choice} ({n})", { choice: esc(best.slice(0, 2).map(o => optLabel(x, o)).join(" / ")), n: plural(top, "vote") })}</span>` : ""; };
-  view.innerHTML = `<div class="card"><h2>${esc(ev.title)}</h2><p class="muted" style="margin:4px 0 0">${esc((lang === "en" ? ev.when_en : ev.when) || L("Date à fixer"))}${left > 0 ? L(", dans {n}", { n: plural(left, "jour") }) : left === 0 ? L(", c'est aujourd'hui") : left < 0 && ev.end_day >= today() ? L(", en ce moment") : ""}</p>
-      ${ev.place ? `<p class="muted" style="margin:2px 0 0;overflow-wrap:anywhere">${esc(ev.place.split("\n").filter(Boolean).join(", "))}</p>` : ""}${ev.deadline ? `<p class="muted" style="margin:2px 0 0">${L("Réponse souhaitée avant le")} ${day(ev.deadline)}</p>` : ""}</div>
+  view.innerHTML = `<div class="card hero"><div class="grow"><h2>${esc(ev.title)}</h2><p class="muted" style="margin:4px 0 0">${esc((lang === "en" ? ev.when_en : ev.when) || L("Date à fixer"))}${left > 0 ? L(", dans {n}", { n: plural(left, "jour") }) : left === 0 ? L(", c'est aujourd'hui") : left < 0 && ev.end_day >= today() ? L(", en ce moment") : ""}</p>
+      ${ev.place ? `<p class="muted" style="margin:2px 0 0;overflow-wrap:anywhere">${esc(ev.place.split("\n").filter(Boolean).join(", "))}</p>` : ""}${ev.deadline ? `<p class="muted" style="margin:2px 0 0">${L("Réponse souhaitée avant le")} ${day(ev.deadline)}</p>` : ""}</div>${photo("thumb")}</div>
     ${failed.length ? `<p class="note err">${plural(failed.length, "message n'est pas parti", "messages ne sont pas partis")}${colon()}${failed.slice(0, 5).map(h => `${esc(h.name)} (${esc(T(h.mail.message))})`).join(", ")}${failed.length > 5 ? "..." : ""}</p>` : ""}
     <div class="home">${todoCard(tasks.length ? list(tasks.map(([text, go, hot, only]) => `<li><button class="item todo" data-go="${go}" ${only === undefined ? "" : `data-only="${only}"`}><i class="dot ${hot ? "err" : "warn"}"></i><span class="grow">${text}</span><span class="muted" aria-hidden="true">›</span></button></li>`)) : `<p class="muted">${L("Rien à faire pour le moment.")}</p>`)}
     ${card(L("Invités"), all.length ? `${figures(fig("Attendus en tout", p.expected) + fig("Ont dit oui", p.yes, "ok") + fig("Peut-être", p.maybe, "warn") + fig("Sans réponse", p.waiting, "idle"))}
@@ -504,7 +516,7 @@ function linkCard() {
   const on = !!E.event.join_open, check = !!E.event.join_check, url = !!S.settings.public_url, ready = on && E.join.link && !E.event.closed;
   const text = ready ? check ? "Le même lien pour tout le monde : chacun s'inscrit, puis vous validez." : "Le même lien pour tout le monde : chacun s'inscrit et rejoint votre liste." : !url ? "Un seul lien et son QR code, à partager dans un groupe. Renseignez d'abord l'adresse publique dans les réglages." : on ? "Les réponses sont closes pour cette fête" : "Inscriptions fermées. Ouvrez-les pour avoir un lien et un QR code à partager dans un groupe : chacun s'inscrit alors lui-même.";
   return `<div class="card row" id="g-link" style="gap:8px 14px;${ready ? "flex-wrap:nowrap" : ""}">${ready ? `<button type="button" class="item" data-l="open" style="width:auto;flex:none" aria-label="${L("Agrandir le QR code")}"><img src="api/events/${E.event.id}/join.png" alt="" style="width:96px;display:block;border-radius:8px"></button>` : ""}
-    <div class="grow"><h2>${L("Lien d'inscription et QR code")}</h2><p class="help">${L(text)}</p>${ready ? "" : `</div><div>`}<div class="row" ${ready ? `style="margin-top:8px"` : ""}>${ready ? `<button type="button" class="btn primary" data-l="open">${icon("share")}${L("Partager")}</button><button type="button" class="btn" data-l="copy">${icon("copy")}${L("Copier le lien")}</button>` : !url ? `<button type="button" class="btn primary" data-l="settings">${L("Ouvrir les réglages")}</button>` : on ? `<button type="button" class="btn" data-l="open">${L("Voir")}</button>` : `<button type="button" class="btn primary" data-l="open">${L("Ouvrir les inscriptions")}</button>`}</div></div></div>`;
+    <div class="grow">${tab === "guests" ? `<b class="muted whose">${esc(E.event.title)}</b>` : ""}<h2>${L("Lien d'inscription et QR code")}</h2><p class="help">${L(text)}</p>${ready ? "" : `</div><div>`}<div class="row" ${ready ? `style="margin-top:8px"` : ""}>${ready ? `<button type="button" class="btn primary" data-l="open">${icon("share")}${L("Partager")}</button><button type="button" class="btn" data-l="copy">${icon("copy")}${L("Copier le lien")}</button>` : !url ? `<button type="button" class="btn primary" data-l="settings">${L("Ouvrir les réglages")}</button>` : on ? `<button type="button" class="btn" data-l="open">${L("Voir")}</button>` : `<button type="button" class="btn primary" data-l="open">${L("Ouvrir les inscriptions")}</button>`}</div></div>${tab === "guests" ? photo("thumb") : ""}</div>`;
 }
 function bindLink() {
   $$("#g-link [data-l]").forEach(b => b.onclick = () => busy(b, async () => {
@@ -835,9 +847,9 @@ async function cropForm() {
   $("#c-ok").onclick = ev => busy(ev.target, async () => { const [w, h] = size(); await api(`events/${e.id}/picture/frame`, "PUT", { x, y, w, h }); dlg.close(); await reload(); toast("Cadrage enregistré"); });
 }
 function pictureCard() {
-  const e = E.event, src = `api/events/${e.id}/picture.jpg?v=${e.picture}`;
+  const e = E.event;
   return `<div class="card" id="e-pic"><h2>${L("Image de la fête")}</h2><p class="help">${L("Une photo ou une illustration, en bandeau en haut de la page des invités. Visible par toute personne qui a un lien.")}</p>
-    ${e.picture ? `${e.frame ? `<svg class="shown" viewBox="0 0 3 2" role="img" aria-label="${L("Image de la fête")}"><image href="${src}" ${e.frame.split(" ").map((n, i) => `${["x", "y", "width", "height"][i]}="${n}"`).join(" ")} preserveAspectRatio="xMidYMid slice"/></svg>` : `<img class="shown" src="${src}" alt="${L("Image de la fête")}">`}` : `<button type="button" class="item" id="p-idea" style="margin-top:12px"><img src="api/illustration.jpg" alt="" style="display:block;width:100%;max-width:340px;border-radius:8px"><span class="btn" style="margin-top:8px">${L("Utiliser cette illustration")}</span></button>`}
+    ${e.picture ? photo("shown", L("Image de la fête")) : `<button type="button" class="item" id="p-idea" style="margin-top:12px"><img src="api/illustration.jpg" alt="" style="display:block;width:100%;max-width:340px;border-radius:8px"><span class="btn" style="margin-top:8px">${L("Utiliser cette illustration")}</span></button>`}
     <input type="file" id="p-file" accept="image/*" hidden><div class="row" style="margin-top:12px"><button type="button" class="btn ${e.picture ? "" : "primary"}" id="p-add">${L(e.picture ? "Changer l'image" : "Choisir mon image")}</button>${e.picture ? `<button type="button" class="btn" id="p-crop">${L("Cadrer l'image")}</button><button type="button" class="btn danger" id="p-del">${L("Retirer")}</button>` : ""}</div></div>`;
 }
 function bindPicture() {

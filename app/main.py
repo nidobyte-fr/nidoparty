@@ -23,6 +23,7 @@ from .store import KINDS, SECRETS, new_token
 WEB = Path(__file__).parent / "web"
 INGRESS_PEER = "172.30.32.2"
 ADDON = bool(os.environ.get("SUPERVISOR_TOKEN"))
+DEV = os.environ.get("NIDOBYTE_BRANCH") == "dev"  # l'image est la même sur dev et main : la configuration de dev annonce la branche
 PASSWORD = os.environ.get("NIDOFETE_PASSWORD", "")
 ICONS = {p.name for p in WEB.glob("icon*")}
 OPEN = {"/", "/api/login", "/api/health", "/api/style.css", "/api/texts.js", "/api/manifest.webmanifest"} | {f"/api/icon/{n}" for n in ICONS}
@@ -460,7 +461,7 @@ def _money(lines, bills, people):
 def state(request: Request):
     s = ctx.store.settings()
     known = {flag: bool(s.pop(key)) for key, flag in SECRETS.items()}
-    return {"name": NAME, "version": VERSION, "addon": ADDON, "direct": not _ingress(request), "events": ctx.store.rows("SELECT id, title, day FROM events ORDER BY day='', day DESC, id DESC"),
+    return {"name": NAME, "version": VERSION, "addon": ADDON, "dev": DEV, "direct": not _ingress(request), "events": ctx.store.rows("SELECT id, title, day FROM events ORDER BY day='', day DESC, id DESC"),
             "settings": s | known, "sms": ctx.texter.status(), "free_error": ctx.store.get("free_error", ""), "mail": checks.state(ctx.store, "mail"), "mail_ready": checks.working(ctx.store, "mail")}
 
 
