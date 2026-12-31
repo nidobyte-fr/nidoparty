@@ -177,7 +177,7 @@ def _refund(share, token, lang, state, host):
     return f"""<h3>{tr(lang, "Comment vous rembourser")}</h3>{status}<p>{tr(lang, "Visible seulement par {name} et par les personnes qui vous doivent de l'argent.", name=host)}</p>
 <form method="post" action="{escape(token)}/remboursement"><label for="wero">{tr(lang, "Votre téléphone ou mail Wero")} <small>{tr(lang, "facultatif")}</small><input id="wero" name="wero" type="text" maxlength="200" value="{escape(share["pay_to"])}"></label>
 <label for="paypal">{tr(lang, "Votre nom ou lien PayPal.Me")} <small>{tr(lang, "facultatif")}</small><input id="paypal" name="paypal" type="text" maxlength="200" value="{escape(share["pay_pal"])}"></label>
-<label for="lien">{tr(lang, "Un autre lien de paiement")} <small>{tr(lang, "facultatif")}</small><input id="lien" name="lien" type="text" inputmode="url" maxlength="500" value="{escape(share["pay_url"])}"></label>
+<label for="lien">{tr(lang, "Un autre lien de paiement")} <small>{tr(lang, "facultatif")}</small><input id="lien" name="lien" type="text" inputmode="url" autocapitalize="none" spellcheck="false" maxlength="500" value="{escape(share["pay_url"])}"></label>
 <button class="button light">{tr(lang, "Enregistrer")}</button></form>"""
 
 

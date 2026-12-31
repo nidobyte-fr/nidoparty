@@ -21,7 +21,7 @@ Avec l'add-on, le port 8099 est fermé : la page de l'organisateur passe par Hom
 
 Dans votre proxy inverse (Nginx Proxy Manager, Synology, Caddy...), créez un nom, par exemple
 `fete.exemple.fr`, avec un certificat, dirigé vers `http://adresse-de-home-assistant:8098`. Indiquez
-ensuite `https://fete.exemple.fr` dans **Réglages > Application > Adresse publique**. Le nom ne peut pas
+ensuite `fete.exemple.fr` dans **Réglages > Application > Adresse publique**. Le nom ne peut pas
 contenir de tiret bas ( _ ) : prenez un tiret simple. Si les journaux d'accès du
 proxy sont conservés, ils contiennent les liens personnels : protégez-les ou désactivez-les pour ce nom.
 
@@ -31,9 +31,9 @@ Chaque foyer a son lien, impossible à deviner. Qui a le lien peut voir et modif
 foyer, mais rien des autres. Un lien transféré par erreur se remplace dans la fiche du foyer : l'ancien
 cesse de marcher tout de suite.
 
-Dans **Invités**, la liste est un tableau : un clic sur un titre de colonne trie, un second inverse le tri. Sur téléphone, utilisez **Trier par**. La première ligne donne les totaux des foyers affichés : réponses par foyer, personnes et enfants attendus, régimes. La colonne Personnes compte les adultes, puis les enfants entre parenthèses ; « ~ » signale une estimation, tant que le foyer n'a pas répondu. La colonne Contact montre une icône si un téléphone ou une adresse mail est renseigné, et **Aucun** sinon : touchez-le pour ajouter un contact, ou triez dessus pour voir d'abord les foyers à compléter. Sans contact, le bouton d'envoi est grisé ; **Copier le lien** reste utilisable. La colonne Régime signale un régime ; le détail est dans la fiche du foyer.
+Dans **Invités**, la liste est un tableau : un clic sur un titre de colonne trie, un second inverse le tri. Sur un écran étroit, le tableau garde les colonnes Nom, Statut, Personnes et Contact ; groupe, sondage, régime et dernier envoi passent sous le nom, et **Trier par** donne tous les tris. La première ligne donne les totaux des foyers affichés : réponses par foyer, personnes et enfants attendus, régimes. La colonne Personnes compte les adultes, puis les enfants entre parenthèses ; « ~ » signale une estimation, tant que le foyer n'a pas répondu. La colonne Contact montre une icône si un téléphone ou une adresse mail est renseigné, et **Aucun** sinon : touchez-le pour ajouter un contact, ou triez dessus pour voir d'abord les foyers à compléter. Sans contact, le bouton d'envoi est grisé ; **Copier le lien** reste utilisable. La colonne Régime signale un régime ; le détail est dans la fiche du foyer.
 
-Chaque foyer a deux boutons : un pour envoyer ou renvoyer son lien (voir plus bas), et **Copier le lien**. Sur téléphone, ce sont deux icônes : un avion et deux feuilles. La date du dernier envoi y apparaît en triant par **Dernier envoi**.
+Chaque foyer a deux boutons : un pour envoyer ou renvoyer son lien (voir plus bas), et **Copier le lien**. Sur téléphone, ce sont deux icônes : un avion et deux feuilles. Sans adresse publique, aucun lien n'existe encore : les boutons mènent alors au réglage à remplir.
 
 Le nom et l'image de la fête affichée restent en haut dans tous les onglets. Avec plusieurs fêtes, le nom devient une liste pour
 passer de l'une à l'autre. Une couleur de repère, tirée de cette image, souligne l'onglet ouvert et le premier encadré.
@@ -363,10 +363,12 @@ compte les prestations à l'état Réservé et toutes les dépenses notées ; **
 ## Exporter ou importer des fêtes
 
 Dans **Réglages > Application**, cochez les fêtes à **exporter**, toutes par défaut. Le fichier JSON contient les invités, leurs réponses et
-leurs liens, les sondages, les prestations, les dépenses, l'image et l'historique des envois. Il ne contient ni les réglages de l'application ni leurs
-mots de passe, et les messages encore en attente n'y sont pas.
+leurs liens, les sondages, les prestations, les dépenses, l'image et l'historique des envois. Les messages encore en attente n'y sont pas.
+Une case ajoute les réglages de l'application : adresse publique, messagerie, indicatif, limites des SMS et identifiant Free. Les mots de passe,
+les clés et la liaison avec la passerelle SMS n'y sont jamais.
 
-**Importer un fichier** montre les fêtes qu'il contient et vous laisse choisir. L'import ajoute, sans rien remplacer ni effacer. Sur une autre
+**Importer un fichier** montre les fêtes qu'il contient et vous laisse choisir. L'import ajoute les fêtes, sans rien remplacer ni effacer. Un réglage
+encore vide est coché d'avance ; un réglage déjà rempli n'est remplacé que si vous le cochez. La liste de ce qui reste à saisir s'affiche ensuite. Sur une autre
 installation, les liens déjà envoyés restent valables si l'adresse publique est la même. Une fête déjà présente est importée comme une copie, avec de nouveaux liens.
 
 Le fichier contient des coordonnées et des liens personnels : ne le partagez pas.
@@ -376,12 +378,12 @@ Le fichier contient des coordonnées et des liens personnels : ne le partagez pa
 Jusqu'à la version 0.6.13, l'identifiant était `nidofete`. Home Assistant voit `nidoparty` comme un autre add-on, vide au départ. Il
 voit aussi deux add-ons différents dans les catalogues « Nidobyte » et « Nidobyte (dev) » : la même marche à suivre sert à passer de l'un à l'autre.
 
-1. Dans l'ancien, **Réglages > Application > Exporter**, le jour même : une réponse reçue après l'export n'y serait pas. Notez aussi
-   l'adresse publique, les réglages de messagerie, de SMS et d'alerte : ils ne sont pas dans le fichier.
+1. Dans l'ancien, **Réglages > Application > Exporter**, le jour même : une réponse reçue après l'export n'y serait pas. Jusqu'à
+   la version 0.6.16, notez aussi les réglages de l'onglet Application : ils ne sont pas dans le fichier. Depuis, seuls les mots de passe et les clés manquent.
 2. Arrêtez l'ancien add-on et désactivez son lancement au démarrage : les deux utilisent le port 8098. Ne le désinstallez pas encore.
 3. Installez le nouveau, reprenez la même configuration (`admin_password`, ports), puis démarrez-le.
-4. **Réglages > Application > Importer**, puis saisissez la **même adresse publique** : les liens et QR codes déjà envoyés restent valables.
-   Resaisissez les autres réglages si vous vous en serviez.
+4. **Réglages > Application > Importer**, puis vérifiez que l'**adresse publique** est la même : les liens et QR codes déjà envoyés restent valables.
+   Saisissez de nouveau les mots de passe demandés.
 5. Si votre proxy inverse vise l'adresse de la machine et le port 8098, rien à changer. S'il vise le nom de l'ancien add-on, mettez celui du nouveau.
 6. Ouvrez un lien d'invité déjà envoyé. S'il s'affiche, vous pouvez désinstaller l'ancien add-on, ce qui efface ses données.
 

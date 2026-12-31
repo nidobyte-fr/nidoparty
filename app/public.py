@@ -14,7 +14,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as HttpError
 
-from . import checks, ctx, guests, mailer, pages, phones, polls, qr, sharing, texts
+from . import checks, ctx, guests, links, mailer, pages, phones, polls, qr, sharing, texts
 
 WEB = Path(__file__).parent / "web"
 MAX_BODY = 32_768  # octets, bien au-dessus d'une réponse complète
@@ -240,6 +240,7 @@ def _refund(token, raw):
         raise HTTPException(404)
     form = _form(house, raw)
     to, pal, url = (" ".join(form.get(k, [""])[0].replace("\x00", "").split()) for k in ("wero", "paypal", "lien"))
+    url = links.complete(url)
     if url and "://" not in url:
         url = f"https://{url}"
     pal = sharing.paypal(pal)

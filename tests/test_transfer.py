@@ -5,6 +5,7 @@ import json
 import pytest
 
 from app import ctx, transfer
+from tests.conftest import MAIL
 from tests.test_picture import jpeg
 
 
@@ -50,7 +51,7 @@ def test_aller_retour(host, guest, party, full):
     out = host.get("/api/parties/export")
     assert "attachment" in out.headers["content-disposition"] and "cle-secrete" not in out.text
     before = content(party)
-    assert host.post("/api/parties/import", content=out.content).json() == {"parties": [{"title": "Les 40 ans de <Camille>", "day": "2099-08-28", "households": 2, "known": True}]}
+    assert host.post("/api/parties/import", content=out.content).json() == {"parties": [{"title": "Les 40 ans de <Camille>", "day": "2099-08-28", "households": 2, "known": True}], "settings": [], "retype": ["free"]}
     # À côté de l'original : une copie, avec d'autres liens
     copy = host.post("/api/parties/import?pick=0", content=out.content).json()["ids"][0]
     assert copy != party and content(copy) == content(party) == before
@@ -130,3 +131,39 @@ def test_base_de_l_ancien_identifiant(tmp_path):
     ctx.open_all(tmp_path, worker=False)
     assert ctx.store.get("repere") == "garde" and not (tmp_path / "nidofete.db").exists()
     ctx.close_all()
+
+
+def test_reglages_repris_sans_les_mots_de_passe(host, party):
+    host.put("/api/settings", json=MAIL | {"sms_hour": 12, "free_user": "123", "free_key": "cle-secrete"})
+    out = host.get("/api/parties/export")
+    assert "secret" not in out.text and json.loads(out.content)["retype"] == ["mail", "free"]
+    assert "settings" not in json.loads(host.get("/api/parties/export?settings=false").content)
+    seen = lambda: host.post("/api/parties/import", content=out.content).json()  # noqa: E731
+    assert seen()["settings"] == []  # rien ne changerait
+    ctx.store.set("settings", {})
+    assert [(s["part"], s["empty"]) for s in seen()["settings"]] == [("address", True), ("mail", True), ("sms", True), ("free", True)]
+    assert host.post("/api/parties/import?settings=address,mail", content=out.content).json() == {"ids": []}
+    now = ctx.store.settings()
+    assert now["public_url"] == "https://fete.exemple.fr" and now["smtp_host"] == "smtp.exemple.fr" and now["smtp_password"] == "" and now["sms_hour"] == 20
+
+
+def test_reglage_deja_rempli(host, party):
+    host.put("/api/settings", json=MAIL)
+    out = host.get("/api/parties/export").content
+    host.put("/api/settings", json=MAIL | {"public_url": "autre.exemple.fr", "smtp_host": "smtp.autre.fr"})
+    first = host.post("/api/parties/import", content=out).json()["settings"][0]
+    assert first == {"part": "address", "empty": False, "value": "https://fete.exemple.fr", "now": "https://autre.exemple.fr"}
+    host.post("/api/parties/import?pick=0", content=out)
+    assert ctx.store.settings()["public_url"] == "https://autre.exemple.fr"  # rien n'est remplacé sans le demander
+    host.post("/api/parties/import?settings=mail", content=out)
+    assert ctx.store.settings()["smtp_host"] == "smtp.exemple.fr" and ctx.store.settings()["smtp_password"] == ""  # il était pour l'autre serveur
+
+
+@pytest.mark.parametrize("change", [{"public_url": "javascript:x"}, {"sms_from": 20, "sms_to": 9}, {"smtp_security": "none"}, {"smtp_port": "x"}])
+def test_reglages_illisibles(host, party, change):
+    host.put("/api/settings", json=MAIL)
+    data = json.loads(host.get("/api/parties/export").content)
+    data["settings"] |= change
+    ctx.store.set("settings", {})
+    assert host.post("/api/parties/import?pick=0&settings=address", content=json.dumps(data)).status_code == 400
+    assert ctx.store.one("SELECT COUNT(*) n FROM events")["n"] == 1 and not ctx.store.settings()["public_url"]
