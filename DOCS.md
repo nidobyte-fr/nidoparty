@@ -1,8 +1,67 @@
 # NidoParty
 
+## Installer
+
+Les réglages de l'installation sont les mêmes partout : des variables d'environnement, décrites dans
+[.env.example](.env.example). `NIDOPARTY_PASSWORD` est obligatoire hors Home Assistant. Tout le reste se règle dans la page.
+
+NidoParty écoute sur deux ports, un pour vous et un pour vos invités. **Seul celui des invités est à ouvrir depuis Internet** :
+voir [Rendre les invitations accessibles](#rendre-les-invitations-accessibles).
+
+### Add-on Home Assistant
+
+Ajoutez le dépôt [nidobyte-fr/hassio-addons](https://github.com/nidobyte-fr/hassio-addons) à la boutique, puis installez
+NidoParty. La page de l'organisateur s'ouvre depuis le panneau latéral, sans mot de passe. Pour l'ouvrir aussi par une adresse à
+part, définissez **admin_password** dans la configuration, puis donnez un numéro au port 8099 dans la partie **Réseau**. Sans
+mot de passe, l'accès direct est refusé.
+
+### Docker
+
+1. Récupérez `docker-compose.yml` et `.env.example`.
+2. Copiez `.env.example` sous le nom `.env`, puis indiquez le mot de passe.
+3. Lancez `docker compose up -d`. La page de l'organisateur est sur le port 8103, celles des invités sur le port 8098.
+
+### Sur votre serveur, sans conteneur
+
+NidoParty est une application web Python. Elle ne vise aucun système en particulier ; il faut Python 3.12 ou plus récent, et
+aucun autre outil.
+
+1. Téléchargez une [version publiée](https://github.com/nidobyte-fr/nidoparty/releases), ou clonez le dépôt.
+2. Copiez `.env.example` sous le nom `.env`, puis indiquez le mot de passe.
+3. Lancez `python start.py` : il installe les dépendances dans `.venv`, puis démarre la page de l'organisateur sur
+   `http://127.0.0.1:8103` et celles des invités sur `http://127.0.0.1:8098`.
+
+Le démarrage automatique, l'utilisateur système et le proxy restent à votre choix. Pour un gestionnaire de services, la commande
+est `python start.py`, à lancer dans n'importe quel dossier. `python start.py --prepare` installe sans démarrer et affiche la
+commande complète. Pour utiliser votre propre serveur ASGI, il ne remplace pas `python -m app.server` : ce module lance
+aussi les envois, et doit tourner en **un seul** processus.
+
+### Accès de l'organisateur depuis Internet
+
+Gardez cette page sur votre réseau si vous le pouvez. Sinon, passez par un proxy HTTPS, jamais par le port directement. Les liens
+de la page sont relatifs : un sous-dossier convient aussi. Dix mots de passe faux en cinq minutes bloquent la connexion.
+
+## Mettre à jour
+
+- **Add-on** : depuis la boutique.
+- **Docker** : récupérez le nouveau `docker-compose.yml`, puis `docker compose up -d`.
+- **Serveur** : remplacez les fichiers par ceux de la nouvelle version, en gardant `.env` et `data`, puis relancez
+  `python start.py`. Les dépendances sont mises à jour si besoin.
+
+La base est mise à jour toute seule au démarrage. D'un add-on à un autre, voir
+[Venir de l'ancien add-on](#venir-de-lancien-add-on).
+
+## Sauvegarder
+
+Fêtes, invités, images et réglages tiennent dans un seul dossier : `/data` dans l'add-on, inclus dans les sauvegardes de Home
+Assistant, `data` en Docker et sur un serveur (`NIDOPARTY_DATA` pour en changer). Arrêtez l'app avant de le copier. Il passe
+d'une installation à l'autre. Il contient des coordonnées et des mots de passe : protégez-le.
+
+Pour ne reprendre que certaines fêtes, voir [Exporter ou importer des fêtes](#exporter-ou-importer-des-fêtes).
+
 ## Démarrer
 
-1. Ouvrez **NidoParty** dans le panneau latéral et créez votre fête.
+1. Ouvrez **NidoParty** et créez votre fête.
 2. Dans **Invitation**, complétez la date, le lieu et le message, puis **Voir la page des invités**.
 3. Dans **Invités**, ajoutez les foyers un par un, ou importez un fichier CSV.
 4. Dans **Réglages > Application**, renseignez l'adresse publique (voir plus bas).
@@ -10,17 +69,15 @@
 
 ## Rendre les invitations accessibles
 
-Vos invités ouvrent leur page depuis Internet. L'add-on écoute sur deux ports :
+Vos invités ouvrent leur page depuis Internet. Les deux pages ont chacune leur port :
 
-| Port | Contenu | À exposer |
-|---|---|---|
-| 8098 | pages des invités, par lien personnel ou lien d'inscription | oui, en HTTPS |
-| 8099 | organisateur : liste complète, budget, réglages | non |
-
-Avec l'add-on, le port 8099 est fermé : la page de l'organisateur passe par Home Assistant.
+| Page | Add-on | Docker et serveur | À exposer |
+|---|---|---|---|
+| Invités, par lien personnel ou lien d'inscription | 8098 | 8098 | oui, en HTTPS |
+| Organisateur : liste complète, budget, réglages | 8099, fermé au départ | 8103 | non |
 
 Dans votre proxy inverse (Nginx Proxy Manager, Synology, Caddy...), créez un nom, par exemple
-`fete.exemple.fr`, avec un certificat, dirigé vers `http://adresse-de-home-assistant:8098`. Indiquez
+`fete.exemple.fr`, avec un certificat, dirigé vers le port 8098 de la machine où tourne NidoParty. Indiquez
 ensuite `fete.exemple.fr` dans **Réglages > Application > Adresse publique**. Le nom ne peut pas
 contenir de tiret bas ( _ ) : prenez un tiret simple. Si les journaux d'accès du
 proxy sont conservés, ils contiennent les liens personnels : protégez-les ou désactivez-les pour ce nom.
@@ -213,7 +270,8 @@ boutons en face de chaque foyer suffisent pour écrire à la main.
 3. Saisissez votre propre numéro et touchez **Enregistrer et essayer**, puis essayez avec un seul foyer.
 
 Donnez au téléphone une adresse fixe dans votre box et retirez l'appli de l'économie de batterie. La
-liaison avec le téléphone n'est pas chiffrée : gardez-la sur votre réseau. Le service en ligne
+liaison avec le téléphone n'est pas chiffrée : gardez-la sur votre réseau. C'est pourquoi NidoParty accepte ici une adresse
+locale ; il n'écrit qu'à celle que vous avez saisie et ne suit aucune redirection. Le service en ligne
 sms-gate.app et un serveur privé sont aussi possibles ; avec le premier, numéros et messages passent par
 ses serveurs.
 
@@ -373,6 +431,29 @@ installation, les liens déjà envoyés restent valables si l'adresse publique e
 
 Le fichier contient des coordonnées et des liens personnels : ne le partagez pas.
 
+## Données personnelles
+
+Tout reste dans la base de NidoParty et dans ses sauvegardes, qui contiennent aussi les mots de passe de
+messagerie et de passerelle SMS, et la clé Free : protégez-les. Aucune ressource extérieure n'est chargée par les pages. Après la fête,
+**Réglages > Cette fête > Supprimer** efface les invités, les réponses, les votes et les
+comptes.
+
+## Installer la page comme une appli
+
+Le navigateur ne propose l'installation que si la page a sa propre adresse en **HTTPS**. Il faut donc
+l'accès par mot de passe, derrière un proxy HTTPS (voir [Installer](#installer)). Ensuite :
+
+- **Android, Chrome** : bouton **Installer** dans les réglages de NidoParty, ou menu du navigateur ;
+- **iPhone, Safari** : **Partager > Sur l'écran d'accueil**.
+
+Le mot de passe est redemandé tous les 90 jours. Une connexion au serveur reste nécessaire : l'appli ne
+fonctionne pas hors ligne.
+
+Sans HTTPS, les réglages l'expliquent à la place du bouton. La page ouverte depuis Home Assistant ne
+s'installe pas et n'en parle pas : elle dépend de la session de Home Assistant.
+L'appli Home Assistant pour Android sait créer un raccourci vers une page, dans **Paramètres > Appli
+compagnon > Gérer les raccourcis**.
+
 ## Venir de l'ancien add-on
 
 Jusqu'à la version 0.6.13, l'identifiant était `nidofete`. Home Assistant voit `nidoparty` comme un autre add-on, vide au départ. Il
@@ -389,38 +470,3 @@ voit aussi deux add-ons différents dans les catalogues « Nidobyte » et « Nid
 
 En Docker, gardez le même dossier `data` : la base est reprise au premier démarrage. Dans `.env`, `NIDOFETE_PASSWORD` devient `NIDOPARTY_PASSWORD`.
 Supprimez l'ancien conteneur avant de démarrer le nouveau.
-
-## Données personnelles
-
-Tout reste dans la base de l'add-on et dans ses sauvegardes, qui contiennent aussi les mots de passe de
-messagerie et de passerelle SMS, et la clé Free : protégez-les. Aucune ressource extérieure n'est chargée par les pages. Après la fête,
-**Réglages > Cette fête > Supprimer** efface les invités, les réponses, les votes et les
-comptes.
-
-## Accès direct dans Home Assistant
-
-La page de l'organisateur s'ouvre depuis le panneau latéral, sans mot de passe. Pour l'ouvrir aussi par une
-adresse à part, définissez **admin_password** dans la configuration de l'add-on, puis donnez un numéro au
-port 8099 dans la partie **Réseau**. Sans mot de passe, l'accès direct est refusé. Gardez ce port sur votre
-réseau local ; depuis Internet, passez par un proxy HTTPS.
-
-## Installer la page comme une appli
-
-Le navigateur ne propose l'installation que si la page a sa propre adresse en **HTTPS**. Il faut donc
-l'accès direct ci-dessus, avec son mot de passe, derrière un proxy HTTPS. Ensuite :
-
-- **Android, Chrome** : bouton **Installer** dans les réglages de NidoParty, ou menu du navigateur ;
-- **iPhone, Safari** : **Partager > Sur l'écran d'accueil**.
-
-Le mot de passe est redemandé tous les 90 jours. Une connexion au serveur reste nécessaire : l'appli ne
-fonctionne pas hors ligne.
-
-Sans HTTPS, les réglages l'expliquent à la place du bouton. La page ouverte depuis Home Assistant ne
-s'installe pas et n'en parle pas : elle dépend de la session de Home Assistant.
-L'appli Home Assistant pour Android sait créer un raccourci vers une page, dans **Paramètres > Appli
-compagnon > Gérer les raccourcis**.
-
-## Docker sans Home Assistant
-
-Voir `docker-compose.yml` : définissez `NIDOPARTY_PASSWORD`. La page de
-l'organisateur est sur le port 8103, celles des invités sur le port 8098. L'heure de la fête suit la variable `TZ`.
