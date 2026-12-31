@@ -1,6 +1,6 @@
-# NidoParty (add-on Home Assistant)
+# NidoParty
 
-Organise une fête à la maison : qui est invité, qui vient, combien ça coûte.
+Organise une fête à la maison : qui est invité, qui vient, combien ça coûte. **Bêta.**
 
 *Self-hosted party planner: households, personal RSVP links, polls, invitation e-mails, WhatsApp and SMS messages, vendors, budget and shared expenses. French and English interface.*
 
@@ -21,11 +21,18 @@ Organise une fête à la maison : qui est invité, qui vient, combien ça coûte
 La page de l'organisateur et celles des invités sont servies par deux serveurs
 séparés : seul le second est à exposer sur Internet.
 
-Architectures : `amd64`, `aarch64`. Fonctionne aussi en Docker sans Home
-Assistant. Voir [DOCS.md](DOCS.md).
+## Installer
 
-## Licence
+À héberger chez soi, de trois façons, avec les mêmes fonctions et les mêmes données :
 
-[MIT](../LICENSE), © Nidobyte. Bibliothèques : [FastAPI](https://github.com/fastapi/fastapi) et
+| | |
+|---|---|
+| **Add-on Home Assistant** | dépôt [hassio-addons](https://github.com/nidobyte-fr/hassio-addons) |
+| **Docker** | `docker compose up -d`, image `ghcr.io/nidobyte-fr/nidoparty` (`amd64`, `aarch64`) |
+| **Votre serveur** | `python start.py`, avec Python 3.12 ou plus récent |
+
+Le détail, les réglages et la mise à jour sont dans [DOCS.md](DOCS.md).
+
+Licence [MIT](LICENSE), © Nidobyte. Bibliothèques : [FastAPI](https://github.com/fastapi/fastapi) et
 [Pydantic](https://github.com/pydantic/pydantic) (MIT), [Starlette](https://github.com/Kludex/starlette),
 [Uvicorn](https://github.com/Kludex/uvicorn) et [Segno](https://github.com/heuer/segno) (BSD-3-Clause).

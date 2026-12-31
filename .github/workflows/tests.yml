@@ -1,0 +1,90 @@
+name: Tests
+
+# Tests, puis les trois façons d'installer : serveur, Docker et add-on Home Assistant.
+
+# Sur dev et main, appelé par publish.yml.
+
+on:
+  pull_request: {}
+  workflow_call: {}
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install pytest httpx2 -r requirements.txt
+      - run: python -m pytest -v tests
+
+  serveur:
+    name: Serveur sans conteneur (${{ matrix.os }})
+    needs: test
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python .github/scripts/essai_serveur.py
+
+  image:
+    name: Image, en Docker et dans Home Assistant
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Construire
+        run: |
+          version=$(sed -n 's/^VERSION = "\(.*\)"/\1/p' app/__init__.py)
+          docker build --build-arg BUILD_ARCH=amd64 --build-arg BUILD_VERSION="$version" -t "ghcr.io/nidobyte-fr/nidoparty:$version" -t nidoparty:essai .
+      - name: En Docker, avec docker-compose.yml
+        run: |
+          if docker compose config -q 2>/dev/null; then echo "::error::le Compose accepte un mot de passe absent"; exit 1; fi
+          export NIDOPARTY_PASSWORD=essai
+          docker compose up -d --pull never
+          for _ in $(seq 30); do curl -fsS http://127.0.0.1:8103/api/health && break; sleep 1; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8103/api/state)" = 401
+          curl -fsS http://127.0.0.1:8098/health
+          # Le port des invités ne donne rien de l'organisateur.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8098/api/state)" = 404
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8098/)" = 404
+          sudo test -s data/nidoparty.db
+      - name: Dans Home Assistant, ingress et accès direct
+        run: |
+          docker network create --subnet 172.30.32.0/23 hassio
+          code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+          login() { code -H 'x-nidoparty: 1' -H 'content-type: application/json' -d "{\"password\":\"$1\"}" http://127.0.0.1:8199/api/login; }
+          start() {
+            mkdir -p addon && echo "$1" > addon/options.json
+            docker rm -f addon >/dev/null 2>&1 || true
+            docker run -d --name addon --network hassio --ip 172.30.32.10 -p 8199:8099 -e SUPERVISOR_TOKEN=x -v "$PWD/addon:/data" nidoparty:essai
+            for _ in $(seq 30); do [ "$(code http://127.0.0.1:8199/api/health)" = 200 ] && return; sleep 1; done
+          }
+          start '{"log_level":"info"}'
+          test "$(code http://127.0.0.1:8199/api/state)" = 401
+          test "$(login "")" = 403
+          docker run --rm --network hassio --ip 172.30.32.2 --entrypoint python3 nidoparty:essai \
+            -c "import urllib.request as u; assert u.urlopen('http://addon:8099/api/state').status == 200"
+          start '{"log_level":"info","admin_password":"essai"}'
+          test "$(login faux)" = 401
+          test "$(login essai)" = 200
+      - name: Journal des conteneurs
+        if: always()
+        run: for c in nidoparty addon; do docker logs $c 2>&1 | tail -60; done
