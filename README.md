@@ -1,6 +1,6 @@
 # NidoParty
 
-Organise une fête à la maison : qui est invité, qui vient, combien ça coûte. **Expérimental.**
+Organise une fête à la maison : qui est invité, qui vient, combien ça coûte. **Bêta.**
 
 *Self-hosted party planner: households, personal RSVP links, polls, invitation e-mails, WhatsApp and SMS messages, vendors, budget and shared expenses. French and English interface.*
 
