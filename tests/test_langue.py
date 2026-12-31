@@ -3,6 +3,7 @@
 import json
 import re
 from pathlib import Path
+from urllib.parse import urljoin
 
 import pytest
 
@@ -101,3 +102,16 @@ def test_jour_ou_nuit_au_choix(guest, add):
         css = guest.get("/style.css")
         assert f"{rule} {{" in css.text and device not in css.text and css.headers["cache-control"] == "no-store"
     assert guest.get(f"/i/{token}?mode=autre", follow_redirects=False).status_code == 200
+
+
+def test_icones(guest, add):
+    _, token = add()
+    for path in (f"/i/{token}", "/i/inconnu", "/a/b/c/d"):
+        links = re.findall(r'<link rel="(?:icon|apple-touch-icon)" href="([^"]+)"', guest.get(path).text)
+        assert len(links) == 3
+        for link in links:
+            icon = guest.get(urljoin(f"http://testserver{path}", link))
+            assert icon.status_code == 200 and icon.headers["content-type"].startswith("image/") and "max-age" in icon.headers["cache-control"]
+    assert guest.get("/index.html").status_code == guest.get("/texts.js").status_code == guest.get("/icon-512.png").status_code == 404
+    css = (APP / "web/style.css").read_text()
+    assert all(f"--deep:{color}" in css for color in pages.DEEP.values())

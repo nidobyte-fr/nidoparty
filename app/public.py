@@ -11,7 +11,7 @@ from urllib.parse import parse_qs
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as HttpError
 
 from . import checks, ctx, guests, mailer, pages, phones, polls, qr, sharing, texts
@@ -24,6 +24,7 @@ MAX_PENDING = 200  # inscriptions à valider par fête
 MAX_HOUSES = 1000  # foyers par fête, au-delà desquels personne ne s'inscrit plus seul
 MAX_MAILS = 30  # mails de confirmation par jour, toutes fêtes confondues : le formulaire est public
 MAX_TEXTS = 20  # de même pour les SMS, en plus des limites de texter.py
+ICONS = {"icon.svg", "icon-180.png", "icon-192.png"}
 LOOKS = {"jour": "not all", "nuit": "all"}
 HEADERS = {
     "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store",
@@ -39,7 +40,7 @@ _once: dict[str, tuple[int, str, str]] = {}  # formulaires déjà envoyés : (f�
 @app.middleware("http")
 async def headers(request: Request, call_next):
     response = await call_next(request)
-    kept = response.headers.get("cache-control")  # seule l'image de la fête en fixe un
+    kept = response.headers.get("cache-control")  # seules les images en fixent un
     response.headers.update(HEADERS | ({"Cache-Control": kept} if kept else {}))
     return response
 
@@ -88,6 +89,13 @@ def style(request: Request):
     forced = LOOKS.get(request.cookies.get("mode", ""))
     css = (WEB / "style.css").read_text(encoding="utf-8")
     return Response(css.replace("@media (prefers-color-scheme:dark)", f"@media {forced}") if forced else css, media_type="text/css")
+
+
+@app.get("/icon{rest}")
+def icon(rest: str):
+    if f"icon{rest}" not in ICONS:
+        raise HTTPException(404)
+    return FileResponse(WEB / f"icon{rest}", headers={"Cache-Control": "public, max-age=86400"})
 
 
 def _choose(token, lang, mode):

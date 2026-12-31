@@ -60,6 +60,10 @@ def _lines(text):
     return "<br>".join(escape(text).splitlines())
 
 
+# Fond de l'en-tête de chaque thème, comme --deep dans style.css : le téléphone en colore sa barre du haut.
+DEEP = {"nuit": "#25255f", "jardin": "#11452b", "corail": "#7c2616", "prune": "#4f1944"}
+
+
 def _credits(lang):
     """Sans numéro de version : la page est publique. noreferrer : l'adresse de la page, personnelle, n'est pas transmise."""
     link = lambda url, text: f'<a href="{url}" target="_blank" rel="noopener noreferrer">{text}</a>'  # noqa: E731
@@ -73,9 +77,11 @@ def _document(title, theme, css, body, extra="", lang="fr", photo="", frame="", 
     if photo and frame:
         x, y, w, h = map(float, frame.split())
         image = f'<svg class="bandeau" viewBox="0 0 3 2" aria-hidden="true"><image href="{escape(photo)}" x="{x}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="xMidYMid slice"/></svg>'
+    root = css.removesuffix("style.css")
     return f"""<!DOCTYPE html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>{escape(title)}</title>{extra}
+<meta name="theme-color" content="{DEEP.get(theme, DEEP["nuit"])}"><link rel="icon" href="{root}icon.svg" type="image/svg+xml"><link rel="icon" href="{root}icon-192.png" sizes="192x192" type="image/png"><link rel="apple-touch-icon" href="{root}icon-180.png">
 <link rel="stylesheet" href="{css}"></head><body class="{escape(theme)}"><main>{switch}{image}{body}{_credits(lang)}</main></body></html>"""
 
 

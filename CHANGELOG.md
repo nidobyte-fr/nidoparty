@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.16
+
+- **Pages des invités** : icône dans l'onglet du navigateur et sur l'écran d'accueil du téléphone, et barre du haut du téléphone à la
+  couleur de la fête.
+
 ## 0.6.15
 
 - **Pages des invités** : les crédits de l'application sont rappelés en bas de page, sans numéro de version.
