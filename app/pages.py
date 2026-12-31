@@ -60,8 +60,15 @@ def _lines(text):
     return "<br>".join(escape(text).splitlines())
 
 
-def _document(title, theme, css, body, extra="", lang="fr", photo="", frame=""):
-    """photo : adresse de l'image de la fête, en bandeau derrière le titre. frame : son cadrage, en attributs SVG car la page interdit les styles en ligne."""
+def _credits(lang):
+    """Sans numéro de version : la page est publique. noreferrer : l'adresse de la page, personnelle, n'est pas transmise."""
+    link = lambda url, text: f'<a href="{url}" target="_blank" rel="noopener noreferrer">{text}</a>'  # noqa: E731
+    app = link("https://github.com/nidobyte-fr/hassio-addons", "NidoParty")
+    return f"""<footer class="credits">{tr(lang, "Page créée avec {app}", app=app)} · © {link("https://nidobyte.fr", "Nidobyte")} · {link("https://github.com/nidobyte-fr/hassio-addons/blob/main/LICENSE", "MIT")}</footer>"""
+
+
+def _document(title, theme, css, body, extra="", lang="fr", photo="", frame="", switch=""):
+    """photo : adresse de l'image de la fête, en bandeau derrière le titre. frame : son cadrage, en attributs SVG car la page interdit les styles en ligne. switch : langue et jour ou nuit, tout en haut, par-dessus l'image."""
     image = f'<img class="bandeau" src="{escape(photo)}" alt="">' if photo else ""
     if photo and frame:
         x, y, w, h = map(float, frame.split())
@@ -69,7 +76,7 @@ def _document(title, theme, css, body, extra="", lang="fr", photo="", frame=""):
     return f"""<!DOCTYPE html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>{escape(title)}</title>{extra}
-<link rel="stylesheet" href="{css}"></head><body class="{escape(theme)}"><main>{image}{body}</main></body></html>"""
+<link rel="stylesheet" href="{css}"></head><body class="{escape(theme)}"><main>{switch}{image}{body}{_credits(lang)}</main></body></html>"""
 
 
 def notice(title, text, css="../style.css", lang="fr"):
@@ -226,9 +233,16 @@ def _bar(event):
     return f'<div class="mini" aria-hidden="true">{escape(event["title"])}</div>'
 
 
+MOON = "M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"
+SUN = "M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"
+
+
 def _switch(token, lang):
     to, label = ("fr", "Français") if lang == "en" else ("en", "English")
-    return f'<a class="lang" href="{escape(token)}?lang={to}" lang="{to}" hreflang="{to}">{label}</a>'
+    # Les deux liens jour et nuit sont dans la page ; la feuille de style montre celui qui change quelque chose.
+    looks = "".join(f'''<a class="look {look}" href="{escape(token)}?mode={look}" title="{tr(lang, say)}" aria-label="{tr(lang, say)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{icon}"/></svg></a>'''
+                    for look, say, icon in (("nuit", "Passer en mode nuit", MOON), ("jour", "Passer en mode jour", SUN)))
+    return f'<div class="tools"><a href="{escape(token)}?lang={to}" lang="{to}" hreflang="{to}">{label}</a>{looks}</div>'
 
 
 def _contact(event, lang):
@@ -282,7 +296,7 @@ def join(event, lang="fr", closed=False, polls=(), known="", once="", error="", 
     """Page du lien commun : la personne s'inscrit et reçoit son lien personnel. known : lien de l'inscription déjà faite sur cet appareil."""
     token, v = event["join_token"], NEW | (values or {})
     about = _words(event) + _facts(event, lang, bool(event["place"]) and not event["join_place"])
-    head = f"""<header>{_switch(token, lang)}<p>{tr(lang, "Vous êtes invités")}</p><h1>{escape(event["title"])}</h1></header>{_bar(event)}{f"<section>{about}</section>" if about else ""}"""
+    head = f"""<header><p>{tr(lang, "Vous êtes invités")}</p><h1>{escape(event["title"])}</h1></header>{_bar(event)}{f"<section>{about}</section>" if about else ""}"""
     where = lodging.section(event, v | {"answer": ""}, lang, _host(event, lang), joined=False) if event["lodging_join"] else ""
     again = f"""<section><h2>{tr(lang, "Déjà inscrit sur cet appareil")}</h2><p><a class="button" href="../i/{escape(known)}">{tr(lang, "Voir ou modifier ma réponse")}</a></p>
 <p class="small">{tr(lang, "Pour inscrire quelqu'un d'autre, remplissez le formulaire ci-dessous.")}</p></section>""" if known and not closed else ""
@@ -301,7 +315,7 @@ def join(event, lang="fr", closed=False, polls=(), known="", once="", error="", 
 {"" if first else _reply(event, v, lang)}
 <button class="button">{tr(lang, "M'inscrire")}</button></form>{_contact(event, lang)}
 <p class="small">{tr(lang, "Une seule inscription par foyer suffit. Vos réponses servent uniquement à organiser cette fête.")}</p></section>"""
-    return _document(event["title"], event["theme"], css, head + again + form + where, _og(event, lang, site and photo and site + photo), lang, photo, event["frame"])
+    return _document(event["title"], event["theme"], css, head + again + form + where, _og(event, lang, site and photo and site + photo), lang, photo, event["frame"], _switch(token, lang))
 
 
 def _keep(house, link, sending, lang):
@@ -326,7 +340,7 @@ def invitation(event, house, closed=False, saved=False, error="", css="../style.
                    "comment": house["comment"]}
     calendar = f'<p><a class="button light" href="{escape(house["token"])}/fete.ics">{tr(lang, "Ajouter à mon agenda")}</a></p>' if event["day"] else ""
     about = _words(event) + _facts(event, lang, pending and bool(event["place"]) and not event["join_place"]) + calendar
-    head = f"""<header>{_switch(house["token"], lang) if switch else ""}<p class="for">{tr(lang, "Invitation pour {name}", name=escape(house["name"]))}</p><h1>{escape(event["title"])}</h1></header>{_bar(event)}{f"<section>{about}</section>" if about else ""}"""
+    head = f"""<header><p class="for">{tr(lang, "Invitation pour {name}", name=escape(house["name"]))}</p><h1>{escape(event["title"])}</h1></header>{_bar(event)}{f"<section>{about}</section>" if about else ""}"""
     if pending or fresh:
         title, state = ("Inscription en attente", "Merci, c'est bien noté. Il reste à {name} à confirmer votre inscription : revenez sur cette page pour voir la suite.") if pending else ("C'est noté, merci !", "Votre inscription est enregistrée.")
         head += f"""<section id="inscription"><h2>{tr(lang, title)}</h2><p>{tr(lang, state, name=_host(event, lang))}</p>{_keep(house, link, sending, lang)}</section>"""
@@ -349,7 +363,8 @@ def invitation(event, house, closed=False, saved=False, error="", css="../style.
     asks = "" if closed else "".join(_poll(p, house, lang, "ok" if poll_ok == f"s{p['id']}" else "ko" if poll_ko == f"s{p['id']}" else "") for p in polls)
     device = f"""<section><details><summary>{tr(lang, "Ouvrir cette page sur un autre appareil")}</summary><p>{tr(lang, "Photographiez ce code avec l'autre appareil. Il contient votre lien personnel : ne le partagez pas.")}</p>
 <img class="qr" src="{escape(house["token"])}/qr.png" alt="{tr(lang, "QR code de votre lien personnel")}" loading="lazy"></details></section>""" if link and not (pending or fresh) else ""
-    return _document(event["title"], event["theme"], css, head + asks + form + where + (_share(share, house["token"], lang, "ok" if poll_ok == "lien" else "ko" if poll_ko == "lien" else "", _host(event, lang)) if share else "") + device, _og(event, lang, site and photo and site + photo), lang, photo, event["frame"])
+    return _document(event["title"], event["theme"], css, head + asks + form + where + (_share(share, house["token"], lang, "ok" if poll_ok == "lien" else "ko" if poll_ko == "lien" else "", _host(event, lang)) if share else "") + device, _og(event, lang, site and photo and site + photo), lang, photo, event["frame"],
+                     _switch(house["token"], lang) if switch else "")
 
 
 def subject(event, kind):

@@ -84,7 +84,7 @@ plus personne.
 ## Page des invités
 
 Elle montre ce que vous remplissez dans l'onglet **Invitation** : date, lieu, description de la fête,
-signature et contact. Un message rappelle ce qui manque.
+signature et contact. Un message rappelle ce qui manque. Les crédits de l'application sont en bas de page.
 
 - **Dates et heures** : toutes facultatives. La date de fin sert aux fêtes de plusieurs jours ; laissez-la vide pour une
   fête qui finit dans la nuit. Sans heure de début, l'agenda de l'invité reçoit des journées entières.
@@ -133,7 +133,7 @@ La page de l'organisateur suit la langue de l'appareil. Le bouton **FR/EN**, en 
 est retenu sur cet appareil.
 
 Chaque invité voit sa page dans la langue de son appareil, en français ou en anglais, et peut en changer par
-le lien en haut de la page. Les mails, les SMS et les messages WhatsApp partent dans la **langue des invités**
+le lien en haut de la page. À côté, un bouton passe du jour à la nuit ; sans choix, la page suit l'appareil. Les mails, les SMS et les messages WhatsApp partent dans la **langue des invités**
 choisie dans **Réglages > Cette fête**. Vos propres textes (titre, message, sondages) ne sont pas traduits.
 
 ## Écrire à un foyer

@@ -81,3 +81,23 @@ def test_liste_en_anglais(host, party, add):
     from app import guests
     (house,), _ = guests.parse(raw.encode())
     assert (house["answer"], house["invite"], house["adults"]) == ("peutetre", "avoir", 2)
+
+
+def test_langue_en_haut_et_credits_en_bas(guest, add):
+    page = guest.get(f"/i/{add()[1]}", headers=ENGLISH).text
+    assert '<main><div class="tools"><a href=' in page and page.count('class="tools"') == 1
+    credits = page.split('<footer class="credits">')[1]
+    assert "Page made with" in credits and "© <a" in credits and ">MIT</a>" in credits and credits.count("noreferrer") == 3
+    assert '<footer class="credits">' in guest.get("/i/inconnu").text
+
+
+def test_jour_ou_nuit_au_choix(guest, add):
+    _, token = add()
+    device = "@media (prefers-color-scheme:dark)"
+    assert device in guest.get("/style.css").text
+    for mode, rule in (("nuit", "@media all"), ("jour", "@media not all")):
+        sent = guest.get(f"/i/{token}?mode={mode}", follow_redirects=False)
+        assert sent.status_code == 303 and sent.headers["location"] == token
+        css = guest.get("/style.css")
+        assert f"{rule} {{" in css.text and device not in css.text and css.headers["cache-control"] == "no-store"
+    assert guest.get(f"/i/{token}?mode=autre", follow_redirects=False).status_code == 200

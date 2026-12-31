@@ -32,7 +32,7 @@ def test_image_sur_les_pages(host, guest, party, add):
     assert "<img" not in guest.get(f"/i/{token}").text.split("<details>")[0] and guest.get(f"/i/{token}/photo.jpg").status_code == 404
     assert host.post(f"/api/events/{party}/picture", content=jpeg(extra=HIDDEN)).status_code == 200
     page, shown = guest.get(f"/i/{token}").text, guest.get(f"/i/{token}/photo.jpg")
-    assert f'<main><img class="bandeau" src="{token}/photo.jpg?v=' in page and "og:image" not in page
+    assert f'<img class="bandeau" src="{token}/photo.jpg?v=' in page and "og:image" not in page
     assert shown.content == jpeg() and shown.headers["content-type"] == "image/jpeg" and shown.headers["cache-control"].startswith("private")
     assert guest.get(f"/i/{token}").headers["cache-control"] == "no-store"
     assert 'src="picture.jpg"' in host.get(f"/api/events/{party}/preview").text and host.get(f"/api/events/{party}/picture.jpg").content == jpeg()
@@ -46,7 +46,7 @@ def test_image_et_lien_commun(host, guest, party):
     host.post(f"/api/events/{party}/join", json={"open": True})
     token = ctx.store.one("SELECT join_token FROM events")["join_token"]
     page = guest.get(f"/e/{token}").text
-    assert f'<main><img class="bandeau" src="{token}/photo.jpg?v={event["picture"]}" alt="">' in page
+    assert f'<img class="bandeau" src="{token}/photo.jpg?v={event["picture"]}" alt="">' in page
     assert f'og:image" content="https://fete.exemple.fr/e/{token}/photo.jpg?v=' in page and guest.get(f"/e/{token}/photo.jpg").status_code == 200
     host.post(f"/api/events/{party}/join", json={"open": False})
     assert guest.get(f"/e/{token}/photo.jpg").status_code == 404

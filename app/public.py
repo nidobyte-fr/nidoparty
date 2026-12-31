@@ -11,7 +11,7 @@ from urllib.parse import parse_qs
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as HttpError
 
 from . import checks, ctx, guests, mailer, pages, phones, polls, qr, sharing, texts
@@ -24,6 +24,7 @@ MAX_PENDING = 200  # inscriptions à valider par fête
 MAX_HOUSES = 1000  # foyers par fête, au-delà desquels personne ne s'inscrit plus seul
 MAX_MAILS = 30  # mails de confirmation par jour, toutes fêtes confondues : le formulaire est public
 MAX_TEXTS = 20  # de même pour les SMS, en plus des limites de texter.py
+LOOKS = {"jour": "not all", "nuit": "all"}
 HEADERS = {
     "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store",
     "X-Robots-Tag": "noindex, nofollow", "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
@@ -82,21 +83,28 @@ def robots():
 
 
 @app.get("/style.css")
-def style():
-    return FileResponse(WEB / "style.css", media_type="text/css")
+def style(request: Request):
+    """Le mode jour ou nuit choisi par l'invité remplace celui de son appareil, sur toutes les pages et sans script."""
+    forced = LOOKS.get(request.cookies.get("mode", ""))
+    css = (WEB / "style.css").read_text(encoding="utf-8")
+    return Response(css.replace("@media (prefers-color-scheme:dark)", f"@media {forced}") if forced else css, media_type="text/css")
 
 
-def _choose(token, lang):
+def _choose(token, lang, mode):
+    """Retient la langue ou le mode demandé par un lien en haut de la page."""
+    name, value = ("lang", lang) if lang in texts.LANGS else ("mode", mode)
+    if name == "mode" and mode not in LOOKS:
+        return None
     response = RedirectResponse(token, 303)  # adresse relative, sans le paramètre
-    response.set_cookie("lang", lang, max_age=31_536_000, httponly=True, samesite="lax")
+    response.set_cookie(name, value, max_age=31_536_000, httponly=True, samesite="lax")
     return response
 
 
 @app.get("/i/{token}")
-def show(request: Request, token: str, ok: str = "", ko: str = "", lang: str = "", inscrit: str = ""):
+def show(request: Request, token: str, ok: str = "", ko: str = "", lang: str = "", mode: str = "", inscrit: str = ""):
     house, event = _find(token)
-    if lang in texts.LANGS:
-        return _choose(token, lang)
+    if chosen := _choose(token, lang, mode):
+        return chosen
     return HTMLResponse(_page(event, house, _lang(request, event["lang"]), saved=ok == "1" and bool(house["answer"]), poll_ok=ok, poll_ko=ko, fresh=inscrit == "1"))
 
 
@@ -320,9 +328,9 @@ def _join_page(request, event, status=200, **more):
 
 
 @app.get("/e/{token}")
-def join_page(request: Request, token: str, lang: str = ""):
+def join_page(request: Request, token: str, lang: str = "", mode: str = ""):
     event = _party(token)
-    return _choose(token, lang) if lang in texts.LANGS else _join_page(request, event)
+    return _choose(token, lang, mode) or _join_page(request, event)
 
 
 @app.post("/e/{token}")

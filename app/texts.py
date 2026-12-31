@@ -20,6 +20,8 @@ EN = {
     "Ouvrir cette page sur un autre appareil": "Open this page on another device",
     "Photographiez ce code avec l'autre appareil. Il contient votre lien personnel : ne le partagez pas.": "Scan this code with the other device. It contains your personal link: do not share it.",
     "QR code de votre lien personnel": "QR code of your personal link",
+    "Page créée avec {app}": "Page made with {app}",
+    "Passer en mode jour": "Switch to day mode", "Passer en mode nuit": "Switch to night mode",
     "facultatif": "optional", "obligatoire": "required",
     "Envoyer ma réponse": "Send my reply", "Modifier ma réponse": "Change my reply",
     "Ce lien est personnel : ne le transférez pas. Vos réponses servent uniquement à organiser cette fête.": "This link is personal: do not forward it. Your replies are only used to organise this party.",

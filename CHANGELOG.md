@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.15
+
+- **Pages des invités** : les crédits de l'application sont rappelés en bas de page, sans numéro de version.
+- **Pages des invités** : le choix de la langue est tout en haut, par-dessus l'image, avec un bouton jour/nuit retenu sur l'appareil.
+
 ## 0.6.14
 
 - **L'identifiant technique devient `nidoparty`** : dossier, image et conteneur. Pour Home Assistant, c'est un nouvel add-on, vide au
