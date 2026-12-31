@@ -29,7 +29,7 @@ def test_acces_organisateur(anonymous):
     assert anonymous.post("/api/login", json={"password": "non"}).status_code == 401
     anonymous.post("/api/login", json={"password": "motdepasse-test"})
     assert anonymous.get("/api/state").json()["direct"] is True
-    assert anonymous.post("/api/events", json={"title": "x"}, headers={"x-nidofete": "0"}).status_code == 403
+    assert anonymous.post("/api/events", json={"title": "x"}, headers={"x-nidoparty": "0"}).status_code == 403
 
 
 def test_essais_de_mot_de_passe_limites(anonymous):
@@ -74,7 +74,7 @@ def test_acces_direct_dans_home_assistant(anonymous, monkeypatch):
 
 def test_port_invites_ne_montre_rien_d_autre(guest, add, party):
     _, token = add()
-    for path in ("/", "/api/state", f"/api/events/{party}", "/docs", "/openapi.json", "/i/", "/i/1", f"/i/{token[:-1]}", f"/i/{token}x", "/i/%25", "/../data/nidofete.db"):
+    for path in ("/", "/api/state", f"/api/events/{party}", "/docs", "/openapi.json", "/i/", "/i/1", f"/i/{token[:-1]}", f"/i/{token}x", "/i/%25", "/../data/nidoparty.db"):
         r = guest.get(path)
         assert r.status_code == 404 and "Camille" not in r.text, path
     r = guest.get(f"/i/{token}")

@@ -1,12 +1,12 @@
 # Installation sans Home Assistant. Lancer avec : docker compose up -d --build
 services:
-  nidofete:
+  nidoparty:
     build: .
-    container_name: nidofete
+    container_name: nidoparty
     restart: unless-stopped
     environment:
       # Obligatoire hors Home Assistant : sans mot de passe, l'accès organisateur est refusé.
-      NIDOFETE_PASSWORD: ${NIDOFETE_PASSWORD:?définissez NIDOFETE_PASSWORD dans un fichier .env}
+      NIDOPARTY_PASSWORD: ${NIDOPARTY_PASSWORD:?définissez NIDOPARTY_PASSWORD dans un fichier .env}
       TZ: Europe/Paris
       # Seulement sur la branche dev : affiche le repère « DEV » dans la page.
       NIDOBYTE_BRANCH: dev

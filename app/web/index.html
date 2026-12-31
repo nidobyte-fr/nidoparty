@@ -119,10 +119,10 @@ footer { text-align:center; padding-top:14px; } footer a { color:inherit; } .abo
 </head>
 <body>
 <main>
-  <div class="top"><h1><span id="name">NidoParty</span> <span class="sub"><span class="version"></span> <span class="dev" id="dev" hidden>DEV</span></span></h1><span class="tools"><button class="btn icon" id="lang" type="button"></button><button class="btn icon" id="theme" type="button"></button><button class="btn icon" id="about" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.1"/></svg></button><a class="btn icon" id="gh" href="https://github.com/nidobyte-fr/hassio-addons/tree/dev/NidoFete" target="_blank" rel="noopener noreferrer" title="GitHub" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48 0-.24-.01-.87-.01-1.7-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.94.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85 0 1.34-.01 2.42-.01 2.74 0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg></a></span><button class="btn" id="new" hidden></button></div>
+  <div class="top"><h1><span id="name">NidoParty</span> <span class="sub"><span class="version"></span> <span class="dev" id="dev" hidden>DEV</span></span></h1><span class="tools"><button class="btn icon" id="lang" type="button"></button><button class="btn icon" id="theme" type="button"></button><button class="btn icon" id="about" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.1"/></svg></button><a class="btn icon" id="gh" href="https://github.com/nidobyte-fr/hassio-addons/tree/dev/NidoParty" target="_blank" rel="noopener noreferrer" title="GitHub" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48 0-.24-.01-.87-.01-1.7-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.94.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85 0 1.34-.01 2.42-.01 2.74 0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg></a></span><button class="btn" id="new" hidden></button></div>
   <div class="bar-top" id="bar" hidden><nav role="tablist" id="tabs"></nav><div id="party"></div></div>
   <section id="view"></section>
-  <footer class="muted small">NidoParty <span class="version"></span> · © Nidobyte · <a href="https://github.com/nidobyte-fr/hassio-addons/blob/dev/LICENSE" target="_blank" rel="noopener noreferrer">MIT</a></footer>
+  <footer class="muted small">NidoParty <span class="version"></span> · © Nidobyte · <a href="https://github.com/nidobyte-fr/hassio-addons/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT</a></footer>
 </main>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" popover="manual"></div>
@@ -160,7 +160,7 @@ function addressHelp(v) {
 }
 async function api(path, method = "GET", body) {
   let r;
-  try { r = await fetch("api/" + path, { method, headers: { "x-nidofete": "1", ...(body && !(body instanceof Blob) ? { "content-type": "application/json" } : {}) }, body: body && (body instanceof Blob ? body : JSON.stringify(body)) }); }
+  try { r = await fetch("api/" + path, { method, headers: { "x-nidoparty": "1", ...(body && !(body instanceof Blob) ? { "content-type": "application/json" } : {}) }, body: body && (body instanceof Blob ? body : JSON.stringify(body)) }); }
   catch { throw new Error("Le serveur ne répond pas"); }
   const data = await r.json().catch(() => ({}));
   if (r.status === 401 && path !== "login") { const first = !S; login(); throw new Error(first ? "" : "Connexion nécessaire"); }
@@ -200,19 +200,19 @@ const empty = (h, p, b = "") => `<div class="empty"><h2>${L(h)}</h2><p>${L(p)}</
 const system = matchMedia("(prefers-color-scheme:dark)"), root = document.documentElement;
 const dark = () => (root.dataset.theme || (system.matches ? "dark" : "light")) === "dark";
 function theme(choice) {
-  if (choice) { root.dataset.theme = choice; store("nidofete.theme", choice); }
+  if (choice) { root.dataset.theme = choice; store("nidoparty.theme", choice); }
   $("meta[name=theme-color]").content = getComputedStyle(root).getPropertyValue("--bg").trim();
   const b = $("#theme"), label = L(dark() ? "Passer en mode jour" : "Passer en mode nuit"); b.title = label; b.setAttribute("aria-label", label);
   b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${dark() ? "M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" : "M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"}"/></svg>`;
 }
-if (["dark", "light"].includes(store("nidofete.theme"))) root.dataset.theme = store("nidofete.theme");
+if (["dark", "light"].includes(store("nidoparty.theme"))) root.dataset.theme = store("nidoparty.theme");
 function language(choice) {
-  if (choice) { lang = choice; store("nidofete.lang", choice); }
+  if (choice) { lang = choice; store("nidoparty.lang", choice); }
   root.lang = lang; theme();
   const b = $("#lang"), label = lang === "en" ? "Passer en français" : "Switch to English"; b.textContent = lang === "en" ? "FR" : "EN"; b.title = label; b.setAttribute("aria-label", label);
   $("#new").innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">${L("Nouvelle fête")}</span>`; $("#new").setAttribute("aria-label", L("Nouvelle fête")); $("#about").title = L("À propos"); $("#about").setAttribute("aria-label", L("À propos"));
 }
-if (["fr", "en"].includes(store("nidofete.lang"))) lang = store("nidofete.lang");
+if (["fr", "en"].includes(store("nidoparty.lang"))) lang = store("nidoparty.lang");
 language(); $("#lang").onclick = () => { language(lang === "en" ? "fr" : "en"); if (S) busy(null, reload); else if ($("#pw")) login(); };
 system.addEventListener("change", () => theme()); $("#theme").onclick = () => theme(dark() ? "light" : "dark");
 // Accès direct en HTTPS : le navigateur propose d'installer la page comme une appli.
@@ -231,9 +231,9 @@ const version = v => { number = v; $$(".version").forEach(x => x.textContent = "
 // Bibliothèques embarquées dans l'image, avec leur licence.
 const PARTS = [["FastAPI", "MIT", "https://github.com/fastapi/fastapi"], ["Starlette", "BSD-3-Clause", "https://github.com/Kludex/starlette"], ["Pydantic", "MIT", "https://github.com/pydantic/pydantic"], ["Uvicorn", "BSD-3-Clause", "https://github.com/Kludex/uvicorn"], ["Segno", "BSD-3-Clause", "https://github.com/heuer/segno"]];
 $("#about").onclick = () => {
-  const link = (url, text) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>`, repo = "https://github.com/nidobyte-fr/hassio-addons";
-  open(`<div class="dlg"><h2>${L("À propos")}</h2><dl class="about"><dt>${L("Application")}</dt><dd>NidoParty${number ? ` v${esc(number)}` : ""}</dd>${S?.dev ? `<dt>${L("Branche")}</dt><dd><span class="dev">DEV</span> <span class="muted small">${L("Version de test, qui peut encore changer.")}</span></dd>` : ""}<dt>${L("Auteur")}</dt><dd>© ${link("https://nidobyte.fr", "Nidobyte")}</dd><dt>${L("Licence")}</dt><dd>${link(`${repo}/blob/dev/LICENSE`, "MIT")}</dd>
-    <dt>${L("Code source")}</dt><dd>${link(`${repo}/tree/dev/NidoFete`, "GitHub")}, ${link(`${repo}/blob/dev/NidoFete/CHANGELOG.md`, L("nouveautés"))}</dd><dt>${L("Bibliothèques")}</dt><dd>${PARTS.map(([n, l, u]) => `${link(u, n)} <span class="muted small">${l}</span>`).join("<br>")}</dd></dl></div>
+  const link = (url, text) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>`, repo = "https://github.com/nidobyte-fr/hassio-addons", branch = S?.dev ? "dev" : "main";
+  open(`<div class="dlg"><h2>${L("À propos")}</h2><dl class="about"><dt>${L("Application")}</dt><dd>NidoParty${number ? ` v${esc(number)}` : ""}</dd>${S?.dev ? `<dt>${L("Branche")}</dt><dd><span class="dev">DEV</span> <span class="muted small">${L("Version de test, qui peut encore changer.")}</span></dd>` : ""}<dt>${L("Auteur")}</dt><dd>© ${link("https://nidobyte.fr", "Nidobyte")}</dd><dt>${L("Licence")}</dt><dd>${link(`${repo}/blob/${branch}/LICENSE`, "MIT")}</dd>
+    <dt>${L("Code source")}</dt><dd>${link(`${repo}/tree/${branch}/NidoParty`, "GitHub")}, ${link(`${repo}/blob/${branch}/NidoParty/CHANGELOG.md`, L("nouveautés"))}</dd><dt>${L("Bibliothèques")}</dt><dd>${PARTS.map(([n, l, u]) => `${link(u, n)} <span class="muted small">${l}</span>`).join("<br>")}</dd></dl></div>
     <div class="foot"><button class="btn" data-close>${L("Fermer")}</button></div>`);
 };
 

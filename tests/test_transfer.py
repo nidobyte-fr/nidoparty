@@ -120,3 +120,13 @@ def test_toutes_les_tables_sont_prises(base):
     kept = {t for t, _, _ in transfer.TABLES} | {"events", "pictures"}
     apart = {"settings", "sms_log", "alerts"}
     assert {r["name"] for r in base.rows("SELECT name FROM sqlite_master WHERE type='table'")} == kept | apart
+
+
+def test_base_de_l_ancien_identifiant(tmp_path):
+    ctx.open_all(tmp_path, worker=False)
+    ctx.store.set("repere", "garde")
+    ctx.close_all()
+    (tmp_path / "nidoparty.db").rename(tmp_path / "nidofete.db")
+    ctx.open_all(tmp_path, worker=False)
+    assert ctx.store.get("repere") == "garde" and not (tmp_path / "nidofete.db").exists()
+    ctx.close_all()

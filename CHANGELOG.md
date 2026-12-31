@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.14
+
+- **L'identifiant technique devient `nidoparty`** : dossier, image et conteneur. Pour Home Assistant, c'est un nouvel add-on, vide au
+  départ. La marche à suivre pour y reprendre vos fêtes est dans la documentation, partie « Venir de l'ancien add-on ».
+- **Docker** : les variables `NIDOFETE_...` deviennent `NIDOPARTY_...`, à corriger dans votre fichier `.env`. La base est reprise
+  toute seule si le dossier `data` reste le même.
+
 ## 0.6.13
 
 - **Fête affichée** : son nom et son image restent visibles dans tous les onglets. Avec plusieurs fêtes, le nom est la liste qui permet

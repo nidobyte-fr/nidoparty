@@ -50,7 +50,7 @@ if __name__ == "__main__":
     logging.getLogger("uvicorn").setLevel(logging.WARNING)
     ctx.open_all()
     if not main.ADDON and not main.PASSWORD:
-        logging.warning("NIDOFETE_PASSWORD n'est pas défini : l'accès organisateur est refusé.")
+        logging.warning("NIDOPARTY_PASSWORD n'est pas défini : l'accès organisateur est refusé.")
     logging.info("%s %s démarré : organisateur sur 8099, invités sur 8098", NAME, VERSION)
     try:
         asyncio.run(run())
