@@ -78,6 +78,7 @@ function show(path) {
 
 async function begin() {
   texts();
+  if (!isSecureContext) return location.replace(location.href.replace(/^http:/, "https:"));  // sans HTTPS, le navigateur refuse de faire tourner l'app
   $("state").textContent = say(`Chargement de l'application dans votre navigateur, ${SIZE} Mo la première fois.`, `Loading the app in your browser, ${SIZE} MB the first time.`);
   if (!navigator.serviceWorker || !window.indexedDB || !navigator.locks) return failed(say("NidoParty ne peut pas fonctionner dans ce navigateur. Essayez hors de la navigation privée, ou avec un autre navigateur à jour.", "NidoParty can't run in this browser. Try outside private browsing, or with another up-to-date browser."));
   try {
@@ -91,7 +92,11 @@ async function begin() {
     if (!navigator.serviceWorker.controller) await new Promise(ok => navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true }));
     worker = new Worker("worker.js", { type: "module" });
     await Promise.race([call({ kind: "ready" }), new Promise((_, ko) => { worker.onerror = e => ko(new Error(e.message)); })]);
-  } catch (err) { console.error(err); return failed(say("NidoParty n'a pas pu démarrer. Rechargez la page.", "NidoParty could not start. Reload the page.")); }
+  } catch (err) {
+    console.error(err);
+    if (/SSL|certificate/i.test(err.message)) return failed(say("Le certificat de sécurité de ce site n'est pas valable pour l'instant, et le navigateur refuse de démarrer NidoParty. Réessayez plus tard.", "This site's security certificate is not valid at the moment, so the browser refuses to start NidoParty. Try again later."));
+    return failed(say("NidoParty n'a pas pu démarrer. Rechargez la page. Détail : ", "NidoParty could not start. Reload the page. Details: ") + String(err.message || err).trim().split("\n").pop().slice(0, 300));
+  }
   $("wait").hidden = true; $("tools").hidden = false; show(start);
 }
 $("page").onfocus = $("page").onpointerenter = () => menu();
