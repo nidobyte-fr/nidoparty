@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>NidoParty</title>
+<script>
+// Lien d'un invité ouvert avant que le navigateur connaisse l'app : la page d'accueil l'affiche.
+const base = location.hostname.endsWith("github.io") ? "/nidoparty/" : "/";
+location.replace(base + "#" + location.pathname.slice(base.length));
+</script></head><body><p><a href="/">NidoParty</a></p></body></html>
