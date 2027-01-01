@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NidoParty</title>
+<meta name="description" content="Organisez une fête dans votre navigateur, sans compte : invités, réponses, sondages, budget et partage des frais d'une fête.">
+<link rel="canonical" href="https://nidoparty.nidobyte.fr/">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="logo/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="logo/icon-180.png">
+<meta property="og:title" content="NidoParty"><meta property="og:description" content="Organisez une fête à la maison. Dans votre navigateur, sans compte."><meta property="og:image" content="https://nidoparty.nidobyte.fr/logo/icon-512.png">
+<meta name="theme-color" content="#20212b">
+<style>
+html, body { height:100%; margin:0; }
+body { display:flex; flex-direction:column; height:100dvh; background:#f4f4f7; color:#1b1c26; font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+#bar { display:flex; flex-wrap:wrap; gap:6px 16px; align-items:center; padding:8px 14px; padding-top:max(8px,env(safe-area-inset-top)); background:#20212b; color:#fff; font-size:.9rem; line-height:1.35; }
+#bar p { flex:1 1 260px; margin:0; }
+#bar .tools { display:flex; gap:8px; align-items:center; min-width:0; }
+#bar select, #bar button { min-height:38px; min-width:0; padding:0 10px; border:1px solid #6a6c80; border-radius:8px; background:#343645; color:#fff; font:inherit; }
+#bar select { flex:0 1 200px; text-overflow:ellipsis; } #bar button { flex:none; white-space:nowrap; cursor:pointer; } #bar #save.due { background:#ffd479; border-color:#ffd479; color:#20212b; font-weight:600; }
+a { color:#3f3fae; } #bar a { color:#c9ccff; }
+iframe { flex:1; width:100%; border:0; background:#f4f4f7; }
+[hidden] { display:none !important; }
+#wait { flex:1; display:grid; place-content:center; justify-items:center; gap:10px; padding:24px; text-align:center; } #wait img { width:84px; } #wait h1 { margin:0; font-size:1.5rem; } #wait p { margin:0; max-width:440px; color:#5d5f74; }
+progress { width:220px; accent-color:#3f3fae; }
+dialog { max-width:440px; border:0; border-radius:14px; padding:22px; background:#fff; color:#1b1c26; } dialog::backdrop { background:#0008; } dialog p { margin:0 0 16px; }
+dialog form { display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end; } dialog button { min-height:42px; padding:0 16px; border:1px solid #c9cad6; border-radius:9px; background:#fff; color:inherit; font:inherit; cursor:pointer; } dialog .go { background:#3f3fae; border-color:#3f3fae; color:#fff; }
+@media (max-width:640px) { #bar { padding:7px 12px; } #bar p { flex-basis:100%; } #bar .more { display:none; } #bar .tools { flex:1; } #bar select { flex:1 1 0; } }
+@media (prefers-color-scheme:dark) { body, iframe { background:#15161d; color:#ecedf4; } #wait p { color:#a9abc0; } dialog { background:#23242f; color:#ecedf4; } dialog button { background:#343645; border-color:#55576a; } a { color:#aeb1ff; } }
+</style>
+</head>
+<body>
+<div id="bar"><p id="about"></p><div class="tools" id="tools" hidden><select id="page"></select><button type="button" id="save"></button><button type="button" id="reset"></button></div></div>
+<div id="wait"><img src="logo/icon.svg" alt=""><h1>NidoParty</h1><p id="state" role="status"></p><progress id="load"></progress></div>
+<dialog id="ask"><p></p><form method="dialog"><button value="no"></button><button value="yes" class="go"></button></form></dialog>
+<noscript>NidoParty a besoin de JavaScript.</noscript>
+<script src="shell.js"></script>
+</body>
+</html>

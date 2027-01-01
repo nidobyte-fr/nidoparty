@@ -457,6 +457,24 @@ s'installe pas et n'en parle pas : elle dépend de la session de Home Assistant.
 L'appli Home Assistant pour Android sait créer un raccourci vers une page, dans **Paramètres > Appli
 compagnon > Gérer les raccourcis**.
 
+## Version en ligne
+
+[nidoparty.nidobyte.fr](https://nidoparty.nidobyte.fr) fait tourner la même application dans votre navigateur, avec
+[Pyodide](https://github.com/pyodide/pyodide) (MPL-2.0). Aucun serveur ne reçoit vos données. Une fête d'exemple est déjà là, et
+**Nouvelle fête** crée la vôtre.
+
+- **Sauvegarder** : vos fêtes sont dans le navigateur, qui peut les effacer, par exemple avec ses données de navigation. Le bouton
+  **Sauvegarder** les enregistre dans un fichier ; il devient jaune après un changement. Ce fichier s'importe dans **Réglages**, en ligne
+  sur un autre appareil ou dans une installation chez vous.
+- **Ce qui demande une installation chez vous** : les invités qui répondent depuis leur appareil, les envois WhatsApp, SMS et mail, les
+  alertes, et la même fête sur plusieurs appareils. En ligne, les liens des invités ne s'ouvrent que dans votre navigateur.
+- **Recommencer** efface tout et remet la fête d'exemple.
+
+Il faut un navigateur à jour, hors navigation privée. La première ouverture télécharge environ 9 Mo ; ensuite, la page s'ouvre aussi sans réseau.
+
+Pour la construire soi-même : `pip install -r requirements.txt`, puis `python online/build.py dossier`, à publier sur un hébergement
+statique à la racine d'un domaine en HTTPS.
+
 ## Venir de l'ancien add-on
 
 Jusqu'à la version 0.6.13, l'identifiant était `nidofete`. Home Assistant voit `nidoparty` comme un autre add-on, vide au départ. Il

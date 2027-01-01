@@ -1,0 +1,50 @@
+name: Version en ligne
+
+# L'app dans le navigateur du visiteur (online/), sans serveur : construite et essayée à chaque pull request, publiée depuis main sur GitHub Pages.
+# Settings > Pages : source « GitHub Actions », domaine nidoparty.nidobyte.fr.
+
+on:
+  pull_request: {}
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: en-ligne-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  essai:
+    name: Construire et essayer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python online/build.py site
+      - run: npm install --no-save --no-package-lock playwright@1.66.1 && npx playwright install --with-deps chromium
+      - run: node .github/scripts/essai_en_ligne.js site
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref_name == 'main'
+        with:
+          path: site
+
+  publication:
+    name: Publier
+    needs: essai
+    if: github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write # publication
+      id-token: write # preuve d'origine demandée par GitHub Pages
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v5
