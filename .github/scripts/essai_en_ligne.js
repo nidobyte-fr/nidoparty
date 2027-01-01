@@ -36,12 +36,11 @@ const server = http.createServer((request, answer) => {
 
   await page.reload(); await app.getByRole("tab", { name: "Invités" }).click(); await app.getByText("Les voisins").first().waitFor(); step("retrouvée après rechargement");
 
-  await app.locator("[data-send], [data-way]").first().click().catch(() => {});
   await page.hover("#page"); await page.waitForFunction(() => [...document.querySelectorAll("#page option")].some(o => /Les voisins/.test(o.textContent)));
   const key = await page.evaluate(() => [...document.querySelectorAll("#page option")].find(o => /Les voisins/.test(o.textContent)).value);
   await page.selectOption("#page", key); await app.getByText("Oui, avec plaisir").click(); await app.locator("button.button").click();
   await app.getByText("votre réponse est enregistrée").waitFor(); await shot("reponse-invite");
-  await app.locator("a.look.nuit").click(); await page.waitForFunction(() => getComputedStyle(document.querySelector("iframe").contentDocument.body).backgroundColor.match(/\d+/)[0] < 80);
+  await app.locator("a.look.nuit").click(); await page.waitForFunction(() => { const body = document.querySelector("iframe").contentDocument?.body; return body && getComputedStyle(body).backgroundColor.match(/\d+/)[0] < 80; });
   await app.getByText("English", { exact: true }).click(); await app.getByText("Will you be there?").waitFor(); step("réponse d'un invité, nuit, anglais");
 
   const other = await context.newPage(); await other.goto(home + key); await other.frameLocator("iframe").getByText("Ma crémaillère").first().waitFor(); await other.close(); step("lien d'un invité dans un autre onglet");
