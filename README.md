@@ -21,6 +21,11 @@ Organise une fête à la maison : qui est invité, qui vient, combien ça coûte
 La page de l'organisateur et celles des invités sont servies par deux serveurs
 séparés : seul le second est à exposer sur Internet.
 
+## Essayer en ligne
+
+[nidoparty.nidobyte.fr](https://nidoparty.nidobyte.fr) ouvre NidoParty dans votre navigateur, sans compte ni installation. Vos fêtes
+restent sur votre appareil. Les réponses en ligne des invités et les envois demandent une installation chez vous : [détails](DOCS.md#version-en-ligne).
+
 ## Installer
 
 À héberger chez soi, de trois façons, avec les mêmes fonctions et les mêmes données :
