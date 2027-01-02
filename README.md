@@ -4,6 +4,8 @@ Organise une fête à la maison : qui est invité, qui vient, combien ça coûte
 
 *Self-hosted party planner: households, personal RSVP links, polls, invitation e-mails, WhatsApp and SMS messages, vendors, budget and shared expenses. French and English interface.*
 
+Présentation et captures : [nidobyte.fr](https://nidobyte.fr/projets/nidoparty.html).
+
 - **Invités** par foyer, avec import et export CSV
 - **Invitation** en ligne avec un lien personnel par foyer, sans compte à créer
 - **Lien d'inscription** commun à partager dans un groupe : chacun s'inscrit, vous validez
